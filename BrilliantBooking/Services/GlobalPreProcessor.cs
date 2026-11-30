@@ -50,25 +50,43 @@ public class GlobalPreProcessor
 
     private async Task ProcessPageAsync(HttpContext context)
     {
-        if(!_sessionService.IsPrivateUser)
+        try
         {
-            if (GetRememberedSignIn(context) is SignInDTO signIn)
+            await ProcessUserSessionAsync(context);
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    private async Task ProcessUserSessionAsync(HttpContext context)
+    {
+        try
+        {
+            if (!_sessionService.IsPrivateUser)
             {
-                if (await _fdm.SignInAsync(signIn) is UserVO user)
+                if (GetRememberedSignIn(context) is SignInDTO signIn)
                 {
-                    await _sessionService.SetOnlineUserSessionAsync(user);
+                    if (await _fdm.SignInAsync(signIn) is UserVO user)
+                    {
+                        await _sessionService.SetOnlineUserSessionAsync(user);
+                    }
+                }
+                else
+                {
+
                 }
             }
             else
             {
-
+                _sessionService.SendOnlineUserKeyToBackEnd();
             }
         }
-        else
+        catch (Exception ex)
         {
             _sessionService.SendOnlineUserKeyToBackEnd();
         }
-
     }
 
     public bool CookieExists(HttpContext context , string cookieName)

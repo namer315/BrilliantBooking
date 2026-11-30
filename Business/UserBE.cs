@@ -18,7 +18,7 @@ public class UserBE
         if (string.IsNullOrWhiteSpace(signIn.Email))
             throw new AppException(ErrorCode.FieldIsRequired, Resources.Email);
 
-        UserVO user = await new UserDAO().GetUserBy(signIn.Email/* , passwordEncrypt*/);
+        UserVO user = await new UserDAO().GetUserBy(signIn);
         if (user is null)
             throw new AppException(ErrorCode.UserNotRegistered);
 
@@ -51,20 +51,28 @@ public class UserBE
         user.Email = signUp.Email;
         user.Phone = signUp.Phone;
         user.Password = DataEncryptorBE.EncryptString(signUp.Password);
+        user.Type = signUp.Type;
 
-        if (signUp.Type == UserVO.UserType.Owner)
+        switch (user.Type)
         {
-            user.Owner = new RestaurantOwnerVO();
-            user.Owner.Name = signUp.FullName;
-            user.Owner.Email = signUp.Email;
-            user.Owner.Phone = signUp.Phone;
-        }
-        else if (signUp.Type == UserVO.UserType.Client)
-        {
-            user.Customer = new CustomerVO();
-            user.Customer.Name = signUp.FullName;
-            user.Customer.Email = signUp.Email;
-            user.Customer.Phone = signUp.Phone;
+            case UserVO.UserType.Owner:
+            {
+                user.Owner = new RestaurantOwnerVO();
+                user.Owner.Name = signUp.FullName;
+                user.Owner.Email = signUp.Email;
+                user.Owner.Phone = signUp.Phone;
+            }
+            break;
+            case UserVO.UserType.Client:
+            {
+                user.Customer = new CustomerVO();
+                user.Customer.Name = signUp.FullName;
+                user.Customer.Email = signUp.Email;
+                user.Customer.Phone = signUp.Phone;
+            }
+            break;
+            case UserVO.UserType.Management:
+                throw new Exception("Management accounts cannot be created through sign-up.");
         }
 
         return user;

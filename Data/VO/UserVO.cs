@@ -3,6 +3,7 @@ using Data.VO.Restaurant;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using static Data.VO.UserVO;
 
 namespace Data.VO;
 
@@ -14,8 +15,9 @@ public class UserVO : EntityBase
 
     public virtual string Password { get; set; }
 
-    public virtual UserType Type
-    { 
+    public virtual UserType Type { get; set; }
+    public virtual UserType UserType1 { get; set; }
+    /*{ 
          get {
             if(Owner is not null)
             {
@@ -28,7 +30,7 @@ public class UserVO : EntityBase
             else
                 return UserType.Management;
         }
-    }
+    }*/
 
     public virtual RestaurantOwnerVO Owner { get; set; }
     public virtual CustomerVO Customer { get; set; }
@@ -52,6 +54,7 @@ public class UserMap : EntityWithIdMapping<UserVO>
         Map(x => x.Phone).Length(30).Nullable();
         Map(x => x.Email).Not.Nullable().Unique();
         Map(x => x.Password).Not.Nullable();
+        Map(x => x.Type);//.Default(((int)UserType.Client).ToString());
 
         References(x => x.Owner , "Owner").Cascade.Merge().Not.LazyLoad();
         References(x => x.Customer , "Customer").Cascade.Merge().Not.LazyLoad();

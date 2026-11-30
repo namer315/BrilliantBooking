@@ -104,7 +104,7 @@ public partial class PageLogin
         _errorMessage = null;
         await RunAsync(async () =>
         {
-            _signUp.Type = UserType;
+            _signIn.Type = UserType;
             if (await _fdm.SignInAsync(_signIn) is UserVO user)
             {
                 await SessionService.SetOnlineUserSessionAsync(user);
