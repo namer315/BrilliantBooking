@@ -175,15 +175,16 @@ public partial class PageDashboard : PageBase
         _ => status.ToString()
     };
 
-    private async Task OnBookingStatusChanged(BookingVO booking, ChangeEventArgs args)
+    private async Task ChangeBookingStatusAsync(BookingVO booking, BookingVO.BookingStatus status)
     {
-        if (Enum.TryParse<BookingVO.BookingStatus>(args.Value?.ToString(), out var status))
+        try
         {
-            await _fdm.ChangeBookingStatus(booking , status);
+            await _fdm.ChangeBookingStatus(booking, status);
             await dgSearch();
-            //booking.Status = status;
-            //BookingList = BookingList.ToList();
-            //await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
         }
     }
 

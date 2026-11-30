@@ -746,6 +746,70 @@
     color: #dc2626;
 }
 
+.booking-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.booking-action-button {
+    min-height: 2.1rem;
+    padding: 0 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 750;
+    transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.booking-action-button:active {
+    transform: scale(0.96);
+}
+
+.booking-action-button:focus-visible {
+    outline: 3px solid rgba(0, 113, 227, 0.25);
+    outline-offset: 2px;
+}
+
+.booking-action-button.checkin {
+    background: #34c759;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(52, 199, 89, 0.25);
+}
+
+.booking-action-button.checkin:hover {
+    background: #2fb350;
+}
+
+.booking-action-button.cancel {
+    background: rgba(255, 59, 48, 0.1);
+    color: #dc2626;
+}
+
+.booking-action-button.cancel:hover {
+    background: rgba(255, 59, 48, 0.18);
+}
+
+.booking-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.booking-status-label::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: currentColor;
+}
+
 .booking-empty-state {
     display: grid;
     justify-items: center;

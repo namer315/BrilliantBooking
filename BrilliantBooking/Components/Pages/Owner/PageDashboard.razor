@@ -229,21 +229,15 @@
                                     <td>@booking.GuestCount guests</td>
                                     <td>@(booking.BookingTable?.Name ?? "Unassigned")</td>
                                     <td>
-                                        @if (DefaultStatus.Contains(booking.Status))
+                                        @if (booking.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
                                         {
-                                            <label class="sr-only" for="booking-status-@booking.Id">Status for @booking.Reference</label>
-                                            <select id="booking-status-@booking.Id" class="booking-status-select status-@booking.Status.ToString().ToLowerInvariant()" value="@booking.Status" @onchange="args => OnBookingStatusChanged(booking, args)">
-                                                @* @foreach (var status in DefaultStatus)
+                                            <div class="booking-actions" role="group" aria-label="Actions for @booking.Reference">
+                                                @if (booking.Status == BookingVO.BookingStatus.Active)
                                                 {
-                                                    <option value="@status">@status</option>
-                                                } *@
-                                                @if(booking.Status == BookingVO.BookingStatus.Active)
-                                                {
-                                                    <option value="@BookingVO.BookingStatus.Active">@BookingVO.BookingStatus.Active</option>
+                                                    <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking, BookingVO.BookingStatus.CheckedIn)">Check in</button>
                                                 }
-                                                <option value="@BookingVO.BookingStatus.CheckedIn">@BookingVO.BookingStatus.CheckedIn</option>
-                                                <option value="@BookingVO.BookingStatus.Cancelled">@BookingVO.BookingStatus.Cancelled</option>
-                                            </select>
+                                                <button type="button" class="booking-action-button cancel" @onclick="() => ChangeBookingStatusAsync(booking, BookingVO.BookingStatus.Cancelled)">Cancel</button>
+                                            </div>
                                         }
                                         else
                                         {
