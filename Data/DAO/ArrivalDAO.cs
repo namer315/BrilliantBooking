@@ -21,6 +21,11 @@ public class ArrivalDAO : NHibernateRepository
             conditionList.Add("arrival.Status in (:StatusList)");
             parameterList.Add(("StatusList" , search.StatusList));
         }
+        if (search.Restaurant is not null)
+        {
+            conditionList.Add("restaurant.Id = :restaurantId");
+            parameterList.Add(("restaurantId" , search.Restaurant.Id));
+        }
 
         string where = conditionList.Count > 0
             ? "WHERE " + string.Join(" AND " , conditionList)
@@ -30,7 +35,7 @@ public class ArrivalDAO : NHibernateRepository
             SELECT arrival
             FROM ArrivalVO arrival
                 LEFT JOIN arrival.ArrivalTable table
-                LEFT JOIN FETCH arrival.Booking booking
+                LEFT JOIN arrival.Booking booking
                 LEFT JOIN booking.Restaurant restaurant
                 LEFT JOIN restaurant.Owner owner
             {where}

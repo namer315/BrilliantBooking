@@ -2,6 +2,7 @@
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Operations;
+using Data.VO.Restaurant;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -40,7 +41,7 @@ public class ArrivalBE
         return arrival;
     }
 
-    public async Task<IList<ArrivalVO>> GetArrivalList()
+    public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
     {
         ArrivalSH search = new ArrivalSH();
         search.StatusList = new List<ArrivalVO.ArrivalStatus>()
@@ -49,6 +50,7 @@ public class ArrivalBE
             ArrivalVO.ArrivalStatus.Seated,
             //ArrivalVO.ArrivalStatus.Cancelled
         };
+        search.Restaurant = resturant;
         return await _dao.GetArrivalList(search);
     }
     public async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)

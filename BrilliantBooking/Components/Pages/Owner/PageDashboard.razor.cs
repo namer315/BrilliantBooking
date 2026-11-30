@@ -67,7 +67,7 @@ public partial class PageDashboard : PageBase
             FloorList = FloorList.Where(x => x.TableList is { Count: > 0 }).ToList();
             _selectedFloorIndex = 0;
             BookingList = await _fdm.GetBookingList(Search);
-            ArrivalList = await _fdm.GetArrivalList();
+            ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
             ApplyActiveBookingReservations(DateTime.Now);
 
         }).ShowProcessing(this);

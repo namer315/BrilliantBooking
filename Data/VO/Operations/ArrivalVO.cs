@@ -42,7 +42,7 @@ public class ArrivalMap : EntityWithIdMapping<ArrivalVO>
         Map(x => x.Status);
 
         //References(x => x.Restaurant , "Restaurant").Not.Nullable().Index("IX_Arrivals_RestaurantId");
-        References(x => x.Booking , "Booking").Not.Nullable().Index("IX_Arrivals_BookingId");
-        References(x => x.ArrivalTable , "ArrivalTable").Not.LazyLoad().Cascade.None();
+        References(x => x.Booking , "Booking").Not.Nullable().Not.LazyLoad().Index("IX_Arrivals_BookingId");
+        References(x => x.ArrivalTable , "ArrivalTable").Not.LazyLoad().Cascade.Merge();
     }
 }
