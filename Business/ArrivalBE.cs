@@ -1,4 +1,5 @@
 ﻿using Data.DAO;
+using Data.Exceptions;
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Operations;
@@ -13,31 +14,69 @@ public class ArrivalBE
 {
     private ArrivalDAO _dao = new ArrivalDAO();
 
-    public async Task ChangeStatus(ArrivalVO arrival)
+    public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
     {
         switch (arrival.Status)
         {
             case ArrivalVO.ArrivalStatus.Arrived:
             {
-                arrival.Status = ArrivalVO.ArrivalStatus.Seated;
-                await Persist(arrival);
+                switch (status)
+                {
+                    case ArrivalVO.ArrivalStatus.Seated:
+                    {
+                        arrival.Status = ArrivalVO.ArrivalStatus.Seated;
+                        arrival.ArrivalTable.Status = TableVO.TableStatus.Seated;
+                        await Persist(arrival);
+                    }
+                    break;
+                    case ArrivalVO.ArrivalStatus.Cancelled:
+                        arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
+                        arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
+                        await Persist(arrival);
+                        break;
+                    default:
+                        throw new AppException(
+                            ErrorCode.ArrivalStatusChangeNotAllowed ,
+                            arrival.Status ,
+                            status);
+                }
 
-                arrival.Booking.BookingTable.Status = TableVO.TableStatus.Seated;
-                await _dao.Update(arrival.Booking.BookingTable , nameof(TableVO.Status) , arrival.Booking.BookingTable.Status);
+                //arrival.Booking.BookingTable.Status = TableVO.TableStatus.Seated;
+                //await _dao.Update(arrival.Booking.BookingTable , nameof(TableVO.Status) , arrival.Booking.BookingTable.Status);
             }
             break;
             case ArrivalVO.ArrivalStatus.Seated:
-                break;
-            case ArrivalVO.ArrivalStatus.NoShow:
-                break;
-            case ArrivalVO.ArrivalStatus.Cancelled:
-                break;
+            {
+                switch (status)
+                {
+                    case ArrivalVO.ArrivalStatus.Completed:
+                    {
+                        arrival.Status = ArrivalVO.ArrivalStatus.Completed;
+                        arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
+                        await Persist(arrival);
+                    }
+                    break;
+                    default:
+                        throw new AppException(
+                            ErrorCode.ArrivalStatusChangeNotAllowed ,
+                            arrival.Status ,
+                            status);
+                        break;
+                }
+
+            }
+            break;
+            default:
+                throw new AppException(
+                    ErrorCode.ArrivalStatusChangeNotAllowed ,
+                    arrival.Status ,
+                    status);
         }
     }
 
     private async Task<ArrivalVO> Persist(ArrivalVO arrival)
     {
-        await Persist(arrival);
+        arrival = await _dao.Merge(arrival);
         return arrival;
     }
 

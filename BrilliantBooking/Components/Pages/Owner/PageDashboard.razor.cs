@@ -7,6 +7,7 @@ using Data.VO.Operations;
 using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using static Data.VO.Operations.ArrivalVO;
 
 namespace BrilliantBooking.Components.Pages.Owner;
@@ -23,6 +24,8 @@ public partial class PageDashboard : PageBase
 
     private int _selectedVenueIndex;
     private int _selectedFloorIndex;
+    private ArrivalVO? _selectedArrival;
+    private bool _isArrivalDialogOpen;
 
     private static IReadOnlyList<BookingVO.BookingStatus> BookingStatuses { get; } =
         Enum.GetValues<BookingVO.BookingStatus>();
@@ -200,18 +203,34 @@ public partial class PageDashboard : PageBase
 
     #region Arrival
 
-    private void SeatGuest(ArrivalVO arrival)
+    private void OpenArrivalDialog(ArrivalVO arrival)
     {
-        arrival.Status = ArrivalStatus.Seated;
+        _selectedArrival = arrival;
+        _isArrivalDialogOpen = true;
     }
-    private async Task ChangeStatus(ArrivalVO arrival)
+
+    private void HandleArrivalKeyDown(KeyboardEventArgs args, ArrivalVO arrival)
+    {
+        if (args.Key is "Enter" or " ")
+        {
+            OpenArrivalDialog(arrival);
+        }
+    }
+
+    private void OnArrivalDialogOpenChanged(bool isOpen)
+    {
+        _isArrivalDialogOpen = isOpen;
+    }
+
+    private async Task OnArrivalStatusChanged((ArrivalVO Arrival, ArrivalStatus Status) change)
     {
         try
         {
-            await _fdm.ChangeStatus(arrival);
+            await _fdm.ChangeStatus(change.Arrival, change.Status);
+            _isArrivalDialogOpen = false;
             await dgSearch();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ShowException(ex);
         }
@@ -283,6 +302,9 @@ public partial class PageDashboard : PageBase
 
     private static string GetArrivalClass(ArrivalVO arrival)
         => arrival.Status == ArrivalStatus.Seated ? "arrival-seated" : "arrival-upcoming";
+
+    private static string GetArrivalStatusClass(ArrivalVO arrival)
+        => arrival.Status == ArrivalStatus.Seated ? "seated" : "upcoming";
 
     private void PopulateSampleArrivals()
     {

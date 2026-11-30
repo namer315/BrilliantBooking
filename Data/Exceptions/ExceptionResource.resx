@@ -135,4 +135,7 @@
   <data name="BookingStatusChangeNotAllowed" xml:space="preserve">
     <value>The booking status cannot be changed from '{0}' to '{1}'.</value>
   </data>
+  <data name="ArrivalStatusChangeNotAllowed" xml:space="preserve">
+    <value>The arrival status cannot be changed from '{0}' to '{1}'.</value>
+  </data>
 </root>

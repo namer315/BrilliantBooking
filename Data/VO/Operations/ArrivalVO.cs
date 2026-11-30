@@ -24,8 +24,9 @@ public class ArrivalVO : EntityBase
         Expected = 0,
         Arrived = 1,
         Seated = 2,
-        NoShow = 3,
-        Cancelled = 4
+        Completed = 3,
+        NoShow = 4,
+        Cancelled = 5
     }
 
 }

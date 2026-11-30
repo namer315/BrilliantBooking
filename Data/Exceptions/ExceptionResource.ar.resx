@@ -135,4 +135,7 @@
   <data name="BookingStatusChangeNotAllowed" xml:space="preserve">
     <value>لا يمكن تغيير حالة الحجز من '{0}' إلى '{1}'.</value>
   </data>
+  <data name="ArrivalStatusChangeNotAllowed" xml:space="preserve">
+    <value>لا يمكن تغيير حالة الوصول من '{0}' إلى '{1}'.</value>
+  </data>
 </root>

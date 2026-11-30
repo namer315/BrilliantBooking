@@ -124,22 +124,17 @@
                 <div class="arrivals-list">
                     @foreach (var arrival in ArrivalList)
                     {
-                        <article class="arrival-item @GetArrivalClass(arrival)">
+                        <article class="arrival-item @GetArrivalClass(arrival)" role="button" tabindex="0"
+                                 @onclick="() => OpenArrivalDialog(arrival)"
+                                 @onkeydown="args => HandleArrivalKeyDown(args, arrival)">
                             <div>
                                 <div class="arrival-title-row">
                                     <strong>@arrival.Time.ToString(@"hh\:mm")</strong>
-                                    <span>@arrival.Booking.Customer.Name (@arrival.PartySize)</span>
+                                    <span>@(arrival.Booking?.Customer?.Name ?? arrival.GuestName) (@arrival.PartySize)</span>
                                 </div>
-                                <span class="arrival-detail">@arrival.ArrivalTable?.Name • @arrival.Tags</span>
+                                <span class="arrival-detail">@(arrival.ArrivalTable?.Name ?? arrival.TableName) • @arrival.Booking?.Occasion • @arrival.Tags</span>
                             </div>
-                            @if (arrival.Status == ArrivalVO.ArrivalStatus.Seated)
-                            {
-                                <span class="arrival-status seated">@arrival.Status</span>
-                            }
-                            else
-                            {
-                                <button class="seat-button" type="button" @onclick="() => SeatGuest(arrival)">@arrival.Status</button>
-                            }
+                            <span class="arrival-status @GetArrivalStatusClass(arrival)">@arrival.Status</span>
                         </article>
                     }
                 </div>
@@ -265,4 +260,8 @@
     </section>
 </main>
 
+<ArrivalDetailDialog Arrival="_selectedArrival"
+                     IsOpen="_isArrivalDialogOpen"
+                     IsOpenChanged="OnArrivalDialogOpenChanged"
+                     OnStatusChanged="OnArrivalStatusChanged" />
 

@@ -1,0 +1,46 @@
+@using Data.VO.Operations
+@using Microsoft.AspNetCore.Components.Web
+@using static Data.VO.Operations.ArrivalVO
+
+@if (IsOpen && Arrival is not null)
+{
+    <div class="arrival-dialog-overlay" @onclick="CloseAsync" @onkeydown="HandleKeyDownAsync" tabindex="-1">
+        <div class="arrival-dialog apple-card" role="dialog" aria-modal="true" aria-labelledby="arrival-dialog-title" @onclick:stopPropagation>
+            <header class="arrival-dialog-header">
+                <div>
+                    <p class="arrival-dialog-eyebrow">@RestaurantName</p>
+                    <h2 id="arrival-dialog-title" class="arrival-dialog-title">@GuestName</h2>
+                </div>
+                <button class="icon-button" type="button" aria-label="Close arrival details" @onclick="CloseAsync">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="arrival-dialog-status-row">
+                <span class="arrival-status-badge @StatusClass">@Arrival.Status</span>
+                <span class="arrival-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> @TimeText</span>
+            </div>
+
+            <dl class="arrival-dialog-grid">
+                <div><dt>Party size</dt><dd>@Arrival.PartySize guests</dd></div>
+                <div><dt>Table</dt><dd>@TableName</dd></div>
+                <div><dt>Capacity</dt><dd>@TableCapacity</dd></div>
+                <div><dt>Zone</dt><dd>@Zone</dd></div>
+                <div><dt>Booking reference</dt><dd>@Reference</dd></div>
+                <div><dt>Occasion</dt><dd>@Occasion</dd></div>
+                <div><dt>Phone</dt><dd>@Phone</dd></div>
+                <div><dt>Email</dt><dd>@Email</dd></div>
+                <div class="arrival-dialog-wide"><dt>Tags</dt><dd>@(string.IsNullOrWhiteSpace(Arrival.Tags) ? "—" : Arrival.Tags)</dd></div>
+                <div class="arrival-dialog-wide"><dt>Guest notes</dt><dd>@Notes</dd></div>
+            </dl>
+
+            <footer class="arrival-dialog-actions">
+                @foreach (var action in GetAvailableActions())
+                {
+                    var selectedAction = action;
+                    <button class="@GetActionClass(selectedAction)" type="button" @onclick="() => ApplyStatusAsync(selectedAction)">@selectedAction</button>
+                }
+            </footer>
+        </div>
+    </div>
+}

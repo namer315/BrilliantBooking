@@ -64,6 +64,7 @@ public enum ErrorCode
     ObjectNotFound,
     AccessDenied,
     BookingStatusChangeNotAllowed,
+    ArrivalStatusChangeNotAllowed,
     /// <summary>
     /// Indicates that a required input field was left empty.
     /// The name of the missing field must be passed as the first argument

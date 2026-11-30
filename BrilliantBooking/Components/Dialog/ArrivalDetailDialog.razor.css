@@ -1,0 +1,182 @@
+.arrival-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.arrival-dialog {
+    display: grid;
+    gap: 1.25rem;
+    width: min(100%, 36rem);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 1.5rem;
+    color: #1c1b1a;
+    background: #f8f7f4;
+}
+
+.arrival-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.arrival-dialog-eyebrow {
+    margin: 0;
+    color: #78716c;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.arrival-dialog-title {
+    margin: 0.2rem 0 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.arrival-dialog-status-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.arrival-status-badge {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.arrival-status-badge.expected,
+.arrival-status-badge.arrived {
+    border-color: rgba(0, 113, 227, 0.35);
+    background: rgba(0, 113, 227, 0.1);
+    color: #005bb5;
+}
+
+.arrival-status-badge.seated {
+    border-color: rgba(175, 82, 222, 0.35);
+    background: rgba(175, 82, 222, 0.1);
+    color: #7e22ce;
+}
+
+.arrival-status-badge.completed {
+    border-color: rgba(120, 113, 108, 0.35);
+    background: rgba(120, 113, 108, 0.1);
+    color: #57534e;
+}
+
+.arrival-status-badge.cancelled,
+.arrival-status-badge.no-show {
+    border-color: rgba(255, 59, 48, 0.35);
+    background: rgba(255, 59, 48, 0.1);
+    color: #dc2626;
+}
+
+.arrival-time {
+    color: #57534e;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.arrival-dialog-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.arrival-dialog-grid > div {
+    padding: 0.75rem;
+    border: 1px solid rgba(231, 229, 228, 0.8);
+    border-radius: 0.9rem;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.arrival-dialog-grid dt {
+    color: #a8a29e;
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.arrival-dialog-grid dd {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.arrival-dialog-wide {
+    grid-column: 1 / -1;
+}
+
+.arrival-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.arrival-action {
+    min-height: 2.5rem;
+    padding: 0.55rem 1.1rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    transition: transform 160ms ease, filter 160ms ease;
+}
+
+.arrival-action:hover {
+    filter: brightness(1.05);
+}
+
+.arrival-action:active {
+    transform: scale(0.97);
+}
+
+.arrival-action:focus-visible {
+    outline: 3px solid rgba(0, 113, 227, 0.4);
+    outline-offset: 2px;
+}
+
+.arrival-action.primary {
+    background: #0071e3;
+}
+
+.arrival-action.success {
+    background: #af52de;
+}
+
+.arrival-action.danger {
+    background: #ff3b30;
+}
+
+@media (max-width: 640px) {
+    .arrival-dialog-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arrival-action {
+        transition: none;
+    }
+}

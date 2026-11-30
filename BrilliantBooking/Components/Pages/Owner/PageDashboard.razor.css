@@ -781,6 +781,36 @@
     border: 0;
 }
 
+.arrival-item[role="button"] {
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.arrival-item[role="button"]:hover {
+    background: rgba(240, 238, 233, 0.9);
+}
+
+.arrival-item[role="button"]:active {
+    transform: scale(0.99);
+}
+
+.arrival-item[role="button"]:focus-visible {
+    outline: 3px solid rgba(0, 113, 227, 0.3);
+    outline-offset: 2px;
+}
+
+.arrival-status.upcoming {
+    border-color: rgba(0, 113, 227, 0.35);
+    background: rgba(0, 113, 227, 0.1);
+    color: #005bb5;
+}
+
+.arrival-status.seated {
+    border-color: rgba(175, 82, 222, 0.35);
+    background: rgba(175, 82, 222, 0.1);
+    color: #7e22ce;
+}
+
 @keyframes live-pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.45); }
     50% { box-shadow: 0 0 0 0.35rem rgba(52, 199, 89, 0); }

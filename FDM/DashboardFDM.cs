@@ -38,6 +38,6 @@ public class DashboardFDM
     public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
         => await new ArrivalBE().GetArrivalList(resturant);
 
-    public async Task ChangeStatus(ArrivalVO arrival)
-        => await new ArrivalBE().ChangeStatus(arrival);
+    public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
+        => await new ArrivalBE().ChangeStatus(arrival , status);
 }
