@@ -774,6 +774,7 @@
 }
 
 .booking-action-button.checkin {
+    border-color: #28a745;
     background: #34c759;
     color: #ffffff;
     box-shadow: 0 2px 8px rgba(52, 199, 89, 0.25);
@@ -784,8 +785,13 @@
 }
 
 .booking-action-button.cancel {
-    background: rgba(255, 59, 48, 0.1);
+    border-color: rgba(255, 59, 48, 0.5);
+    background: #ffffff;
     color: #dc2626;
+}
+
+.booking-action-button.cancel:hover {
+    background: rgba(255, 59, 48, 0.08);
 }
 
 .booking-action-button.cancel:hover {
@@ -797,9 +803,17 @@
     align-items: center;
     gap: 0.4rem;
     min-width: 0;
-    padding: 0.3rem 0.75rem;
-    border-radius: 999px;
+    padding: 0.3rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: default;
     white-space: nowrap;
+}
+
+.booking-status-label.status-cancelled {
+    background: transparent;
+    color: #dc2626;
 }
 
 .booking-status-label::before {
