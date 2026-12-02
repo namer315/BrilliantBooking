@@ -85,6 +85,7 @@ public class BookingMap : EntityBaseWithIdCodeMapping<BookingVO>
 
         Map(x => x.Occasion).Length(100).Not.Nullable();
         //Map(x => x.Dietary).Length(500).Not.Nullable();
+        Map(x => x.Note);
 
         References(x => x.Restaurant, "Restaurant").Not.Nullable().Not.LazyLoad().Index("IX_Bookings_RestaurantId");
         References(x => x.Customer , "Customer").Not.Nullable().Not.LazyLoad().Index("IX_Bookings_CustomerId");
