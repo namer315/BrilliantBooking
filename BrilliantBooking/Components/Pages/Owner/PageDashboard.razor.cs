@@ -1,4 +1,5 @@
 using BrilliantBooking.Extensions;
+using Data.DTO;
 using Data.Extensions;
 using Data.Search;
 using Data.VO;
@@ -42,12 +43,14 @@ public partial class PageDashboard : PageBase
     private IList<TableVO> TableList => SelectedFloor?.TableList ?? new List<TableVO>();
     private IList<ArrivalVO> Arrivals { get; } = new List<ArrivalVO>();
 
-    private int TotalShiftCovers => 42;
-    private int ShiftCapacity => 60;
-    private int CapacityPercentage => TotalShiftCovers * 100 / ShiftCapacity;
+    private BookingDashboardSummaryDTO BookingSummary { get; set; } = new();
+
     private int ActiveTableCount => TableList.Count(table => table.Status != TableVO.TableStatus.Available);
     private int ReservedTableCount => TableList.Count(table => table.Status == TableVO.TableStatus.Reserved);
     private string NextArrivalTime => Arrivals.Count == 0 ? "--:--" : Arrivals.Min(arrival => arrival.Time).ToString(@"hh\:mm");
+
+    private int StatusPercentage(int count) =>
+        BookingSummary.TotalBookings == 0 ? 0 : count * 100 / BookingSummary.TotalBookings;
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,14 +69,17 @@ public partial class PageDashboard : PageBase
     {
         await Task.Run(async () =>
         {
-            FloorList = await _fdm.GetFloorListBy(Search.Resturant);
-            FloorList = FloorList.Where(x => x.TableList is { Count: > 0 }).ToList();
-            _selectedFloorIndex = 0;
+            FloorList = (await _fdm.GetFloorListBy(Search.Resturant))
+                .Where(x => x.TableList is { Count: > 0 })
+                .ToList();
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
-            ApplyActiveBookingReservations(DateTime.Now);
+            BookingSummary = await _fdm.GetBookingSummary(BookingList);
 
         }).ShowProcessing(this);
+
+        _selectedFloorIndex = 0;
+        ApplyActiveBookingReservations(DateTime.Now);
     }
 
     private void ApplyActiveBookingReservations(DateTime now)
@@ -179,7 +185,7 @@ public partial class PageDashboard : PageBase
     {
         try
         {
-            await _fdm.ChangeBookingStatus(booking, status);
+            await _fdm.ChangeBookingStatus(booking, status).ShowProcessing(this);
             await dgSearch();
         }
         catch (Exception ex)

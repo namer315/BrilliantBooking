@@ -1,6 +1,5 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using Business;
+﻿using Business;
+using Data.DTO;
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Operations;
@@ -23,6 +22,9 @@ public class DashboardFDM
 
     public async Task<IList<BookingVO>> GetBookingList(BookingSH search)
         => await new BookingBE().GetBookingBy(search);
+
+    public Task<BookingDashboardSummaryDTO> GetBookingSummary(IEnumerable<BookingVO> bookings)
+        => Task.FromResult(_be.BuildBookingSummary(bookings, DateTime.Now));
 
     public async Task<IList<TableVO>> GetTableListBy(RestaurantVO? resturant)
     {

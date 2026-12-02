@@ -35,9 +35,9 @@
 
             <div class="metrics-grid">
                 <div class="metric-card">
-                    <span class="metric-label">Total Shift Covers</span>
-                    <strong class="metric-value">@TotalShiftCovers / @ShiftCapacity</strong>
-                    <span class="metric-support positive">@CapacityPercentage% Capacity</span>
+                    <span class="metric-label">Expected Guests</span>
+                    <strong class="metric-value">@BookingSummary.ExpectedGuests</strong>
+                    <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
                 </div>
                 <div class="metric-card">
                     <span class="metric-label">Active Tables</span>
@@ -56,6 +56,69 @@
                     <span class="metric-support purple-copy">Special Dietary Notes</span>
                 </div> *@
             </div>
+
+            <section class="booking-overview" aria-labelledby="booking-overview-heading">
+                <h2 id="booking-overview-heading">Booking overview</h2>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Cancellation Rate</span>
+                        <strong class="metric-value">@BookingSummary.CancellationRate%</strong>
+                        <span class="metric-support">@BookingSummary.CancelledCount of @BookingSummary.TotalBookings cancelled</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Pending Confirmation</span>
+                        <strong class="metric-value orange">@BookingSummary.PendingConfirmation.Count</strong>
+                        <span class="metric-support">Confirm or call guests</span>
+                    </div>
+                </div>
+
+                <div class="apple-card">
+                    <h3>Pipeline</h3>
+                    @foreach (var (label , count) in new[]
+                        {
+                            ("Active", BookingSummary.ActiveCount),
+                            ("Checked in", BookingSummary.CheckedInCount),
+                            ("Completed", BookingSummary.CompletedCount),
+                            ("Cancelled", BookingSummary.CancelledCount)
+                        })
+                    {
+                        <div class="pipeline-row">
+                            <span class="pipeline-label">@label</span>
+                            <div class="pipeline-bar" role="progressbar"
+                                 aria-valuenow="@count" aria-valuemin="0" aria-valuemax="@BookingSummary.TotalBookings">
+                                <div class="pipeline-fill" style="width:@(StatusPercentage(count))%"></div>
+                            </div>
+                            <span class="pipeline-count">@count</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="apple-card">
+                    <h3>Next 2 hours</h3>
+                    @if (BookingSummary.NextTwoHours.Count == 0)
+                    {
+                        <p class="muted-copy">No bookings in the next 2 hours.</p>
+                    }
+                    else
+                    {
+                        <ul class="timeline-list">
+                            @foreach (var booking in BookingSummary.NextTwoHours)
+                            {
+                                <li>
+                                    <strong>@booking.FromTime.ToString(@"hh\:mm")</strong>
+                                    <span>@booking.GuestCount guests</span>
+                                    <span class="muted-copy">@booking.Occasion</span>
+                                    @if (!string.IsNullOrWhiteSpace(booking.Note))
+                                    {
+                                        <span class="note-flag" title="@booking.Note">Note</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
         </div>
 
         <div class="operations-content-grid">
@@ -68,7 +131,7 @@
                 @if (FloorList.Count > 0)
                 {
                     <div class="floor-tabs" role="tablist" aria-label="Restaurant floors">
-                        @for (var index = 0; index < FloorList.Count; index++)
+                        @for (var index = 0 ; index < FloorList.Count ; index++)
                         {
                             var floorIndex = index;
                             <button class="floor-tab @(_selectedFloorIndex == floorIndex ? "active" : string.Empty)"
@@ -89,7 +152,7 @@
 
                         @if (TableList.Count > 0)
                         {
-                            @for (var index = 0; index < TableList.Count; index++)
+                            @for (var index = 0 ; index < TableList.Count ; index++)
                             {
                                 var tableIndex = index;
                                 var table = TableList[tableIndex];
@@ -126,7 +189,7 @@
                     {
                         <article class="arrival-item @GetArrivalClass(arrival)" role="button" tabindex="0"
                                  @onclick="() => OpenArrivalDialog(arrival)"
-                                 @onkeydown="args => HandleArrivalKeyDown(args, arrival)">
+                                 @onkeydown="args => HandleArrivalKeyDown(args , arrival)">
                             <div>
                                 <div class="arrival-title-row">
                                     <strong>@arrival.Time.ToString(@"hh\:mm")</strong>
@@ -234,9 +297,9 @@
                                             <div class="booking-actions" role="group" aria-label="Actions for @booking.Reference">
                                                 @if (booking.Status == BookingVO.BookingStatus.Active)
                                                 {
-                                                    <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking, BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                    <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
                                                 }
-                                                <button type="button" class="booking-action-button cancel" @onclick="() => ChangeBookingStatusAsync(booking, BookingVO.BookingStatus.Cancelled)">Cancel</button>
+                                                <button type="button" class="booking-action-button cancel" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.Cancelled)">Cancel</button>
                                             </div>
                                         }
                                         else

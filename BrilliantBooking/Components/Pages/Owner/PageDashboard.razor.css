@@ -176,6 +176,90 @@
     min-width: 0;
 }
 
+.booking-overview {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.booking-overview h2 {
+    margin: 0;
+    color: #292524;
+    font-size: 0.875rem;
+    font-weight: 800;
+}
+
+.booking-overview h3 {
+    margin: 0;
+    color: #292524;
+    font-size: 0.8125rem;
+    font-weight: 800;
+}
+
+.booking-overview .apple-card {
+    padding: 1rem 1.25rem;
+}
+
+.pipeline-row {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    color: #292524;
+    font-size: 0.75rem;
+}
+
+.pipeline-bar {
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.pipeline-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: #0071e3;
+    transition: width 300ms ease;
+}
+
+.pipeline-count {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.timeline-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid rgba(231, 229, 228, 0.8);
+    color: #292524;
+    font-size: 0.75rem;
+}
+
+.timeline-list li:last-child {
+    border-bottom: 0;
+}
+
+.note-flag {
+    margin-left: auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(217, 119, 6, 0.12);
+    color: #b45309;
+    font-size: 0.625rem;
+    font-weight: 800;
+}
+
 .card-heading-row h2,
 .card-heading {
     display: flex;
