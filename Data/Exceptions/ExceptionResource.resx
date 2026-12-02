@@ -123,6 +123,9 @@
   <data name="FieldIsRequired" xml:space="preserve">
     <value>The field '{0}' is required.</value>
   </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>The email '{0}' is already registered.</value>
+  </data>
   <data name="InvalidUser" xml:space="preserve">
     <value>Invalid user data.</value>
   </data>

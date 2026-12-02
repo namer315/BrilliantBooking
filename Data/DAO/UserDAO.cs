@@ -26,4 +26,23 @@ public class UserDAO : NHibernateRepository
 
         return await query.UniqueResultAsync<UserVO>();
     }
+
+    public async Task<bool> IsUserExist(SignUpDTO signUp)
+    {
+        IQuery query = Session.CreateQuery(@"
+            SELECT 1
+            FROM UserVO as user
+            WHERE 
+                user.Email = :email
+                AND user.Type = :type
+            ")
+            .SetParameter("email" , signUp.Email)
+            .SetParameter("type" , signUp.Type)
+            .SetMaxResults(1);
+
+
+        int? isExist = await query.UniqueResultAsync<int?>();
+
+        return isExist.HasValue;
+    }
 }

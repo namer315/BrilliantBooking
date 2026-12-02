@@ -37,7 +37,7 @@ public class UserBE
 
     public async Task<UserVO> SignUpAsync(SignUpDTO signUp)
     {
-        Validation(signUp);
+        await Validation(signUp);
         UserVO user = CreateUserBy(signUp);
         // TODO: Replace stub with real account creation.
         return await _dao.Merge(user);
@@ -85,7 +85,7 @@ public class UserBE
         return user;
     }
 
-    private void Validation(SignUpDTO signUp)
+    private async Task Validation(SignUpDTO signUp)
     {
         if (string.IsNullOrWhiteSpace(signUp.FullName))
             throw new AppException(ErrorCode.FieldIsRequired , Resources.Name);
@@ -104,5 +104,8 @@ public class UserBE
 
         if (signUp.Type == UserVO.UserType.Management)
             throw new AppException(ErrorCode.AccessDenied);
+
+        if (await _dao.IsUserExist(signUp))
+            throw new AppException(ErrorCode.EmailAlreadyExists, signUp.Email);
     }
 }

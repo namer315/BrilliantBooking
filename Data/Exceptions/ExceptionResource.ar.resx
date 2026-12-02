@@ -138,4 +138,7 @@
   <data name="ArrivalStatusChangeNotAllowed" xml:space="preserve">
     <value>لا يمكن تغيير حالة الوصول من '{0}' إلى '{1}'.</value>
   </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>البريد الإلكتروني '{0}' مسجل بالفعل.</value>
+  </data>
 </root>

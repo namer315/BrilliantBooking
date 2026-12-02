@@ -72,5 +72,6 @@ public enum ErrorCode
     /// <c>new AppException(ErrorCode.FieldIsRequired, nameof(signUp.Email))</c>.
     /// The field name is inserted into the <c>{0}</c> placeholder of the localized message.
     /// </summary>
-    FieldIsRequired
+    FieldIsRequired,
+    EmailAlreadyExists
 }
