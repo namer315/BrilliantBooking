@@ -1,6 +1,7 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using BrilliantBooking.Services;
+using Data.DTO;
 using Data.Search;
 using Data.VO.Restaurant;
 using FDM;
@@ -20,6 +21,7 @@ public partial class PageExplore
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private RestaurantVO? SelectedRestaurant;
+    private LocationDTO? UserLocation;
     public IList<string> CuisineList => RestaurantLsit.Select(x => x.Cuisine).ToList();
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
@@ -40,6 +42,7 @@ public partial class PageExplore
     {
         try
         {
+
             await dgSearch();
         }
         catch(Exception ex)
@@ -52,7 +55,15 @@ public partial class PageExplore
         if (firstRender)
         {
             await JS.InvokeVoidAsync("refreshReserveIcons");
-            //StateHasChanged();
+            try
+            {
+                UserLocation = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
+                StateHasChanged();
+            }
+            catch (JSException ex)
+            {
+                ShowException(ex);
+            }
         }
     }
 
