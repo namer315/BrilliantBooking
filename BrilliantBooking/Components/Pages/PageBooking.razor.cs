@@ -78,13 +78,13 @@ public partial class PageBooking
         Booking.Date = GetShortcutDate(offset);
     }
 
-    private void OnDateChanged(ChangeEventArgs e)
-    {
-        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        {
-            Booking.Date = date;
-        }
-    }
+    //private void OnDateChanged(ChangeEventArgs e)
+    //{
+    //    if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+    //    {
+    //        Booking.Date = date;
+    //    }
+    //}
 
     private DateOnly GetShortcutDate(int offset)
     {
