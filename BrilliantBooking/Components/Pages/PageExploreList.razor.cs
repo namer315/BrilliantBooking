@@ -1,6 +1,5 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
-using BrilliantBooking.Services;
 using Data.DTO;
 using Data.DTO.Common;
 using Data.Search;
@@ -21,7 +20,6 @@ public partial class PageExploreList
     private RestaurantFDM _fdm = new();
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
-    private RestaurantVO? SelectedRestaurant;
     private LocationDTO? UserLocation;
     public IList<string> CuisineList => RestaurantLsit.Select(x => x.Cuisine).ToList();
 
@@ -110,12 +108,7 @@ public partial class PageExploreList
 
     private void OpenRestaurant(RestaurantVO restaurant)
     {
-        SelectedRestaurant = restaurant;
-    }
-
-    private void CloseRestaurant()
-    {
-        SelectedRestaurant = null;
+        NavigationManager.NavigateTo($"/Explore/{restaurant.Id}");
     }
 
 

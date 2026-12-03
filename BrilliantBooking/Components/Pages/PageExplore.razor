@@ -1,0 +1,272 @@
+﻿@page "/Explore/{Id}"
+
+@inherits PageBase
+@rendermode @(new InteractiveServerRenderMode(false))
+@using Data.VO.Restaurant
+
+<PageTitle>@(Restaurant?.Name ?? "Restaurant") — Tableau Reserve</PageTitle>
+
+<main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <a href="/Explore" class="inline-flex items-center space-x-1.5 text-xs font-semibold text-apple-blue hover:underline">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        <span>Back to restaurants</span>
+    </a>
+
+    @if (Restaurant is null)
+    {
+        <div class="text-center py-16 space-y-3">
+            <i class="fa-solid fa-utensils text-stone-400 text-3xl" aria-hidden="true"></i>
+            <p class="text-base font-bold text-stone-600 dark:text-stone-300">Restaurant not found.</p>
+            <a href="/Explore" class="inline-flex px-4 py-2 bg-apple-blue text-white text-xs font-semibold rounded-xl">Browse restaurants</a>
+        </div>
+    }
+    else
+    {
+        <article class="sf-glass rounded-3xl overflow-hidden shadow-apple-card border border-stone-200/80 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900">
+            <div class="relative h-64 sm:h-72 w-full">
+                @if (_imageSources.Count > 0)
+                {
+                    <img src="@CurrentImageSrc" alt="@($"{Restaurant.Name} image {_activeImageIndex + 1} of {_imageSources.Count}")" class="restaurant-dialog-image w-full h-full object-cover" />
+                }
+                else
+                {
+                    <div class="restaurant-dialog-image-placeholder w-full h-full" role="img" aria-label="No images available for @Restaurant.Name">
+                        <span>@(string.IsNullOrWhiteSpace(Restaurant.Name) ? "?" : Restaurant.Name[..1].ToUpperInvariant())</span>
+                    </div>
+                }
+                <div class="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-black/30 to-black/20"></div>
+
+                @if (_imageSources.Count > 1)
+                {
+                    <button type="button" class="restaurant-carousel-control restaurant-carousel-previous" @onclick="ShowPreviousImage" aria-label="Show previous image">
+                        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="restaurant-carousel-control restaurant-carousel-next" @onclick="ShowNextImage" aria-label="Show next image">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="restaurant-carousel-indicators" role="tablist" aria-label="Restaurant images">
+                        @for (var imageIndex = 0; imageIndex < _imageSources.Count; imageIndex++)
+                        {
+                            var selectedImageIndex = imageIndex;
+                            <button type="button"
+                                    class="restaurant-carousel-indicator @(selectedImageIndex == _activeImageIndex ? "active" : string.Empty)"
+                                    @onclick="() => SelectImage(selectedImageIndex)"
+                                    role="tab"
+                                    aria-label="Show image @(selectedImageIndex + 1)"
+                                    aria-selected="@(selectedImageIndex == _activeImageIndex)"></button>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Restaurant.Badge))
+                {
+                    <div class="absolute top-4 left-4 flex space-x-2">
+                        <span class="bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20">@Restaurant.Badge</span>
+                    </div>
+                }
+
+                <div class="absolute bottom-4 left-6 right-6 text-white space-y-1">
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span class="bg-apple-blue/20 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full border border-apple-blue/30">@Restaurant.Cuisine</span>
+                        <span class="text-stone-300">@PriceText</span>
+                        <span>•</span>
+                        <div class="flex items-center space-x-1 text-amber-400 font-bold">
+                            <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
+                            <span>@Restaurant.Rating.ToString("0.0")</span>
+                            <span class="text-stone-300 font-normal text-xs">(@Restaurant.ReviewsCount reviews)</span>
+                        </div>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight">@Restaurant.Name</h1>
+                    <p class="text-xs sm:text-sm text-stone-300 flex items-center space-x-1">
+                        <i class="fa-solid fa-location-dot text-apple-blue" aria-hidden="true"></i>
+                        <span>@Restaurant.Location</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="px-6 pt-4 border-b border-stone-200 dark:border-stone-800 bg-[#F0EEE9]/60 dark:bg-stone-900">
+                <div class="flex space-x-4 border-b border-transparent">
+                    <button @onclick='() => SwitchTab("overview")' class="@(_tab == "overview" ? "border-apple-blue text-apple-blue" : "border-transparent text-stone-500") border-b-2 pb-3 text-xs font-bold transition">Overview</button>
+                    <button @onclick='() => SwitchTab("map")' class="@(_tab == "map" ? "border-apple-blue text-apple-blue" : "border-transparent text-stone-500") border-b-2 pb-3 text-xs font-bold hover:text-stone-900 dark:hover:text-white transition">Location &amp; Directions</button>
+                    <button @onclick='() => SwitchTab("reviews")' class="@(_tab == "reviews" ? "border-apple-blue text-apple-blue" : "border-transparent text-stone-500") border-b-2 pb-3 text-xs font-bold hover:text-stone-900 dark:hover:text-white transition">Reviews &amp; Community</button>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                @if (_tab == "overview")
+                {
+                    <div class="space-y-6">
+                        <div class="space-y-2">
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-stone-400">About Venue</h2>
+                            <p class="text-sm leading-relaxed text-stone-700 dark:text-stone-300">@Restaurant.Description</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+                                <span class="text-[10px] font-bold text-stone-400 uppercase">Dress Code</span>
+                                <p class="text-xs font-bold mt-0.5">@Restaurant.DressCode</p>
+                            </div>
+                            <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+                                <span class="text-[10px] font-bold text-stone-400 uppercase">Valet &amp; Parking</span>
+                                <p class="text-xs font-bold mt-0.5">@Restaurant.Parking</p>
+                            </div>
+                            <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+                                <span class="text-[10px] font-bold text-stone-400 uppercase">Corkage Fee</span>
+                                <p class="text-xs font-bold mt-0.5">@Restaurant.Corkage</p>
+                            </div>
+                            <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+                                <span class="text-[10px] font-bold text-stone-400 uppercase">Cancellation</span>
+                                <p class="text-xs font-bold mt-0.5 text-apple-green">2 Hours Free</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-4 bg-[#F0EEE9] dark:bg-stone-800/60 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center space-x-3">
+                                <i class="fa-solid fa-users text-apple-blue" aria-hidden="true"></i>
+                                <div>
+                                    <span class="block text-[10px] font-bold text-stone-400 uppercase">Table Capacity</span>
+                                    <p class="text-xs font-bold">@Restaurant.TableCapacity guests per table</p>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-[#F0EEE9] dark:bg-stone-800/60 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center space-x-3">
+                                <i class="fa-solid fa-phone text-apple-blue" aria-hidden="true"></i>
+                                <div>
+                                    <span class="block text-[10px] font-bold text-stone-400 uppercase">Contact</span>
+                                    <p class="text-xs font-bold">@Restaurant.Phone</p>
+                                    <p class="text-xs text-stone-500">@Restaurant.Email</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (_tab == "map")
+                {
+                    <div class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F0EEE9] dark:bg-stone-800/60 p-4 rounded-2xl border border-stone-200 dark:border-stone-800">
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-apple-blue">Address &amp; Location</span>
+                                <h2 class="text-sm font-bold">@Restaurant.Address</h2>
+                                <p class="text-xs text-stone-500">Cross streets: @Restaurant.CrossStreet</p>
+                            </div>
+                            <a href="@MapsUrl" target="_blank" rel="noopener" class="px-5 py-3 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-bold rounded-xl shadow-lg shadow-apple-blue/20 flex items-center justify-center space-x-2 transition whitespace-nowrap">
+                                <i class="fa-solid fa-location-arrow" aria-hidden="true"></i>
+                                <span>Get Directions in Google Maps</span>
+                            </a>
+                        </div>
+
+                        <div class="relative w-full h-64 sm:h-80 rounded-2xl border border-stone-300 dark:border-stone-800 overflow-hidden bg-stone-200 dark:bg-stone-950 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-[radial-gradient(#d1d5db_1px,transparent_1px)] dark:bg-[radial-gradient(#374151_1px,transparent_1px)] [background-size:20px_20px] opacity-60"></div>
+                            <svg class="absolute inset-0 w-full h-full text-stone-300 dark:text-stone-800 opacity-70" viewBox="0 0 400 200">
+                                <path d="M 0 50 Q 150 120 400 40" stroke="currentColor" stroke-width="12" fill="none" />
+                                <path d="M 200 0 L 200 200" stroke="currentColor" stroke-width="16" fill="none" />
+                            </svg>
+                            <div class="relative z-10 text-center space-y-1 animate-bounce">
+                                <div class="w-12 h-12 bg-apple-blue text-white rounded-full flex items-center justify-center mx-auto shadow-2xl ring-4 ring-white dark:ring-stone-900">
+                                    <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+                                </div>
+                                <span class="inline-block bg-black/80 text-white font-bold text-xs px-3 py-1 rounded-full shadow-lg backdrop-blur-md">@Restaurant.Name</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#F0EEE9] dark:bg-stone-800/60 p-5 rounded-2xl border border-stone-200 dark:border-stone-800">
+                            <div class="text-center md:border-r border-stone-200 dark:border-stone-700 pr-4 flex flex-col justify-center">
+                                <span class="text-5xl font-black text-stone-900 dark:text-white">@Restaurant.Rating.ToString("0.0")</span>
+                                <div class="flex items-center justify-center text-amber-400 my-1">
+                                    @for (var s = 0; s < 5; s++)
+                                    {
+                                        <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
+                                    }
+                                </div>
+                                <span class="text-xs text-stone-500 font-medium">Based on @Restaurant.ReviewsCount verified diner reviews</span>
+                            </div>
+
+                            <div class="md:col-span-2 space-y-2 text-xs">
+                                @foreach (var metric in _ratingMetrics)
+                                {
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-stone-500 font-semibold">@metric.Label</span>
+                                        <div class="w-3/5 bg-stone-300 dark:bg-stone-700 h-2 rounded-full overflow-hidden">
+                                            <div class="@metric.BarClass h-full" style="width: @metric.Percent%"></div>
+                                        </div>
+                                        <span class="font-bold">@metric.Score.ToString("0.0")</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F0EEE9] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 p-4 rounded-2xl space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-apple-blue flex items-center space-x-1">
+                                    <i class="fa-solid fa-pen-nib"></i>
+                                    <span>Leave a Verified Guest Review</span>
+                                </h3>
+                                <button @onclick="ToggleReviewForm" class="text-xs text-stone-500 hover:text-black dark:hover:text-white font-semibold underline">Write Review</button>
+                            </div>
+
+                            @if (_showReviewForm)
+                            {
+                                <form @onsubmit="SubmitReview" @onsubmit:preventDefault class="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Your Name</label>
+                                            <input type="text" @bind="_newReviewName" required placeholder="e.g. Sarah M." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Rating</label>
+                                            <select @bind="_newReviewRating" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-500">
+                                                <option value="5">★★★★★ (5 - Outstanding)</option>
+                                                <option value="4">★★★★☆ (4 - Very Good)</option>
+                                                <option value="3">★★★☆☆ (3 - Average)</option>
+                                                <option value="2">★★☆☆☆ (2 - Poor)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-stone-500 uppercase">Commentary</label>
+                                        <textarea @bind="_newReviewComment" required rows="2" placeholder="Tell us about the dishes, wine pairing, atmosphere..." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl p-3 text-xs"></textarea>
+                                    </div>
+                                    <button type="submit" class="w-full py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white rounded-xl text-xs font-bold transition">Submit Verified Review</button>
+                                </form>
+                            }
+                        </div>
+
+                        <div class="space-y-3">
+                            @foreach (var review in _reviews.Concat(_userReviews))
+                            {
+                                <div class="p-4 bg-[#F8F7F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold">@review.Name</span>
+                                        <span class="text-[10px] text-stone-400">@review.Date</span>
+                                    </div>
+                                    <div class="flex text-amber-400">
+                                        @for (var s = 0; s < review.Rating; s++)
+                                        {
+                                            <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
+                                        }
+                                    </div>
+                                    <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">@review.Comment</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="p-4 border-t border-stone-200 dark:border-stone-800 bg-[#F0EEE9]/80 dark:bg-stone-900 flex items-center justify-between">
+                <div>
+                    <span class="block text-[10px] text-stone-400 uppercase font-bold">Ready to dine?</span>
+                    <span class="text-xs font-extrabold">@Restaurant.Name</span>
+                </div>
+                <button @onclick="ReserveRestaurant" class="px-6 py-3 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-bold rounded-2xl shadow-lg shadow-apple-blue/20 transition flex items-center space-x-1.5">
+                    <span>Reserve a Table Now</span>
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </article>
+    }
+</main>
