@@ -5,12 +5,12 @@
 @inherits PageBase
 @using Data.VO.Restaurant
 
-<main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+@* <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6"> *@
 <section class="space-y-8">
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-stone-900 via-stone-800 to-black text-white p-8 md:p-12 shadow-2xl">
         <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
 
-        <div class="relative z-10 max-w-2xl space-y-4">
+        <div class="relative z-10 space-y-4">
             <span class="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold tracking-wide backdrop-blur-md border border-white/20">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-apple-orange"></i>
                 <span>Curated Fine Dining Experiences</span>
@@ -119,8 +119,4 @@
         }
     </div>
 </section>
-</main>
-@if (SelectedRestaurant is { } selected)
-{
-    <RestaurantDialog Restaurant="selected" OnClose="CloseRestaurant" OnReserve="StartBooking" />
-}
+@* </main> *@
