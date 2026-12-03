@@ -20,7 +20,8 @@ window.removeCookie = function (name) {
 };
 
 window.locationHelper = {
-    getLocation: function () {
+    /*getPosition: function () {
+
         return new Promise((resolve) => {
 
             if (!navigator.geolocation) {
@@ -30,18 +31,129 @@ window.locationHelper = {
 
             navigator.geolocation.getCurrentPosition(
                 function (position) {
-                    resolve({
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude
-                    });
+
+                    resolve(position);
+                },
+                function () {
+
+                    resolve(null);
+                });
+        });
+    }*/
+    getLocation: function () {
+        return new Promise((resolve) => {
+
+            if (!navigator.geolocation) {
+                resolve(null);
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async function (position) {
+
+                    const c = position.coords;
+
+                    try {
+
+                        const response = await fetch(
+                            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.latitude}&lon=${c.longitude}`
+                        );
+
+                        const data = await response.json();
+
+                        resolve({
+                            latitude: c.latitude,
+                            longitude: c.longitude,
+                            accuracy: c.accuracy,
+                            altitude: c.altitude,
+                            altitudeAccuracy: c.altitudeAccuracy,
+                            heading: c.heading,
+                            speed: c.speed,
+                            timestamp: position.timestamp,
+
+                            city:
+                                data.address?.city ||
+                                "",
+                            town: data.address?.town ||
+                                data.address?.village ||
+                                "",
+                            state:
+                                data.address?.state || "",
+
+                            country:
+                                data.address?.country || "",
+
+                            countryCode:
+                                (data.address?.country_code || "")
+                                    .toUpperCase()
+                        });
+                    }
+                    catch {
+                        resolve({
+                            latitude: c.latitude,
+                            longitude: c.longitude,
+                            accuracy: c.accuracy,
+                            altitude: c.altitude,
+                            altitudeAccuracy: c.altitudeAccuracy,
+                            heading: c.heading,
+                            speed: c.speed,
+                            timestamp: position.timestamp,
+
+                            city: "",
+                            state: "",
+                            country: "",
+                            countryCode: ""
+                        });
+                    }
                 },
                 function (error) {
-                    // Denial or unavailable location is a normal outcome, not an error
-                    console.warn('Geolocation unavailable:', error.code, error.message);
+                    console.warn(
+                        "Geolocation unavailable:",
+                        error.code,
+                        error.message);
+
                     resolve(null);
                 },
-                { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+                {
+                    enableHighAccuracy: false,
+                    timeout: 10000,
+                    maximumAge: 300000
+                });
         });
     }
 };
+/*window.locationHelper = {
+    getLocation: async function () {
+
+        if (!navigator.geolocation) {
+            throw new Error("Geolocation not supported");
+        }
+
+        const position = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject);
+        });
+
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+
+        const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
+        );
+
+        const data = await response.json();
+
+        return {
+            latitude: lat,
+            longitude: lon,
+            city:
+                data.address.city ||
+                data.address.town ||
+                data.address.village ||
+                "",
+            state: data.address.state || "",
+            country: data.address.country || "",
+            countryCode: (data.address.country_code || "").toUpperCase()
+        };
+    }
+};*/
 

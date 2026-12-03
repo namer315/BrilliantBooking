@@ -37,6 +37,7 @@ public partial class PageExplore
 
 
     [Inject] public BookingUiStateService UiState { get; set; } = null!;
+    [Inject] public ReverseGeocodingService GeocodingService { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -45,7 +46,7 @@ public partial class PageExplore
 
             await dgSearch();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ShowException(ex);
         }
@@ -57,7 +58,17 @@ public partial class PageExplore
             await JS.InvokeVoidAsync("refreshReserveIcons");
             try
             {
-                UserLocation = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
+                //var Position = await JS.InvokeAsync<object?>("locationHelper.getPosition");
+                var location = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
+                if (location is not null)
+                {
+                    UserLocation = await GeocodingService.EnrichAsync(location);
+                }
+                else
+                {
+
+                    UserLocation = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
+                }
                 StateHasChanged();
             }
             catch (JSException ex)
