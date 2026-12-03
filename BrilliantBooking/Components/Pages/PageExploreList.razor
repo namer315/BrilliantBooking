@@ -72,7 +72,9 @@
                 @for (int index = 0; index < RestaurantLsit.Count; index++)
                 {
                     RestaurantVO item = RestaurantLsit[index];
-                    <div class="sf-glass rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group" @onclick='() => OpenRestaurant(item)'>
+                    <div class="sf-glass sf-card-enter rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group" 
+                        @onclick='() => OpenRestaurant(item)'
+                         style="animation-delay:@(index * 170)ms">
                         <div>
                             <div class="relative h-52 w-full overflow-hidden">
                                 @{

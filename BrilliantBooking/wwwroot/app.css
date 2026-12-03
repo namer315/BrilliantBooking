@@ -6,7 +6,9 @@ html, body { margin: 0; min-height: 100%; }
 .sf-slideshow { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .sf-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .sf-slide.active { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .sf-slide { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sf-slide, .sf-card-enter { animation: none !important; } }
+.sf-card-enter { animation: sf-card-enter 600ms cubic-bezier(.16,1,.3,1) backwards; }
+@keyframes sf-card-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .sf-glass { background: rgba(248,247,244,.78); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.6); }
 .dark .sf-glass { background: rgba(26,25,23,.78); border-color: rgba(255,255,255,.08); }
 .sf-glass-nav { background: rgba(248,247,244,.85); backdrop-filter: blur(25px); border-bottom: 1px solid rgba(0,0,0,.06); }
