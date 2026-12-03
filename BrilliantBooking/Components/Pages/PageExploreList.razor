@@ -69,12 +69,28 @@
         else
         {
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @foreach (RestaurantVO item in RestaurantLsit)
+                @for (int index = 0; index < RestaurantLsit.Count; index++)
                 {
+                    RestaurantVO item = RestaurantLsit[index];
                     <div class="sf-glass rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group" @onclick='() => OpenRestaurant(item)'>
                         <div>
                             <div class="relative h-52 w-full overflow-hidden">
-                                <img src="@GetImageSrc(item)" alt="@item.Name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                @{
+                                    var photos = GetPhotos(item);
+                                }
+                                <div class="sf-slideshow">
+                                    @if (photos.Count == 0)
+                                    {
+                                        <img src="@item.ImageUrl" alt="@item.Name" class="sf-slide active">
+                                    }
+                                    else
+                                    {
+                                        @for (int p = 0; p < photos.Count; p++)
+                                        {
+                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == GetActivePhotoIndex(index, photos.Count) ? "active" : "")">
+                                        }
+                                    }
+                                </div>
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
                                 
                                 <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border border-white/20">@item.Badge</span>
