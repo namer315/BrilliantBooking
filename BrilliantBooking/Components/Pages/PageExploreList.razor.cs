@@ -8,6 +8,8 @@ using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
 
@@ -15,15 +17,12 @@ namespace BrilliantBooking.Components.Pages;
 
 [NavigationRoute(NavigationRoutes.Explore)]
 [RouteAccess]
-public partial class PageExploreList : IDisposable
+public partial class PageExploreList
 {
     private RestaurantFDM _fdm = new();
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private LocationDTO? UserLocation;
-    private readonly Dictionary<int, int> _imageIndexes = new();
-    private int _activeCard;
-    private System.Threading.Timer? _slideshowTimer;
     public IList<string> CuisineList => RestaurantLsit.Select(x => x.Cuisine).ToList();
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
@@ -47,7 +46,6 @@ public partial class PageExploreList : IDisposable
         {
 
             await dgSearch();
-            _slideshowTimer = new System.Threading.Timer(_ => _ = InvokeAsync(AdvanceSlideshow), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
         }
         catch (Exception ex)
         {
@@ -87,31 +85,6 @@ public partial class PageExploreList : IDisposable
     private async Task dgSearch()
     {
         RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
-        _imageIndexes.Clear();
-        _activeCard = 0;
-    }
-
-    private void AdvanceSlideshow()
-    {
-        if (RestaurantLsit.Count == 0)
-        {
-            return;
-        }
-
-        var cardIndex = _activeCard % RestaurantLsit.Count;
-        var photoCount = GetPhotos(RestaurantLsit[cardIndex]).Count;
-        if (photoCount > 1)
-        {
-            _imageIndexes[cardIndex] = (_imageIndexes.GetValueOrDefault(cardIndex) + 1) % photoCount;
-        }
-
-        _activeCard = (cardIndex + 1) % RestaurantLsit.Count;
-        StateHasChanged();
-    }
-
-    public void Dispose()
-    {
-        _slideshowTimer?.Dispose();
     }
 
     public async void Reset()
@@ -134,10 +107,43 @@ public partial class PageExploreList : IDisposable
             .ToList();
     }
 
-    private int GetActivePhotoIndex(int cardIndex, int photoCount)
+    private static string GetSlideshowCss(int cardIndex, int photoCount)
     {
-        return _imageIndexes.GetValueOrDefault(cardIndex) % photoCount;
+        if (photoCount < 2)
+        {
+            return string.Empty;
+        }
+
+        var slot = 100d / photoCount;
+        var fade = slot * 0.1;
+        var css = new StringBuilder();
+        for (var p = 0; p < photoCount; p++)
+        {
+            var start = p * slot;
+            var end = start + slot;
+            css.Append($"@keyframes sf-{cardIndex}-{p}{{" +
+                $"0%{{opacity:0;transform:scale(1.08)}}" +
+                $"{F(start)}%{{opacity:0;transform:scale(1.08)}}" +
+                $"{F(start + fade)}%{{opacity:1;transform:scale(1.04)}}" +
+                $"{F(end - fade)}%{{opacity:1;transform:scale(1)}}" +
+                $"{F(end)}%{{opacity:0;transform:scale(1)}}" +
+                "100%{opacity:0;transform:scale(1.08)}}");
+        }
+
+        return css.ToString();
     }
+
+    private static string GetSlideStyle(int cardIndex, int photoIndex, int photoCount)
+    {
+        if (photoCount < 2)
+        {
+            return string.Empty;
+        }
+
+        return $"animation: sf-{cardIndex}-{photoIndex} {photoCount * 5}s linear infinite; animation-delay: {cardIndex * 170}ms;";
+    }
+
+    private static string F(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
 
     private void OpenRestaurant(RestaurantVO restaurant)
     {

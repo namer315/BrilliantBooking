@@ -78,6 +78,7 @@
                                 @{
                                     var photos = GetPhotos(item);
                                 }
+                                <style>@((MarkupString)GetSlideshowCss(index, photos.Count))</style>
                                 <div class="sf-slideshow">
                                     @if (photos.Count == 0)
                                     {
@@ -87,7 +88,7 @@
                                     {
                                         @for (int p = 0; p < photos.Count; p++)
                                         {
-                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == GetActivePhotoIndex(index, photos.Count) ? "active" : "")">
+                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == 0 ? "active" : "")" style="@GetSlideStyle(index, p, photos.Count)">
                                         }
                                     }
                                 </div>
