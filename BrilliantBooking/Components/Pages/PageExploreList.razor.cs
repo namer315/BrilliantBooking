@@ -16,7 +16,7 @@ namespace BrilliantBooking.Components.Pages;
 
 [NavigationRoute(NavigationRoutes.Explore)]
 [RouteAccess]
-public partial class PageExplore
+public partial class PageExploreList
 {
     private RestaurantFDM _fdm = new();
     private RestaurantSH Search = new();
