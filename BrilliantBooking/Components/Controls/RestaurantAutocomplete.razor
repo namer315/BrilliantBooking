@@ -1,0 +1,36 @@
+<div class="relative w-full" @onfocusout="OnFocusOut">
+    <input type="text"
+           value="@Text"
+           @oninput="OnInput"
+           @onkeydown="OnKeyDown"
+           placeholder="Search restaurants, cuisines, or neighbourhoods..."
+           role="combobox"
+           aria-autocomplete="list"
+           aria-expanded="@(_isOpen ? "true" : "false")"
+           aria-controls="restaurant-autocomplete-list"
+           aria-activedescendant="@(_isOpen && _activeIndex >= 0 ? $"restaurant-option-{_activeIndex}" : null)"
+           autocomplete="off"
+           class="bg-transparent w-full text-sm focus:outline-none placeholder-stone-400" />
+
+    @if (_isOpen)
+    {
+        <ul id="restaurant-autocomplete-list" role="listbox"
+            class="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-2xl border border-stone-200/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 shadow-apple-card p-1.5 space-y-1">
+            @for (int index = 0; index < _suggestions.Count; index++)
+            {
+                var item = _suggestions[index];
+                var position = index;
+                <li id="restaurant-option-@position" role="option" aria-selected="@(_activeIndex == position ? "true" : "false")"
+                    @onmousedown:preventDefault
+                    @onclick="() => SelectAsync(item)"
+                    class="flex items-center space-x-3 p-2 rounded-xl cursor-pointer transition @(_activeIndex == position ? "bg-apple-blue/10" : "hover:bg-apple-blue/10")">
+                    <img src="@item.ImageUrl" alt="@item.Name" class="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-stone-900 dark:text-white truncate">@item.Name</p>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 truncate">@(string.IsNullOrWhiteSpace(item.Address) ? item.Location : item.Address)</p>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
