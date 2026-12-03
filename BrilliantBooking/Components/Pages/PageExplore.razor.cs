@@ -2,6 +2,7 @@ using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using BrilliantBooking.Services;
 using Data.DTO;
+using Data.DTO.Common;
 using Data.Search;
 using Data.VO.Restaurant;
 using FDM;
@@ -56,7 +57,7 @@ public partial class PageExplore
         if (firstRender)
         {
             await JS.InvokeVoidAsync("refreshReserveIcons");
-            try
+            /*try
             {
                 //var Position = await JS.InvokeAsync<object?>("locationHelper.getPosition");
                 var location = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
@@ -69,12 +70,15 @@ public partial class PageExplore
 
                     UserLocation = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
                 }
+
+                IPLocationDTO? _location = await JS.InvokeAsync<IPLocationDTO>(
+            "locationService.getIpLocation");
                 StateHasChanged();
             }
             catch (JSException ex)
             {
                 ShowException(ex);
-            }
+            }*/
         }
     }
 

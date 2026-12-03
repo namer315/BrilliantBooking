@@ -51,6 +51,7 @@ window.locationHelper = {
             navigator.geolocation.getCurrentPosition(
                 async function (position) {
 
+                    console.log(position);
                     const c = position.coords;
 
                     try {
@@ -156,4 +157,32 @@ window.locationHelper = {
         };
     }
 };*/
+window.locationService = {
 
+    async getIpLocation() {
+        try {
+            const response = await fetch("http://ip-api.com/json/");
+            console.log(response);
+            const data = await response.json();
+
+            return {
+                status: data.status,
+                country: data.country,
+                countryCode: data.countryCode,
+                region: data.region,
+                regionName: data.regionName,
+                city: data.city,
+                zip: data.zip,
+                lat: data.lat,
+                lon: data.lon,
+                timezone: data.timezone,
+                isp: data.isp,
+                query: data.query
+            };
+        }
+        catch (error) {
+            console.error(error);
+            return null;
+        }
+    }
+};
