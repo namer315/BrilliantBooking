@@ -29,6 +29,15 @@ public partial class PageRestaurant
 
     protected static readonly string[] StepTitles = ["Basics" , "Location" , "Hours" , "Photos" , "Tables" , "Review"];
     protected static readonly string[] CuisineOptions = ["Seafood" , "French" , "Japanese" , "Italian" , "Farm-to-Table"];
+    protected List<string> SelectedCuisines { get; } = new();
+
+    protected void ToggleCuisine(string cuisine)
+    {
+        if (!SelectedCuisines.Remove(cuisine))
+        {
+            SelectedCuisines.Add(cuisine);
+        }
+    }
     protected Dictionary<string , string> Errors { get; } = new();
     protected List<string> SubmitErrors { get; } = new();
     protected int CurrentStep { get; set; }
@@ -430,6 +439,9 @@ public partial class PageRestaurant
         try
         {
             SubmitErrors.Clear();
+            Restaurant.CuisineList = SelectedCuisines
+                .Select(name => new RestaurantCuisineVO { Restaurant = Restaurant, Cuisine = new CuisineVO { Name = name } })
+                .ToList();
             Restaurant = await _fdm.Persist(Restaurant).ShowProcessing(this);
             SubmittedName = Restaurant.Name;
             if(IsNew)
@@ -449,7 +461,6 @@ public partial class PageRestaurant
         {
             case 0:
                 ValidateMember(Restaurant , nameof(Restaurant.Name));
-                ValidateMember(Restaurant , nameof(Restaurant.Cuisine));
                 ValidateMember(Restaurant , nameof(Restaurant.Description));
                 break;
             case 1:

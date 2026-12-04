@@ -75,7 +75,7 @@ public class BookingDAO : NHibernateRepository
                 + "OR lower(customer.Phone) like :text "
                 + "OR lower(customer.Email) like :text "
                 + "OR lower(restaurant.Name) like :text "
-                + "OR lower(restaurant.Cuisine) like :text "
+                + "OR EXISTS (SELECT 1 FROM RestaurantCuisineVO restaurantCuisine WHERE restaurantCuisine.Restaurant = restaurant AND lower(restaurantCuisine.Cuisine.Name) like :text) "
                 + "OR lower(restaurant.Location) like :text "
                 + "OR lower(restaurant.Address) like :text "
                 + "OR lower(bookingTable.Name) like :text "

@@ -356,7 +356,6 @@ public partial class PageDashboard : PageBase
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Cuisine = cuisine,
             PriceLevel = priceLevel,
             Location = "Cape Town",
             FloorList = new List<FloorVO>()
@@ -364,6 +363,7 @@ public partial class PageDashboard : PageBase
         var floor = new FloorVO { Id = Guid.NewGuid(), Name = "Main floor", Restaurant = venue };
         floor.TableList = CreateSampleTables(tableCount, floor);
         venue.FloorList.Add(floor);
+        venue.CuisineList.Add(new RestaurantCuisineVO { Restaurant = venue, Cuisine = new CuisineVO { Name = cuisine } });
         return venue;
     }
 

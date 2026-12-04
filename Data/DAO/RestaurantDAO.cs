@@ -64,7 +64,8 @@ public sealed class RestaurantDAO : NHibernateRepository
             SELECT DISTINCT restaurant
             FROM RestaurantVO restaurant
                 LEFT JOIN restaurant.Owner owner
-                LEFT JOIN FETCH restaurant.PhotoList photo
+                LEFT JOIN FETCH restaurant.PhotoList photoList
+                LEFT JOIN restaurant.CuisineList cuisineList
             {where}
             ORDER BY restaurant.Name
         ";

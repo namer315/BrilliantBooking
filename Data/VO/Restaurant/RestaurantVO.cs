@@ -11,7 +11,8 @@ public class RestaurantVO : EntityBase
 {
     public virtual string Slug { get; set; } = string.Empty;
     public virtual string Name { get; set; } = string.Empty;
-    public virtual string Cuisine { get; set; } = string.Empty;
+    public virtual IList<RestaurantCuisineVO> CuisineList { get; set; } = new List<RestaurantCuisineVO>();
+    public virtual string CuisineNames => string.Join(", ", CuisineList.Select(x => x.Cuisine.Name));
     public virtual int PriceLevel { get; set; }
     public virtual decimal Rating { get; set; }
     public virtual int ReviewsCount { get; set; }
@@ -42,7 +43,6 @@ public class RestaurantMap : EntityWithIdMapping<RestaurantVO>
     {
         //Map(x => x.Slug).Length(100).Not.Nullable().Unique();
         Map(x => x.Name).Length(200).Not.Nullable();
-        Map(x => x.Cuisine).Length(100).Not.Nullable();
         Map(x => x.PriceLevel).Not.Nullable();
         Map(x => x.Rating).Precision(3).Scale(2).Not.Nullable();
         Map(x => x.ReviewsCount).Not.Nullable();
@@ -64,6 +64,7 @@ public class RestaurantMap : EntityWithIdMapping<RestaurantVO>
 
         HasMany(x => x.OpeningHourList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.PhotoList).KeyColumn("Restaurant").OrderBy("Sequence").Inverse().Cascade.AllDeleteOrphan();
+        HasMany(x => x.CuisineList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan().Not.LazyLoad();
         //HasMany(x => x.TableList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.FloorList).KeyColumn("Restaurant").Cascade.AllDeleteOrphan();
     }

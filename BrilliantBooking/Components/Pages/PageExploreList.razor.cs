@@ -23,7 +23,7 @@ public partial class PageExploreList
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private LocationDTO? UserLocation;
-    public IList<string> CuisineList => RestaurantLsit.Select(x => x.Cuisine).ToList();
+    public IList<string> CuisineList => RestaurantLsit.SelectMany(x => x.CuisineList).Select(x => x.Cuisine.Name).Distinct().ToList();
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
     {

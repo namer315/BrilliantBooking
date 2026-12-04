@@ -64,17 +64,13 @@
                     </div>
                     <div>
                         <label for="cuisine" class="block text-sm font-medium mb-1.5">Cuisine</label>
-                        <InputSelect id="cuisine" class="@InputClass" @bind-Value="Restaurant.Cuisine">
-                            <option value="">Select a cuisine</option>
+                        <div id="cuisine" class="flex flex-wrap gap-2">
                             @foreach (var c in CuisineOptions)
                             {
-                                <option value="@c">@c</option>
+                                var isSelected = SelectedCuisines.Contains(c);
+                                <button type="button" class="@(isSelected ? "bg-apple-blue text-white" : "bg-white/60 dark:bg-stone-900/60 text-stone-700 dark:text-stone-200") px-3 py-1.5 rounded-full text-sm border border-white/60 dark:border-white/10" @onclick="() => ToggleCuisine(c)">@c</button>
                             }
-                        </InputSelect>
-                        @if (ErrorText(nameof(Restaurant.Cuisine)) is { } cuisineErr)
-                        {
-                            <p class="mt-1 text-xs text-apple-red" role="alert">@cuisineErr</p>
-                        }
+                        </div>
                     </div>
                     <div>
                         <label for="description" class="block text-sm font-medium mb-1.5">Description</label>
@@ -411,7 +407,7 @@
                     <h2 class="text-lg font-semibold text-stone-900 dark:text-white">Review</h2>
                     <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                         <div><dt class="text-stone-500">Name</dt><dd class="font-medium">@Restaurant.Name</dd></div>
-                        <div><dt class="text-stone-500">Cuisine</dt><dd class="font-medium">@Restaurant.Cuisine</dd></div>
+                        <dd class="font-medium">@Restaurant.CuisineNames</dd>
                         <div class="sm:col-span-2"><dt class="text-stone-500">Address</dt><dd class="font-medium">@Restaurant.Address</dd></div>
                         <div><dt class="text-stone-500">Phone</dt><dd class="font-medium">@Restaurant.Phone</dd></div>
                         <div><dt class="text-stone-500">Email</dt><dd class="font-medium">@Restaurant.Email</dd></div>

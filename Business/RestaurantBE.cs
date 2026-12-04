@@ -34,7 +34,8 @@ public class RestaurantBE
             new RestaurantVO
             {
                 Id = Guid.Empty,
-                Slug = "ocean-grill-raw-bar", Name = "Ocean Grill & Raw Bar", Cuisine = "Seafood", PriceLevel = 3,
+                Slug = "ocean-grill-raw-bar", Name = "Ocean Grill & Raw Bar",
+                CuisineList = new List<RestaurantCuisineVO> { new RestaurantCuisineVO { Cuisine = new CuisineVO { Name = "Seafood" } } }, PriceLevel = 3,
                 Rating = 4.9m, ReviewsCount = 420,
                 Location = "V&A Waterfront, Cape Town", Address = "10 Breakwater Blvd, V&A Waterfront, Cape Town, 8001",
                 CrossStreet = "Dock Road & Pierhead",
@@ -47,7 +48,8 @@ public class RestaurantBE
             new RestaurantVO
             {
                 Id = Guid.Empty,
-                Slug = "le-petit-manoir", Name = "Le Petit Manoir", Cuisine = "French", PriceLevel = 4,
+                Slug = "le-petit-manoir", Name = "Le Petit Manoir",
+                CuisineList = new List<RestaurantCuisineVO> { new RestaurantCuisineVO { Cuisine = new CuisineVO { Name = "French" } } }, PriceLevel = 4,
                 Rating = 4.95m, ReviewsCount = 310,
                 Location = "Franschhoek Valley", Address = "54 Huguenot Rd, Franschhoek, 7690",
                 CrossStreet = "Main Road & Boucheron Street",
@@ -59,7 +61,8 @@ public class RestaurantBE
             new RestaurantVO
             {
                 Id = Guid.Empty,
-                Slug = "kuro-omakase", Name = "Kuro Omakase", Cuisine = "Japanese", PriceLevel = 4,
+                Slug = "kuro-omakase", Name = "Kuro Omakase",
+                CuisineList = new List<RestaurantCuisineVO> { new RestaurantCuisineVO { Cuisine = new CuisineVO { Name = "Japanese" } } }, PriceLevel = 4,
                 Rating = 4.88m, ReviewsCount = 195,
                 Location = "Camps Bay, Cape Town", Address = "88 Victoria Rd, Camps Bay, Cape Town, 8005",
                 CrossStreet = "Victoria Rd & Argyle",
@@ -71,7 +74,8 @@ public class RestaurantBE
             new RestaurantVO
             {
                 Id = Guid.Empty,
-                Slug = "la-trattoria-del-sol", Name = "La Trattoria del Sol", Cuisine = "Italian", PriceLevel = 2,
+                Slug = "la-trattoria-del-sol", Name = "La Trattoria del Sol",
+                CuisineList = new List<RestaurantCuisineVO> { new RestaurantCuisineVO { Cuisine = new CuisineVO { Name = "Italian" } } }, PriceLevel = 2,
                 Rating = 4.76m, ReviewsCount = 512,
                 Location = "Constantia Upper", Address = "12 Constantia Main Rd, Constantia, 7806",
                 CrossStreet = "Spaanschemat River Rd",
@@ -83,7 +87,8 @@ public class RestaurantBE
             new RestaurantVO
             {
                 Id = Guid.Empty,
-                Slug = "the-botanical-table", Name = "The Botanical Table", Cuisine = "Farm-to-Table", PriceLevel = 3,
+                Slug = "the-botanical-table", Name = "The Botanical Table",
+                CuisineList = new List<RestaurantCuisineVO> { new RestaurantCuisineVO { Cuisine = new CuisineVO { Name = "Farm-to-Table" } } }, PriceLevel = 3,
                 Rating = 4.82m, ReviewsCount = 240,
                 Location = "Kirstenbosch Estate", Address = "Rhodes Dr, Newlands, Cape Town, 7735",
                 CrossStreet = "Kirstenbosch Gate 2",
