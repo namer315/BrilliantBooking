@@ -23,7 +23,7 @@ public partial class PageExploreList
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private LocationDTO? UserLocation;
-    public IList<string> CuisineList => RestaurantLsit.SelectMany(x => x.CuisineList).Select(x => x.Cuisine.Name).Distinct().ToList();
+    public IList<CuisineVO> CuisineList;
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
     {
@@ -45,6 +45,7 @@ public partial class PageExploreList
         try
         {
 
+            await nInitializeSearch();
             await dgSearch();
         }
         catch (Exception ex)
@@ -52,6 +53,12 @@ public partial class PageExploreList
             ShowException(ex);
         }
     }
+
+    private async Task nInitializeSearch()
+    {
+        CuisineList = await _fdm.GetCuisineList();
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)

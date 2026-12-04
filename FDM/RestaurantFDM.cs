@@ -39,4 +39,7 @@ public class RestaurantFDM
 
     public async Task<IList<CityVO>> GetCityList(Guid countryId)
         => await new CityBE().GetByCountry(countryId);
+
+    public async Task<IList<CuisineVO>> GetCuisineList()
+        => await new CuisineBE().GetList();
 }

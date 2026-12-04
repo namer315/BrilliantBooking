@@ -14,6 +14,6 @@ public class RestaurantCuisineMap : EntityWithIdMapping<RestaurantCuisineVO>
     public RestaurantCuisineMap()
     {
         References(x => x.Restaurant, "Restaurant").Not.Nullable().Index("IX_RestaurantCuisines_RestaurantId");
-        References(x => x.Cuisine, "Cuisine").Not.Nullable().Index("IX_RestaurantCuisines_CuisineId");
+        References(x => x.Cuisine, "Cuisine").Not.Nullable().Not.LazyLoad().Index("IX_RestaurantCuisines_CuisineId");
     }
 }

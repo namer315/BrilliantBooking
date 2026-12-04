@@ -29,12 +29,12 @@
                     <RestaurantAutocomplete @bind-Text="Search.Text" OnSelected="OpenRestaurant" />
                 </div>
                 <div class="flex items-center space-x-2 w-full md:w-auto">
-                    <select @bind="Search.Cuisine" class="bg-[#F0EEE9] dark:bg-stone-800 text-xs font-semibold py-2.5 px-3 rounded-xl focus:outline-none cursor-pointer border border-stone-200 dark:border-stone-700">
+                    @* <select @bind="Search.Cuisine" class="bg-[#F0EEE9] dark:bg-stone-800 text-xs font-semibold py-2.5 px-3 rounded-xl focus:outline-none cursor-pointer border border-stone-200 dark:border-stone-700">
                         @foreach (var cuisine in CuisineList)
                         {
-                            <option value="@cuisine">@cuisine</option>
+                            <option value="@cuisine.Id">@cuisine.Name</option>
                         }
-                    </select>
+                    </select> *@
                     <select @bind="Search.Price" class="bg-[#F0EEE9] dark:bg-stone-800 text-xs font-semibold py-2.5 px-3 rounded-xl focus:outline-none cursor-pointer border border-stone-200 dark:border-stone-700">
                         @foreach (var price in Prices)
                         {
@@ -50,7 +50,7 @@
         @foreach (var category in Categories)
         {
                 @*onclick='() => Page.SetCuisine(category.Value)'*@
-            <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(Search.Cuisine == category.Value ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
+            <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(/*Search.Cuisine == category.Value*/ false ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
         }
     </div>
 

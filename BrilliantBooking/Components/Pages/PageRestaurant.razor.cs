@@ -18,6 +18,7 @@ public partial class PageRestaurant
 {
     private RestaurantVO Restaurant = new RestaurantVO();
     private RestaurantFDM _fdm = new RestaurantFDM();
+    private CuisineFDM _cuisineFdm = new CuisineFDM();
 
     private IList<CountryVO> CountryList { get; set; } = new List<CountryVO>();
     private IList<CityVO> CityList { get; set; } = new List<CityVO>();
@@ -28,16 +29,8 @@ public partial class PageRestaurant
     protected const string InputClass = "w-full rounded-xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md px-4 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue";
 
     protected static readonly string[] StepTitles = ["Basics" , "Location" , "Hours" , "Photos" , "Tables" , "Review"];
-    protected static readonly string[] CuisineOptions = ["Seafood" , "French" , "Japanese" , "Italian" , "Farm-to-Table"];
-    protected List<string> SelectedCuisines { get; } = new();
-
-    protected void ToggleCuisine(string cuisine)
-    {
-        if (!SelectedCuisines.Remove(cuisine))
-        {
-            SelectedCuisines.Add(cuisine);
-        }
-    }
+    protected IList<string> CuisineOptions { get; set; } = new List<string>();
+    protected IList<CuisineVO> CuisineList { get; set; } = new List<CuisineVO>();
     protected Dictionary<string , string> Errors { get; } = new();
     protected List<string> SubmitErrors { get; } = new();
     protected int CurrentStep { get; set; }
@@ -71,6 +64,9 @@ public partial class PageRestaurant
     private async Task InitializeComponents()
     {
         CountryList = await _fdm.GetCountryList();
+
+        CuisineList = await _fdm.GetCuisineList();
+        CuisineOptions = CuisineList.Select(cuisine => cuisine.Name).ToList();
     }
 
     private async Task InitializeLocationSelection()
@@ -439,9 +435,7 @@ public partial class PageRestaurant
         try
         {
             SubmitErrors.Clear();
-            Restaurant.CuisineList = SelectedCuisines
-                .Select(name => new RestaurantCuisineVO { Restaurant = Restaurant, Cuisine = new CuisineVO { Name = name } })
-                .ToList();
+
             Restaurant = await _fdm.Persist(Restaurant).ShowProcessing(this);
             SubmittedName = Restaurant.Name;
             if(IsNew)
@@ -504,6 +498,26 @@ public partial class PageRestaurant
         if (!Validator.TryValidateProperty(value , context , results))
         {
             Errors[member] = results[0].ErrorMessage ?? "Invalid value.";
+        }
+    }
+
+
+    protected void ToggleCuisine(CuisineVO cuisine)
+    {
+        var existing = Restaurant.CuisineList
+             .FirstOrDefault(rc => rc.Cuisine?.Id == cuisine.Id);
+
+        if (existing is not null)
+        {
+            Restaurant.CuisineList.Remove(existing);
+        }
+        else
+        {
+            Restaurant.CuisineList.Add(new RestaurantCuisineVO
+            {
+                Restaurant = Restaurant ,
+                Cuisine = cuisine
+            });
         }
     }
 }
