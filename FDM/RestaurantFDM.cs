@@ -42,4 +42,8 @@ public class RestaurantFDM
 
     public async Task<IList<CuisineVO>> GetCuisineList()
         => await new CuisineBE().GetList();
+
+    public async Task AddNewCuisineToRestaurant(RestaurantVO restaurant , IList<CuisineVO> cuisineList , string name)
+        => await _be.AddNewCuisineToRestaurant(restaurant ,cuisineList, name);
+
 }

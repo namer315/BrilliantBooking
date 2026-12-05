@@ -5,7 +5,7 @@ namespace Data.DAO;
 
 public sealed class CuisineDAO : NHibernateRepository
 {
-    public async Task<CuisineVO?> GetByName(string name)
+    public async Task<CuisineVO> GetByName(string name)
     {
         IQuery query = Session.CreateQuery(@"
             FROM CuisineVO cuisine

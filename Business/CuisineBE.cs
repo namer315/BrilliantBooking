@@ -1,5 +1,7 @@
 using Data.DAO;
+using Data.Exceptions;
 using Data.VO.Restaurant;
+using System.Xml.Linq;
 
 namespace Business;
 
@@ -10,6 +12,26 @@ public class CuisineBE
     public Task<IList<CuisineVO>> GetList()
         => _dao.GetList();
 
+    internal CuisineVO GetNew(string name)
+    {
+        return new CuisineVO() { Name = name };
+    }
+
+    internal async Task Persist(CuisineVO cuisine)
+    {
+        await Validation(cuisine);
+
+        await _dao.Persist(cuisine);
+    }
+    private async Task Validation(CuisineVO cuisine)
+    {
+        cuisine.Name = cuisine.Name.Trim();
+        if (string.IsNullOrWhiteSpace(cuisine.Name))
+            throw new AppException(ErrorCode.FieldIsRequired , "name");
+
+        if ((await new CuisineDAO().GetByName(cuisine.Name)) is CuisineVO existCuisine)
+            throw new Exception("cuisine is already Exist");
+    }
     //public async Task<CuisineVO> Create(string name)
     //{
     //    ArgumentException.ThrowIfNullOrWhiteSpace(name);

@@ -129,12 +129,12 @@ public class RestaurantBE
     public async Task<RestaurantVO> Persist(RestaurantVO restaurant)
     {
         await Task.Delay(1000 * 5);
-        Validation(restaurant);
+        await Validation(restaurant);
 
         return await _dao.Merge(restaurant);
     }
 
-    private void Validation(RestaurantVO restaurant)
+    private async Task Validation(RestaurantVO restaurant)
     {
         //if(string.IsNullOrEmpty(restaurant.Name)
         RebindPhotoSequence(restaurant);
@@ -144,6 +144,20 @@ public class RestaurantBE
             foreach (TableVO table in floor.TableList)
             {
                 table.Floor = floor;
+            }
+        }
+
+        CuisineBE cuisineBE = new();
+        foreach (RestaurantCuisineVO restaurantCuisine in restaurant.CuisineList)
+        {
+            try
+            {
+                if(restaurantCuisine.Cuisine.Id == Guid.Empty)
+                    await cuisineBE.Persist(restaurantCuisine.Cuisine);
+            }
+            catch(Exception ex)
+            {
+                restaurant.CuisineList.Remove(restaurantCuisine);
             }
         }
     }
@@ -241,5 +255,42 @@ public class RestaurantBE
         }
 
         return restaurantList;
+    }
+
+    public async Task AddNewCuisineToRestaurant(RestaurantVO restaurant , IList<CuisineVO> cuisineList , string name)
+    {
+        name = name.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            throw new Exception("Enter a cuisine name.");
+        if (cuisineList.Any(cuisine => string.Equals(cuisine.Name.Trim() , name , StringComparison.OrdinalIgnoreCase)))        
+            throw new Exception("That cuisine is already available. Select it from the list.");
+        
+
+        if ((await new CuisineDAO().GetByName(name)) is CuisineVO cuisine)
+        {
+            if (restaurant.CuisineList.FirstOrDefault(rc => rc.Cuisine?.Id == cuisine.Id) is null)
+            {
+                restaurant.CuisineList.Add(new RestaurantCuisineVO
+                {
+                    Restaurant = restaurant ,
+                    Cuisine = cuisine
+                });
+            }
+
+            //return cuisine;
+        }
+        else
+        {
+            CuisineVO newCuisine = new CuisineBE().GetNew(name);
+            restaurant.CuisineList.Add(new RestaurantCuisineVO
+            {
+                Restaurant = restaurant ,
+                Cuisine = newCuisine
+            });
+
+            cuisineList.Add(newCuisine);
+
+            //return null;
+        }
     }
 }

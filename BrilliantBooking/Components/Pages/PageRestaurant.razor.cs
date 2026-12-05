@@ -76,7 +76,18 @@ public partial class PageRestaurant
 
     protected async Task CreateCuisine(CuisineCreateArgs args)
     {
-        string name = args.NewCuisineName.Trim();
+        try
+        {
+            await _fdm.AddNewCuisineToRestaurant(Restaurant , CuisineList , args.NewCuisineName);
+        }
+        catch (Exception ex)
+        {
+            args.CuisineFeedback = ex.Message;
+            args.CuisineFeedbackIsError = true;
+            //ShowException(ex);
+        }
+        //CuisineList.Add(cuisine);
+        /*string name = args.NewCuisineName.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
             args.CuisineFeedback = "Enter a cuisine name.";
@@ -122,7 +133,7 @@ public partial class PageRestaurant
             args.CuisineFeedback = "Unable to add this cuisine right now. Please try again.";
             args.CuisineFeedbackIsError = true;
             ShowException(ex);
-        }
+        }*/
     }
 
     private async Task InitializeLocationSelection()
