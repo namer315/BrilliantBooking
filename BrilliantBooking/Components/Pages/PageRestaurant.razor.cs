@@ -1,5 +1,6 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
+using BrilliantBooking.Components.Shared;
 using Data.DTO;
 using Data.VO;
 using Data.VO.Location;
@@ -37,6 +38,10 @@ public partial class PageRestaurant
     protected bool Submitted { get; set; }
     protected string SubmittedName { get; set; } = string.Empty;
     protected int SelectedPhotoIndex { get; set; }
+
+    private CuisineCreatePanel CuisineCreatePanel { get; set; }
+    protected bool IsAddingCuisine { get; set; }
+
     protected TableVO NewTable { get; set; } = new();
     protected int EditingTableIndex { get; set; } = -1;
     protected bool IsEditingTable => EditingTableIndex >= 0;
@@ -66,7 +71,58 @@ public partial class PageRestaurant
         CountryList = await _fdm.GetCountryList();
 
         CuisineList = await _fdm.GetCuisineList();
-        CuisineOptions = CuisineList.Select(cuisine => cuisine.Name).ToList();
+        //CuisineOptions = CuisineList.Select(cuisine => cuisine.Name).ToList();
+    }
+
+    protected async Task CreateCuisine(CuisineCreateArgs args)
+    {
+        string name = args.NewCuisineName.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            args.CuisineFeedback = "Enter a cuisine name.";
+            args.CuisineFeedbackIsError = true;
+            return;
+        }
+
+        if (CuisineList.Any(cuisine => string.Equals(cuisine.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+        {
+            args.CuisineFeedback = "That cuisine is already available. Select it from the list.";
+            args.CuisineFeedbackIsError = true;
+            return;
+        }
+
+
+        try
+        {
+            CuisineVO cuisine = new CuisineVO() { Name = name };
+            Restaurant.CuisineList.Add(new RestaurantCuisineVO
+            {
+                Restaurant = Restaurant,
+                Cuisine = cuisine
+            });
+
+            CuisineList.Add(cuisine);
+
+            //CuisineList = CuisineList.Append(cuisine)
+            //    .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+            //    .ToList();
+            //CuisineOptions = CuisineList.Select(item => item.Name).ToList();
+            //ToggleCuisine(cuisine);
+            //args.NewCuisineName = string.Empty;
+            //args.CuisineFeedback = "Cuisine added and selected.";
+            //args.CuisineFeedbackIsError = false;
+        }
+        catch (InvalidOperationException)
+        {
+            args.CuisineFeedback = "That cuisine already exists. Select it from the list.";
+            args.CuisineFeedbackIsError = true;
+        }
+        catch (Exception ex)
+        {
+            args.CuisineFeedback = "Unable to add this cuisine right now. Please try again.";
+            args.CuisineFeedbackIsError = true;
+            ShowException(ex);
+        }
     }
 
     private async Task InitializeLocationSelection()
