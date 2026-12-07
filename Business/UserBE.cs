@@ -20,7 +20,12 @@ public class UserBE
 
         UserVO user = await new UserDAO().GetUserBy(signIn);
         if (user is null)
-            throw new AppException(ErrorCode.UserNotRegistered);
+        {
+            signIn.Type = signIn.Type == UserVO.UserType.Owner ? UserVO.UserType.Client : UserVO.UserType.Owner;
+            user = await new UserDAO().GetUserBy(signIn);
+            if (user is null)
+                throw new AppException(ErrorCode.UserNotRegistered);
+        }
 
         if (string.IsNullOrWhiteSpace(signIn.Password))
             throw new AppException(ErrorCode.FieldIsRequired , Resources.Password);

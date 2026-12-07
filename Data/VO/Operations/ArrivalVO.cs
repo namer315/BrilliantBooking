@@ -10,6 +10,7 @@ namespace Data.VO.Operations;
 public class ArrivalVO : EntityBase
 {
     public virtual TimeSpan Time { get; set; }
+    public virtual TimeSpan ToTime { get; set; }
     public virtual string GuestName { get; set; } = string.Empty;
     public virtual int PartySize { get; set; }
     public virtual string TableName { get; set; } = string.Empty;
@@ -36,7 +37,7 @@ public class ArrivalMap : EntityWithIdMapping<ArrivalVO>
     public ArrivalMap()
     {
         Map(x => x.Time).Not.Nullable();
-        //Map(x => x.GuestName).Length(200).Not.Nullable();
+        Map(x => x.ToTime).Not.Nullable();
         Map(x => x.PartySize).Not.Nullable();
         //Map(x => x.TableName).Length(100).Not.Nullable();
         //Map(x => x.Tags).Length(200).Not.Nullable();

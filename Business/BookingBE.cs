@@ -37,6 +37,7 @@ public class BookingBE
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
                         booking.Arrival.Time = DateTime.UtcNow.TimeOfDay;
+                        booking.Arrival.ToTime = booking.ToTime;
                         booking.Arrival.PartySize = booking.GuestCount;
                         booking.Arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
 
