@@ -989,7 +989,11 @@
 
 @media (max-width: 900px) {
     .operations-content-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .floor-card {
+        min-width: 0;
     }
 
     .arrivals-list {
@@ -1065,7 +1069,7 @@
     }
 
     .floorplan {
-/*        min-width: 42rem;*/
+        min-width: 50rem;
     }
 
     .floor-footer {
