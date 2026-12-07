@@ -113,6 +113,10 @@
                                     {
                                         <span class="note-flag" title="@booking.Note">Note</span>
                                     }
+                                    @if (booking.Status == BookingVO.BookingStatus.Active)
+                                    {
+                                        <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                    }
                                 </li>
                             }
                         </ul>

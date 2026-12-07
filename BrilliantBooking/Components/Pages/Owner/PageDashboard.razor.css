@@ -59,7 +59,7 @@
 }
 
 .muted-copy {
-    margin: 0.35rem 0 0;
+/*    margin: 0.35rem 0 0;*/
     color: #78716c;
     font-size: 0.75rem;
 }
@@ -251,7 +251,8 @@
 }
 
 .note-flag {
-    margin-left: auto;
+    margin-left: 5px;
+/*    margin-left: auto;*/
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
     background: rgba(217, 119, 6, 0.12);

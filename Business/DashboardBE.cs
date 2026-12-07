@@ -9,37 +9,37 @@ public class DashboardBE
     public Task<IList<RestaurantVO>> GetOperationsVenuesAsync()
         => Task.FromResult<IList<RestaurantVO>>(new List<RestaurantVO>());
 
-    public BookingDashboardSummaryDTO BuildBookingSummary(IEnumerable<BookingVO> bookings, DateTime now)
+    public BookingDashboardSummaryDTO BuildBookingSummary(IList<BookingVO> bookingList)
     {
-        var list = bookings.ToList();
-        var today = DateOnly.FromDateTime(now);
-        var nowTime = now.TimeOfDay;
-        var windowEnd = nowTime.Add(TimeSpan.FromHours(2));
+        DateTime now = DateTime.UtcNow;
+        DateOnly today = DateOnly.FromDateTime(now);
+        TimeSpan nowTime = now.TimeOfDay;
+        TimeSpan windowEnd = nowTime.Add(TimeSpan.FromHours(2));
 
-        var open = list
+        IList<BookingVO> openList = bookingList
             .Where(b => b.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
             .ToList();
-        var cancelled = list.Count(b => b.Status == BookingVO.BookingStatus.Cancelled);
+        var cancelledList = bookingList.Count(b => b.Status == BookingVO.BookingStatus.Cancelled);
 
         return new BookingDashboardSummaryDTO
         {
-            TotalBookings = list.Count,
-            ActiveCount = list.Count(b => b.Status == BookingVO.BookingStatus.Active),
-            CheckedInCount = list.Count(b => b.Status == BookingVO.BookingStatus.CheckedIn),
-            CompletedCount = list.Count(b => b.Status == BookingVO.BookingStatus.Completed),
-            PastCount = list.Count(b => b.Status == BookingVO.BookingStatus.Past),
-            CancelledCount = cancelled,
+            TotalBookings = bookingList.Count,
+            ActiveCount = bookingList.Count(b => b.Status == BookingVO.BookingStatus.Active),
+            CheckedInCount = bookingList.Count(b => b.Status == BookingVO.BookingStatus.CheckedIn),
+            CompletedCount = bookingList.Count(b => b.Status == BookingVO.BookingStatus.Completed),
+            PastCount = bookingList.Count(b => b.Status == BookingVO.BookingStatus.Past),
+            CancelledCount = cancelledList,
 
-            ExpectedGuests = open.Sum(b => b.GuestCount),
-            AveragePartySize = open.Count == 0 ? 0 : Math.Round(open.Average(b => b.GuestCount), 1),
-            CancellationRate = list.Count == 0 ? 0 : Math.Round(cancelled * 100.0 / list.Count, 1),
+            ExpectedGuests = openList.Sum(b => b.GuestCount),
+            AveragePartySize = openList.Count == 0 ? 0 : Math.Round(openList.Average(b => b.GuestCount), 1),
+            CancellationRate = bookingList.Count == 0 ? 0 : Math.Round(cancelledList * 100.0 / bookingList.Count, 1),
 
-            NextTwoHours = open
+            NextTwoHours = openList
                 .Where(b => b.Date == today && b.FromTime >= nowTime && b.FromTime <= windowEnd)
                 .OrderBy(b => b.FromTime)
                 .ToList(),
 
-            PendingConfirmation = list
+            PendingConfirmation = bookingList
                 .Where(b => b.Status == BookingVO.BookingStatus.Active && !b.BookingConfirmed)
                 .OrderBy(b => b.Date).ThenBy(b => b.FromTime)
                 .ToList()

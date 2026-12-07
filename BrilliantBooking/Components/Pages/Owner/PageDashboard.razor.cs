@@ -78,7 +78,7 @@ public partial class PageDashboard : PageBase
                 .ToList();
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
-            BookingSummary = await _fdm.GetBookingSummary(BookingList);
+            BookingSummary = _fdm.GetBookingSummary(BookingList);
 
         }).ShowProcessing(this);
 
@@ -316,6 +316,19 @@ public partial class PageDashboard : PageBase
 
     private static string GetArrivalStatusClass(ArrivalVO arrival)
         => arrival.Status == ArrivalStatus.Seated ? "seated" : "upcoming";
+
+    private static string GetTimeLeft(TimeSpan fromTime)
+    {
+        var remaining = fromTime - DateTime.Now.TimeOfDay;
+        if (remaining <= TimeSpan.Zero)
+        {
+            return "now";
+        }
+
+        return remaining.TotalHours >= 1
+            ? $"{(int)remaining.TotalHours}h {remaining.Minutes}m left"
+            : $"{remaining.Minutes}m left";
+    }
 
     private void PopulateSampleArrivals()
     {
