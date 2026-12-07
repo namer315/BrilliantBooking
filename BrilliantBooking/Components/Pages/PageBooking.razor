@@ -76,11 +76,13 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="booking-from-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">From Time</label>
-                            <input id="booking-from-time" type="time" value="@Booking.FromTime.ToString(@"hh\:mm")" @onchange="e => { if (TimeSpan.TryParse(e.Value?.ToString() , out var from)) { Booking.FromTime = from; if (Booking.ToTime <= from) Booking.ToTime = from.Add(TimeSpan.FromHours(1)); } }" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            @* <input id="booking-from-time" type="time" value="@Booking.FromTime.ToString(@"hh\:mm")" @onchange="e => { if (TimeSpan.TryParse(e.Value?.ToString() , out var from)) { Booking.FromTime = from; if (Booking.ToTime <= from) Booking.ToTime = from.Add(TimeSpan.FromHours(1)); } }" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" /> *@
+                             <input id="booking-from-time" type="time" value="@FromTimeLocal.ToString(@"hh\:mm")" @onchange="OnFromTimeChangedAsync" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
                         </div>
                         <div>
                             <label for="booking-to-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">To Time</label>
-                            <input id="booking-to-time" type="time" value="@Booking.ToTime.ToString(@"hh\:mm")" @onchange="e => { if (TimeSpan.TryParse(e.Value?.ToString() , out var to)) Booking.ToTime = (to <= Booking.FromTime ? Booking.FromTime.Add(TimeSpan.FromHours(1)) : to); StateHasChanged();}" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            @* <input id="booking-to-time" type="time" value="@Booking.ToTime.ToString(@"hh\:mm")" @onchange="e => { if (TimeSpan.TryParse(e.Value?.ToString() , out var to)) Booking.ToTime = (to <= Booking.FromTime ? Booking.FromTime.Add(TimeSpan.FromHours(1)) : to); StateHasChanged();}" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" /> *@
+                             <input id="booking-to-time" type="time" value="@ToTimeLocal.ToString(@"hh\:mm")" @onchange="OnToTimeChangedAsync" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
                         </div>
                     </div>
                     @*<div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
@@ -331,7 +333,7 @@
                             </div> *@
                             <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
                                 <span class="text-stone-500 text-xs">Date &amp; Time</span>
-                                <dd class="font-semibold text-xs text-right m-0">@Booking.Date.ToString("dddd, MMM d") <span class="font-normal text-stone-500">@TimeOnly.FromTimeSpan(Booking.FromTime).ToString("h:mm tt") – @TimeOnly.FromTimeSpan(Booking.ToTime).ToString("h:mm tt")</span></dd>
+                                <span class="font-normal text-stone-500">@TimeOnly.FromTimeSpan(FromTimeLocal).ToString("h:mm tt") – @TimeOnly.FromTimeSpan(ToTimeLocal).ToString("h:mm tt")</span>
                             </div>
                             <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
                                 <span class="text-stone-500 text-xs">Party Size</span>

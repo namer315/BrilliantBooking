@@ -186,3 +186,9 @@ window.locationService = {
         }
     }
 };
+
+window.timeZoneHelper = {
+    getTimeZone: function () {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    }
+};

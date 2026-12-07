@@ -23,8 +23,8 @@ public class DashboardFDM
     public async Task<IList<BookingVO>> GetBookingList(BookingSH search)
         => await new BookingBE().GetBookingBy(search);
 
-    public BookingDashboardSummaryDTO GetBookingSummary(IList<BookingVO> bookingList)
-        => _be.BuildBookingSummary(bookingList);
+    public async Task<BookingDashboardSummaryDTO> GetBookingSummary(IList<BookingVO> bookingList , BookingSH search)
+        => await _be.BuildBookingSummary(bookingList, search);
 
     public async Task<IList<TableVO>> GetTableListBy(RestaurantVO? resturant)
     {

@@ -78,7 +78,7 @@ public partial class PageDashboard : PageBase
                 .ToList();
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
-            BookingSummary = _fdm.GetBookingSummary(BookingList);
+            BookingSummary = await _fdm.GetBookingSummary(BookingList, Search);
 
         }).ShowProcessing(this);
 

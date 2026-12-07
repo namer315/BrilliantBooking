@@ -48,8 +48,9 @@ public class BookingDAO : NHibernateRepository
             //OR booking.ToTime BETWEEN: toTime AND :toTime
             conditions.Add(@"(
                 booking.FromTime < :toTime
-                AND booking.ToTime > :fromTime
+                AND booking.FromTime > :fromTime
                 )");
+            //AND booking.ToTime > :fromTime
             parameters.Add(("fromTime" , search.FromTime.Value));
             parameters.Add(("toTime" , search.ToTime.Value));
         }

@@ -59,7 +59,59 @@ public partial class PageBooking
         {
             Booking = await _fdm.GetNew(restaurantId.Value).ShowProcessing(this);
         }
+        await RefreshLocalTimesAsync();
     }
+    #region Time UTC/Local Handle
+    private TimeSpan FromTimeLocal;
+    private TimeSpan ToTimeLocal;
+
+    private async Task RefreshLocalTimesAsync()
+    {
+        FromTimeLocal = await ToLocalTimeOfDayAsync(Booking.FromTime);
+        ToTimeLocal = await ToLocalTimeOfDayAsync(Booking.ToTime);
+    }
+
+    private async Task<TimeSpan> ToLocalTimeOfDayAsync(TimeSpan utcTime)
+    {
+        var utc = Booking.Date.ToDateTime(TimeOnly.FromTimeSpan(utcTime));
+        var local = await utc.UtcToUserTimeAsync(JS);
+        return local.TimeOfDay;
+    }
+
+    private async Task<TimeSpan> ToUtcTimeOfDayAsync(TimeSpan localTime)
+    {
+        var local = Booking.Date.ToDateTime(TimeOnly.FromTimeSpan(localTime));
+        var utc = await local.UserTimeToUtcAsync(JS);
+        return utc.TimeOfDay;
+    }
+
+    private async Task OnFromTimeChangedAsync(ChangeEventArgs e)
+    {
+        if (!TimeSpan.TryParse(e.Value?.ToString(), out var from))
+        {
+            return;
+        }
+
+        Booking.FromTime = await ToUtcTimeOfDayAsync(from);
+        if (Booking.ToTime <= Booking.FromTime)
+        {
+            Booking.ToTime = Booking.FromTime.Add(TimeSpan.FromHours(1));
+        }
+        await RefreshLocalTimesAsync();
+    }
+
+    private async Task OnToTimeChangedAsync(ChangeEventArgs e)
+    {
+        if (!TimeSpan.TryParse(e.Value?.ToString(), out var to))
+        {
+            return;
+        }
+
+        var utc = await ToUtcTimeOfDayAsync(to);
+        Booking.ToTime = utc <= Booking.FromTime ? Booking.FromTime.Add(TimeSpan.FromHours(1)) : utc;
+        await RefreshLocalTimesAsync();
+    }
+    #endregion Time UTC/Local Handle
 
 
     private async Task GoToBookingStep(int step)

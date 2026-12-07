@@ -12,7 +12,7 @@ namespace BrilliantBooking.Components.Pages;
 
 [NavigationRoute(NavigationRoutes.Booking)]
 [RouteAccess(UserVO.UserType.Client)]
-public partial class PageMyBookings
+public partial class PageBookingList
 {
     private BookingFDM _fdm { get; set; } = new();
     private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Booking };
@@ -70,6 +70,13 @@ public partial class PageMyBookings
 
     public string FormatTime(TimeSpan time) =>
         $"{time.Hours:00}:{time.Minutes:00}";
+
+    public async Task<string> FormatUserTimeAsync(DateOnly date, TimeSpan time)
+    {
+        var utcDateTime = DateTime.SpecifyKind(date.ToDateTime(time), DateTimeKind.Utc);
+        var localDateTime = await utcDateTime.UtcToUserTimeAsync(JS);
+        return FormatTime(localDateTime.TimeOfDay);
+    }
 
     public async Task LookupBooking()
     {

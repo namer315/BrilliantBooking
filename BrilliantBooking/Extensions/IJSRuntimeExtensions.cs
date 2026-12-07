@@ -36,4 +36,40 @@ public static class IJSRuntimeExtensions
     {
         return jsRuntime.InvokeVoidAsync("removeCookie", name);
     }
+
+    private static async Task<string> GetUserTimeZoneAsync(this IJSRuntime js)
+    {
+        return await js.InvokeAsync<string>(
+            "timeZoneHelper.getTimeZone");
+    }
+
+    /// UTC -> User Local Time
+    public static async Task<DateTime> UtcToUserTimeAsync(this DateTime utcDateTime, IJSRuntime js)
+    {
+        var timeZoneId = await GetUserTimeZoneAsync(js);
+
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+        return TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(utcDateTime , DateTimeKind.Utc) ,
+            timeZone);
+    }
+
+    /// User Local Time -> UTC
+    public static async Task<DateTime> UserTimeToUtcAsync(this DateTime localDateTime, IJSRuntime js)
+    {
+        var timeZoneId = await GetUserTimeZoneAsync(js);
+
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+        return TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localDateTime , DateTimeKind.Unspecified) ,
+            timeZone);
+    }
+
+    /// User Local Date + Time -> UTC
+    public static Task<DateTime> UserTimeToUtcAsync(this DateTime localDate, TimeSpan time, IJSRuntime js)
+    {
+        return UserTimeToUtcAsync(localDate.Date.Add(time), js);
+    }
 }
