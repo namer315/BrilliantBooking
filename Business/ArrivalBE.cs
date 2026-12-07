@@ -1,5 +1,6 @@
 ﻿using Data.DAO;
 using Data.Exceptions;
+using Data.Localization;
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Operations;
@@ -76,8 +77,15 @@ public class ArrivalBE
 
     private async Task<ArrivalVO> Persist(ArrivalVO arrival)
     {
+        await Validation(arrival);
         arrival = await _dao.Merge(arrival);
         return arrival;
+    }
+
+    private async Task Validation(ArrivalVO arrival)
+    {
+        if (arrival.TableName is null)
+            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
     }
 
     public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)

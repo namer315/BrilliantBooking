@@ -133,6 +133,9 @@
     <value>كلمة المرور</value>
   </data>
   <data name="Restaurant" xml:space="preserve">
-    <value>Restaurant</value>
+    <value>المطعم</value>
+  </data>
+  <data name="Table" xml:space="preserve">
+    <value>الطاولة</value>
   </data>
 </root>

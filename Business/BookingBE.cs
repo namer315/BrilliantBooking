@@ -30,6 +30,9 @@ public class BookingBE
                         booking.Status = status;
                         //booking.BookingTable.Status = TableVO.TableStatus.Seated;
 
+                        if (booking.BookingTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.BookingTable));
+
                         booking.Arrival = new ArrivalVO();
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
@@ -177,5 +180,8 @@ public class BookingBE
     {
         await _dao.GetNextUniqueCode(booking);
         await _dao.GetNextUniqueNumber(booking);
+
+        if(booking.BookingTable is null)
+            throw new AppException(ErrorCode.FieldIsRequired, nameof(booking.BookingTable));
     }
 }

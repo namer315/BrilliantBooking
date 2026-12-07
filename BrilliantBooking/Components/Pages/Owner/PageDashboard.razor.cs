@@ -1,4 +1,5 @@
 using BrilliantBooking.Extensions;
+using BrilliantBooking.Services;
 using Data.DTO;
 using Data.Extensions;
 using Data.Search;
@@ -9,10 +10,13 @@ using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using static Data.VO.MenuVO;
 using static Data.VO.Operations.ArrivalVO;
 
 namespace BrilliantBooking.Components.Pages.Owner;
 
+[NavigationRoute(NavigationRoutes.Dashboard)]
+[RouteAccess(UserVO.UserType.Owner)]
 public partial class PageDashboard : PageBase
 {
     private readonly DashboardFDM _fdm = new();

@@ -549,6 +549,14 @@
     font-size: 0.625rem;
 }
 
+.arrival-reference {
+    margin-left: auto;
+    color: #78716c;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.625rem;
+    white-space: nowrap;
+}
+
 .arrival-status,
 .seat-button {
     flex-shrink: 0;

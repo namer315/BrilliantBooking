@@ -193,9 +193,16 @@
                             <div>
                                 <div class="arrival-title-row">
                                     <strong>@arrival.Time.ToString(@"hh\:mm")</strong>
-                                    <span>@(arrival.Booking?.Customer?.Name ?? arrival.GuestName) (@arrival.PartySize)</span>
+                                    <span>@arrival.Booking?.Customer?.Name (@arrival.PartySize)</span>
+                                    <span class="arrival-reference">@arrival.Booking?.Reference</span>
                                 </div>
-                                <span class="arrival-detail">@(arrival.ArrivalTable?.Name ?? arrival.TableName) • @arrival.Booking?.Occasion • @arrival.Tags</span>
+                                <span class="arrival-detail">@(arrival.ArrivalTable?.Name) • @arrival.Booking?.Occasion • @arrival.Tags
+                                    @if (!string.IsNullOrWhiteSpace(arrival.Booking?.Note))
+                                    {
+                                        @* <span class="arrival-note" title="Has booking note"><i class="fa-solid fa-note-sticky"></i></span> *@
+                                        <span class="note-flag" title="@arrival.Booking.Note">Note</span>
+                                    }
+                                </span>
                             </div>
                             <span class="arrival-status @GetArrivalStatusClass(arrival)">@arrival.Status</span>
                         </article>

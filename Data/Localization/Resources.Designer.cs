@@ -113,5 +113,14 @@ namespace Data.Localization {
                 return ResourceManager.GetString("Restaurant", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Table.
+        /// </summary>
+        public static string Table {
+            get {
+                return ResourceManager.GetString("Table", resourceCulture);
+            }
+        }
     }
 }
