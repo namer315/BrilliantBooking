@@ -13,6 +13,7 @@ public class DashboardBE
     public async Task<BookingDashboardSummaryDTO> BuildBookingSummary(IList<BookingVO> bookingList , BookingSH search)
     {
         DateTime now = DateTime.UtcNow;
+        DateTime nowPlusTwoHours = now.AddHours(2);
         DateOnly today = DateOnly.FromDateTime(now);
         TimeSpan nowTime = now.TimeOfDay;
         TimeSpan windowEnd = nowTime.Add(TimeSpan.FromHours(2));
@@ -25,9 +26,11 @@ public class DashboardBE
         IList<BookingVO> Next2Hours = (await new BookingBE().GetBookingBy(new BookingSH
         {
             Resturant = search.Resturant ,
-            Date = today ,
-            FromTime = nowTime ,
-            ToTime = windowEnd ,
+            FromDateTimeUTC = now ,
+            ToDateTimeUTC = nowPlusTwoHours ,
+            //Date = today ,
+            //FromTime = nowTime ,
+            //ToTime = windowEnd ,
             BookingStatusList = new List<BookingVO.BookingStatus>() {
                 BookingVO.BookingStatus.Active
             }

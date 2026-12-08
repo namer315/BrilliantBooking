@@ -107,6 +107,7 @@
                             {
                                 <li>
                                     <strong>@booking.FromTime.ToString(@"hh\:mm")</strong>
+                                    <strong>@booking.FromDateTime.ToString(@"hh\:mm")</strong>
                                     <span>@booking.GuestCount guests</span>
                                     <span class="muted-copy">@booking.Occasion</span>
                                     @if (!string.IsNullOrWhiteSpace(booking.Note))
