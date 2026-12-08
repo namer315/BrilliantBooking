@@ -39,13 +39,22 @@ public partial class PageBooking
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
         {
-            await beginEdit();
-        }
-        catch(Exception ex)
-        {
-            ShowException(ex);
+            try
+            {
+                await beginEdit();
+            }
+            catch (Exception ex)
+            {
+                ShowException(ex);
+            }
         }
     }
 
@@ -60,6 +69,7 @@ public partial class PageBooking
             Booking = await _fdm.GetNew(restaurantId.Value).ShowProcessing(this);
         }
         Booking.TimeZoneInfo = TimeZoneInfo;
+        StateHasChanged();
     }
     #region Time UTC/Local Handle
     private void OnFromTimeChanged(ChangeEventArgs e)
