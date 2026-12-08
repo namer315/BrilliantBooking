@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlTypes;
-using System.Text;
+﻿using System.Data.SqlTypes;
 
 namespace Data.Extensions;
 
@@ -128,5 +125,26 @@ public static class DateTimeExtensions
     {
         public static DateOnly Date
             => DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    public static DateTime UTCToLocal(this DateOnly dateOnly , TimeSpan time, TimeZoneInfo timeZoneInfo)
+    {
+        //return Date.ToDateTime(TimeOnly.MinValue).Add(time);
+        return TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(dateOnly.ToDateTime(TimeOnly.MinValue).Add(time) , DateTimeKind.Utc) ,
+            timeZoneInfo);
+    }
+    public static (DateOnly Date, TimeSpan Time) LocalToUTC(this DateTime localDateTime , TimeZoneInfo timeZoneInfo)
+    {
+        var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localDateTime , DateTimeKind.Unspecified) ,
+            timeZoneInfo);
+
+        //return (DateOnly.FromDateTime(utcDateTime) , utcDateTime.TimeOfDay);
+        // Split into DateOnly + TimeSpan
+        DateOnly date = DateOnly.FromDateTime(utcDateTime);
+        TimeSpan time = utcDateTime.TimeOfDay;
+
+        return (date , time);
     }
 }
