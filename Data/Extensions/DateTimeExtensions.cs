@@ -121,6 +121,9 @@ public static class DateTimeExtensions
     public static DateOnly? ParseDateOnlyOrNull(this object? value)
         => DateOnly.TryParse(value?.ToString() , out var date) ? date : null;
 
+    public static DateTime? ParseDateTimeOrNull(this object? value)
+        => DateTime.TryParse(value?.ToString() , out var date) ? date : null;
+
     extension(DateOnly)
     {
         public static DateOnly Date

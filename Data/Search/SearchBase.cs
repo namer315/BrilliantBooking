@@ -4,8 +4,6 @@ namespace Data.Search;
 public class SearchBase
 {
     public string Text { get; set; }
-
-    public TimeZoneInfo TimeZoneInfo { get; set; }
 }
 
 public class Pagination : SearchBase
@@ -66,6 +64,50 @@ public class SearchBaseWithDate : SearchBase
     public DateTime ToDate { get; set; } = DateTime.Now.Date.AddDays(1).AddTicks(-1);
 }
 
+public class PaginationBaseWithDate : Pagination
+{
+    public TimeZoneInfo TimeZoneInfo { get; set; }
+
+    public DateTime FromDateTimeUTC { get; set; }
+    public DateTime FromDateTimeLocal
+    {
+        get => TimeZoneInfo.ConvertTimeFromUtc(FromDateTimeUTC , TimeZoneInfo ?? TimeZoneInfo.Local);
+        set => FromDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+    }
+
+    public DateTime ToDateTimeUTC { get; set; }
+    public DateTime ToDateTimeLocal
+    {
+        get => TimeZoneInfo.ConvertTimeFromUtc(ToDateTimeUTC , TimeZoneInfo ?? TimeZoneInfo.Local);
+        set => ToDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+    }
+}
+public class PaginationBaseWithNullableDate : Pagination
+{
+    public TimeZoneInfo TimeZoneInfo { get; set; }
+
+    public DateTime? FromDateTimeUTC { get; set; }
+    public DateTime? FromDateTimeLocal
+    {
+        get => FromDateTimeUTC.HasValue
+            ? TimeZoneInfo.ConvertTimeFromUtc(FromDateTimeUTC.Value , TimeZoneInfo ?? TimeZoneInfo.Local)
+            : null;
+        set => FromDateTimeUTC = value.HasValue
+            ? TimeZoneInfo.ConvertTimeToUtc(value.Value , TimeZoneInfo ?? TimeZoneInfo.Local)
+            : null;
+    }
+
+    public DateTime? ToDateTimeUTC { get; set; }
+    public DateTime? ToDateTimeLocal
+    {
+        get => ToDateTimeUTC.HasValue
+            ? TimeZoneInfo.ConvertTimeFromUtc(ToDateTimeUTC.Value , TimeZoneInfo ?? TimeZoneInfo.Local)
+            : null;
+        set => ToDateTimeUTC = value.HasValue
+            ? TimeZoneInfo.ConvertTimeToUtc(value.Value , TimeZoneInfo ?? TimeZoneInfo.Local)
+            : null;
+    }
+}
 //public class SearchBaseWithDateBranch : SearchBase
 //{
 //    public DateTime FromDate { get; set; } = DateTime.Now.Date.AddMonths(-1);

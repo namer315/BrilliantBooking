@@ -234,11 +234,11 @@
                 </div>
                 <div class="booking-filter">
                     <label for="booking-from-date">From date</label>
-                    <input id="booking-from-date" type="date" value="@(Search.FromDate?.ToString("yyyy-MM-dd"))" @onchange="OnFromDateChanged" />
+                    <input id="booking-from-date" type="date" value="@(Search.FromDateTimeLocal?.ToString("yyyy-MM-dd"))" @onchange="OnFromDateChanged" />
                 </div>
                 <div class="booking-filter">
                     <label for="booking-to-date">To date</label>
-                    <input id="booking-to-date" type="date" value="@(Search.ToDate?.ToString("yyyy-MM-dd"))" @onchange="OnToDateChanged" />
+                    <input id="booking-to-date" type="date" value="@(Search.ToDateTimeLocal?.ToString("yyyy-MM-dd"))" @onchange="OnToDateChanged" />
                 </div>
                 <button class="icon-button booking-refresh-button" type="button" title="Refresh bookings" aria-label="Refresh bookings" @onclick="RefreshBooking">
                     <i data-lucide="refresh-cw" class="icon" aria-hidden="true"></i>
@@ -297,8 +297,8 @@
                                         <span class="booking-secondary-text">@(booking.Customer?.Phone ?? booking.Customer?.Email ?? "No contact details")</span>
                                     </td>
                                     <td>
-                                        <strong>@booking.Date.ToString("dd MMM yyyy")</strong>
-                                        <span class="booking-secondary-text">@booking.FromTime.ToString(@"hh\:mm") – @booking.ToTime.ToString(@"hh\:mm")</span>
+                                        <strong>@booking.FromDateTime.ToString("dd MMM yyyy")</strong>
+                                        <span class="booking-secondary-text">@booking.FromDateTime.ToString(@"hh\:mm") – @booking.ToDateTime.ToString(@"hh\:mm")</span>
                                     </td>
                                     <td>@booking.GuestCount guests</td>
                                     <td>@(booking.BookingTable?.Name ?? "Unassigned")</td>

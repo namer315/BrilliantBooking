@@ -84,16 +84,16 @@ public class BookingDAO : NHibernateRepository
             parameters.Add(("text" , $"%{search.Text.Trim().ToLowerInvariant()}%"));
         }
 
-        if (search.FromDate.HasValue)
+        if (search.FromDateTimeUTC.HasValue)
         {
             conditions.Add("booking.Date >= :fromDate");
-            parameters.Add(("fromDate" , search.FromDate.Value));
+            parameters.Add(("fromDate" , DateOnly.FromDateTime(search.FromDateTimeUTC.Value)));
         }
 
-        if (search.ToDate.HasValue)
+        if (search.ToDateTimeUTC.HasValue)
         {
             conditions.Add("booking.Date <= :toDate");
-            parameters.Add(("toDate" , search.ToDate.Value));
+            parameters.Add(("toDate" , DateOnly.FromDateTime(search.ToDateTimeUTC.Value)));
         }
         if (search.Resturant is not null)
         {

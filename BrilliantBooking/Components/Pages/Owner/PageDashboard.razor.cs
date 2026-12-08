@@ -58,14 +58,24 @@ public partial class PageDashboard : PageBase
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
         {
-            await beginEdit();
-            await dgSearch();
-        }
-        catch (Exception ex)
-        {
-            ShowException(ex);
+            try
+            {
+                await beginEdit();
+                await dgSearch();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                ShowException(ex);
+            }
         }
     }
 
@@ -76,6 +86,7 @@ public partial class PageDashboard : PageBase
             FloorList = (await _fdm.GetFloorListBy(Search.Resturant))
                 .Where(x => x.TableList is { Count: > 0 })
                 .ToList();
+            Search.TimeZoneInfo = TimeZoneInfo;
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
             BookingSummary = await _fdm.GetBookingSummary(BookingList, Search);
@@ -111,7 +122,7 @@ public partial class PageDashboard : PageBase
 
     private async Task beginEdit()
     {
-        Search.FromDate = DateOnly.Date;
+        Search.FromDateTimeLocal = DateOnly.Date.ToDateTime(TimeOnly.MinValue);
 
         ResturantList = await _fdm.GetResturantList();
 
@@ -151,21 +162,21 @@ public partial class PageDashboard : PageBase
 
     private async Task OnFromDateChanged(ChangeEventArgs args)
     {
-        Search.FromDate = args.Value.ParseDateOnlyOrNull();
+        Search.FromDateTimeLocal = args.Value.ParseDateTimeOrNull();
         await RefreshBooking();
     }
 
     private async Task OnToDateChanged(ChangeEventArgs args)
     {
-        Search.ToDate = args.Value.ParseDateOnlyOrNull();
+        Search.ToDateTimeLocal = args.Value.ParseDateTimeOrNull();
         await RefreshBooking();
     }
 
     private async Task ResetBookingFiltersAsync()
     {
         Search.Text = string.Empty;
-        Search.FromDate = DateOnly.Date;
-        Search.ToDate = null;
+        Search.FromDateTimeLocal = DateOnly.Date.ToDateTime(TimeOnly.MinValue);
+        Search.ToDateTimeLocal = null;
         Search.BookingStatusList = DefaultStatus;
         await RefreshBooking();
     }
