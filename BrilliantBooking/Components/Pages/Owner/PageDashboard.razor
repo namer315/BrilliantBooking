@@ -28,7 +28,7 @@
                         }
                     </select>
                     <button class="icon-button" type="button" title="Refresh live map" aria-label="Refresh live map" @onclick="RefreshOperationsAsync">
-                        <i data-lucide="refresh-cw" class="icon"></i>
+                        <i class="fa-solid fa-arrows-rotate icon" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -242,7 +242,7 @@
                     <input id="booking-to-date" type="date" value="@(Search.ToDateTimeLocal?.ToString("yyyy-MM-dd"))" @onchange="OnToDateChanged" />
                 </div>
                 <button class="icon-button booking-refresh-button" type="button" title="Refresh bookings" aria-label="Refresh bookings" @onclick="RefreshBooking">
-                    <i data-lucide="refresh-cw" class="icon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-arrows-rotate icon" aria-hidden="true"></i>
                 </button>
                 <button class="secondary-button booking-reset-button" type="button" @onclick="ResetBookingFiltersAsync">Reset</button>
                 <div class="booking-filter booking-status-filter">
