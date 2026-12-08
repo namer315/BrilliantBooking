@@ -59,57 +59,33 @@ public partial class PageBooking
         {
             Booking = await _fdm.GetNew(restaurantId.Value).ShowProcessing(this);
         }
-        await RefreshLocalTimesAsync();
+        Booking.TimeZoneInfo = TimeZoneInfo;
     }
     #region Time UTC/Local Handle
-    private TimeSpan FromTimeLocal;
-    private TimeSpan ToTimeLocal;
-
-    private async Task RefreshLocalTimesAsync()
+    private void OnFromTimeChanged(ChangeEventArgs e)
     {
-        FromTimeLocal = await ToLocalTimeOfDayAsync(Booking.FromTime);
-        ToTimeLocal = await ToLocalTimeOfDayAsync(Booking.ToTime);
-    }
-
-    private async Task<TimeSpan> ToLocalTimeOfDayAsync(TimeSpan utcTime)
-    {
-        var utc = Booking.Date.ToDateTime(TimeOnly.FromTimeSpan(utcTime));
-        var local = await utc.UtcToUserTimeAsync(JS);
-        return local.TimeOfDay;
-    }
-
-    private async Task<TimeSpan> ToUtcTimeOfDayAsync(TimeSpan localTime)
-    {
-        var local = Booking.Date.ToDateTime(TimeOnly.FromTimeSpan(localTime));
-        var utc = await local.UserTimeToUtcAsync(JS);
-        return utc.TimeOfDay;
-    }
-
-    private async Task OnFromTimeChangedAsync(ChangeEventArgs e)
-    {
-        if (!TimeSpan.TryParse(e.Value?.ToString(), out var from))
-        {
+        if (!DateTime.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))        
             return;
-        }
+        
 
-        Booking.FromTime = await ToUtcTimeOfDayAsync(from);
-        if (Booking.ToTime <= Booking.FromTime)
+        Booking.FromDateTime = Booking.FromDateTime.Date + from.TimeOfDay;
+        if (Booking.ToDateTime <= Booking.FromDateTime)
         {
-            Booking.ToTime = Booking.FromTime.Add(TimeSpan.FromHours(1));
+            Booking.ToDateTime = Booking.FromDateTime.AddHours(1);
         }
-        await RefreshLocalTimesAsync();
     }
 
-    private async Task OnToTimeChangedAsync(ChangeEventArgs e)
+    private void OnToTimeChanged(ChangeEventArgs e)
     {
-        if (!TimeSpan.TryParse(e.Value?.ToString(), out var to))
-        {
+        if (!DateTime.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))       
             return;
-        }
+        
 
-        var utc = await ToUtcTimeOfDayAsync(to);
-        Booking.ToTime = utc <= Booking.FromTime ? Booking.FromTime.Add(TimeSpan.FromHours(1)) : utc;
-        await RefreshLocalTimesAsync();
+        Booking.ToDateTime = Booking.ToDateTime.Date + to.TimeOfDay;
+        if (Booking.ToDateTime <= Booking.FromDateTime)
+        {
+            Booking.ToDateTime = Booking.FromDateTime.AddHours(1);
+        }
     }
     #endregion Time UTC/Local Handle
 

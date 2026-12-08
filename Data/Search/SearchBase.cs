@@ -4,6 +4,8 @@ namespace Data.Search;
 public class SearchBase
 {
     public string Text { get; set; }
+
+    public TimeZoneInfo TimeZoneInfo { get; set; }
 }
 
 public class Pagination : SearchBase

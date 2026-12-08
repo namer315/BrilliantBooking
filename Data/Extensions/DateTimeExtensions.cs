@@ -129,6 +129,7 @@ public static class DateTimeExtensions
 
     public static DateTime UTCToLocal(this DateOnly dateOnly , TimeSpan time, TimeZoneInfo timeZoneInfo)
     {
+        timeZoneInfo ??= TimeZoneInfo.Local;
         //return Date.ToDateTime(TimeOnly.MinValue).Add(time);
         return TimeZoneInfo.ConvertTimeFromUtc(
             DateTime.SpecifyKind(dateOnly.ToDateTime(TimeOnly.MinValue).Add(time) , DateTimeKind.Utc) ,
@@ -136,6 +137,7 @@ public static class DateTimeExtensions
     }
     public static (DateOnly Date, TimeSpan Time) LocalToUTC(this DateTime localDateTime , TimeZoneInfo timeZoneInfo)
     {
+        timeZoneInfo ??= TimeZoneInfo.Local;
         var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(
             DateTime.SpecifyKind(localDateTime , DateTimeKind.Unspecified) ,
             timeZoneInfo);
@@ -146,5 +148,14 @@ public static class DateTimeExtensions
         TimeSpan time = utcDateTime.TimeOfDay;
 
         return (date , time);
+    }
+    /// <summary>
+    /// Converts a local DateTime to UTC and returns its date part.
+    /// Unspecified kinds are treated as local time.
+    /// </summary>
+    public static DateOnly ToUtcDateOnly(this DateTime localDateTime)
+    {
+        DateTime utc = localDateTime.ToUniversalTime();
+        return DateOnly.FromDateTime(utc);
     }
 }

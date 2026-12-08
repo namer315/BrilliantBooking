@@ -1,6 +1,8 @@
+using Data.Extensions;
 using Data.VO.Customer;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
+using NHibernate.Loader.Custom;
 using NHibernate.Type;
 
 namespace Data.VO.Booking;
@@ -18,6 +20,48 @@ public class BookingVO : EntityBaseWithCode
     public virtual TimeSpan Time { get; set; }
     public virtual TimeSpan FromTime { get; set; }
     public virtual TimeSpan ToTime { get; set; }
+
+    #region UTC - Local
+    /// <summary>
+    /// Time zone used to interpret Date, FromTime and ToTime. Falls back to the server zone when not set.
+    /// </summary>
+    public virtual TimeZoneInfo TimeZoneInfo { get; set; }
+
+    private DateTime? _fromDateTime = null;
+    /// <summary>
+    /// Date + FromTime in TimeZoneInfo. Setting it updates Date and FromTime.
+    /// </summary>
+    public virtual DateTime FromDateTime
+    {
+        get => _fromDateTime ?? Date.UTCToLocal(FromTime, TimeZoneInfo); //  BuildDateTime(ToTime);
+        set
+        {
+            _fromDateTime = value;
+            var converted = value.LocalToUTC(TimeZoneInfo);
+            Date = value.ToUtcDateOnly();// ?? converted.Date;
+            FromTime = converted.Time;
+            //var converted = ConvertToBookingZone(value);
+            //Date = DateOnly.FromDateTime(converted);
+            //FromTime = converted.TimeOfDay;
+        }
+    }
+
+    /// <summary>
+    /// Date + ToTime in TimeZoneInfo. Setting it updates ToTime only.
+    /// </summary>
+    public virtual DateTime ToDateTime
+    {
+        get => Date.UTCToLocal(ToTime, TimeZoneInfo);//  BuildDateTime(ToTime);
+        set
+        {
+            var converted = value.LocalToUTC(TimeZoneInfo);
+            ToTime = converted.Time;
+            //var converted = ConvertToBookingZone(value);
+            //ToTime = converted.TimeOfDay;
+        }
+    }
+    #endregion UTC - Local
+
     public virtual int GuestCount { get; set; }
     //public virtual string TableName { get; set; } = string.Empty;
     public virtual BookingStatus Status { get; set; } = BookingStatus.Active;

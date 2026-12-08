@@ -16,9 +16,21 @@ public partial class PageBase : IDisposable
 
     [Inject] public NavigationManager NavigationManager { get; set; }
     [Inject] private ILogger<PageBase> Logger { get; set; } = default!;
-    [Inject] public IJSRuntime JS { get; set; }
+    private IJSRuntime _js;
+    [Inject] public IJSRuntime JS
+    {
+        get
+        {
+            return _js;
+        }
+        set
+        {
+            _js = value;
+            initJS();
+        }
+    }
 
-    protected SessionService _sessionService;
+    private SessionService _sessionService;
     [Inject]
     protected SessionService SessionService
     {
@@ -43,6 +55,8 @@ public partial class PageBase : IDisposable
     // The raw string from the URL route (e.g., "New", "new", "d3b07384-...")
     [Parameter] public string? Id { get; set; }
     public bool IsNew => Id is not null && string.Equals(Id , RouteUrlService.New , StringComparison.OrdinalIgnoreCase);
+
+    public TimeZoneInfo TimeZoneInfo;
 
     #endregion
 
@@ -71,6 +85,15 @@ public partial class PageBase : IDisposable
         _disposed = true;
         _iconRefreshCancellation.Cancel();
         _iconRefreshCancellation.Dispose();
+    }
+    #endregion
+
+    #region Initialize
+
+
+    public async void initJS()
+    {
+        TimeZoneInfo = await JS.GetUserTimeZoneInfoAsync();
     }
     #endregion
 

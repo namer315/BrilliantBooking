@@ -60,8 +60,8 @@
                             </div>
                             <h2 class="text-base font-bold">@booking.Restaurant.Name</h2>
                             <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 list-none">
-                                <li><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1"></i>@FormatDate(booking.Date)</li>
-                                <li><i data-lucide="clock" class="w-3.5 h-3.5 inline mr-1"></i>@(await FormatUserTimeAsync(booking.Date, booking.FromTime))</li>
+                                <li><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1"></i>@FormatDate(booking.FromDateTime)</li>
+                                <li><i data-lucide="clock" class="w-3.5 h-3.5 inline mr-1"></i>@booking.FromDateTime.ToString("HH:mm")</li>
                                 <li><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>@booking.GuestCount Guests</li>
                             </ul>
                             <div class="text-xs text-apple-blue font-medium">@booking.BookingTable?.Name</div>

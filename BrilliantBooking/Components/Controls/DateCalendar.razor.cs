@@ -14,18 +14,37 @@ public partial class DateCalendar
 
     [Parameter] public EventCallback<DateOnly> SelectedDateChanged { get; set; }
 
+    [Parameter] public DateTime? SelectedDateTime { get; set; }
+
+    [Parameter] public EventCallback<DateTime> SelectedDateTimeChanged { get; set; }
+
+    private DateOnly CurrentDate => SelectedDateTime.HasValue
+        ? DateOnly.FromDateTime(SelectedDateTime.Value)
+        : SelectedDate;
+
     protected override void OnParametersSet()
     {
-        if (_displayedMonth == default || SelectedDate != _lastSelectedDate)
+        var current = CurrentDate;
+
+        if (_displayedMonth == default || current != _lastSelectedDate)
         {
-            _lastSelectedDate = SelectedDate;
-            _displayedMonth = new DateOnly(SelectedDate.Year, SelectedDate.Month, 1);
+            _lastSelectedDate = current;
+            _displayedMonth = new DateOnly(current.Year, current.Month, 1);
         }
     }
 
     private async Task SelectDate(DateOnly date)
     {
         await SelectedDateChanged.InvokeAsync(date);
+
+        if (SelectedDateTimeChanged.HasDelegate)
+        {
+            var time = SelectedDateTime.HasValue
+                ? TimeOnly.FromDateTime(SelectedDateTime.Value)
+                : TimeOnly.MinValue;
+
+            await SelectedDateTimeChanged.InvokeAsync(date.ToDateTime(time));
+        }
     }
 
     private void ChangeMonth(int months)

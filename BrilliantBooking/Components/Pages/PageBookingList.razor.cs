@@ -30,20 +30,31 @@ public partial class PageBookingList
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
         {
-            await dgSearch();
-        }
-        catch(Exception ex)
-        {
-            ShowException(ex);
+            try
+            {
+                await dgSearch();
+            }
+            catch (Exception ex)
+            {
+                ShowException(ex);
+            }
         }
     }
 
     private async Task dgSearch()
     {
         if (!IsCustomer) return;
+        Search.TimeZoneInfo = TimeZoneInfo;
         BookingList = await _fdm.GetBookingBy(Search).ShowProcessing(this);
+        StateHasChanged();
         //var oceanGrill = new RestaurantVO { Id = Guid.NewGuid(), Name = "Ocean Grill & Raw Bar" };
         //var petitManoir = new RestaurantVO { Id = Guid.NewGuid(), Name = "Le Petit Manoir" };
 
@@ -65,18 +76,11 @@ public partial class PageBookingList
     public void RebookRestaurant(RestaurantVO restaurant) =>
         NavigationManager.NavigateTo($"/App/Restaurant/{restaurant.Id}");
 
-    public string FormatDate(DateOnly date) =>
-        date == DateOnly.FromDateTime(DateTime.Today) ? "Today" : date.ToString("d MMM yyyy");
+    public string FormatDate(DateTime date) =>
+        date == DateTime.Today ? "Today" : date.ToString("d MMM yyyy");
 
     public string FormatTime(TimeSpan time) =>
         $"{time.Hours:00}:{time.Minutes:00}";
-
-    public async Task<string> FormatUserTimeAsync(DateOnly date, TimeSpan time)
-    {
-        var utcDateTime = DateTime.SpecifyKind(date.ToDateTime(time), DateTimeKind.Utc);
-        var localDateTime = await utcDateTime.UtcToUserTimeAsync(JS);
-        return FormatTime(localDateTime.TimeOfDay);
-    }
 
     public async Task LookupBooking()
     {
@@ -87,7 +91,7 @@ public partial class PageBookingList
             b.Reference.Equals(query, StringComparison.OrdinalIgnoreCase) ||
             (!string.IsNullOrEmpty(b.Customer.Phone) && b.Customer.Phone == query));
         var message = found is not null
-            ? $"Reservation Found!\n\nVenue: {found.Restaurant.Name}\nDate: {FormatDate(found.Date)} at {FormatTime(found.FromTime)}\nTable: {found.BookingTable?.Name}"
+            ? $"Reservation Found!\n\nVenue: {found.Restaurant.Name}\nDate: {FormatDate(found.FromDateTime)} at {FormatTime(found.FromDateTime.TimeOfDay)}\nTable: {found.BookingTable?.Name}"
             : $"No active reservation found matching code: {query}";
         await JS.InvokeVoidAsync("alert", message);
     }

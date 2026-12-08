@@ -131,8 +131,12 @@ public class BookingBE
             || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client && UserSessionManager.CurrentUser.Customer is null)
             || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Owner && search.Resturant is null))
             throw new AppException(ErrorCode.AccessDenied);
-
-        return await _dao.GetBookingBy(search);
+        IList<BookingVO> bookingList = await _dao.GetBookingBy(search);
+        foreach (BookingVO booking in bookingList)
+        {
+            booking.TimeZoneInfo = search.TimeZoneInfo;
+        }
+        return bookingList;
     }
 
     public async Task<BookingVO> GetNew(Guid restaurantId)
@@ -147,9 +151,12 @@ public class BookingBE
 
         //booking.Reference = "TBL-8942-CPT";
         booking.GuestCount = 2;
-        booking.Date = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
-        booking.FromTime = DateTime.UtcNow.AddHours(3).TimeOfDay;
-        booking.ToTime = DateTime.UtcNow.AddHours(4).TimeOfDay;
+
+        DateTime now = DateTime.UtcNow;
+        booking.Date = DateOnly.FromDateTime(now);
+        booking.FromTime = now.TimeOfDay;
+        booking.ToTime = now.AddHours(1).TimeOfDay;
+
         booking.Customer = UserSessionManager.CurrentUser.Customer;
 
         //booking.Restaurant = (await new RestaurantBE().GetRestaurantLsitBy(new()))[0];
