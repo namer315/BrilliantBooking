@@ -36,7 +36,9 @@ public class BookingBE
                         booking.Arrival = new ArrivalVO();
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
-                        booking.Arrival.Time = DateTime.UtcNow.TimeOfDay;
+                        DateTime utcNow = DateTime.UtcNow;
+                        booking.Arrival.Date = DateOnly.FromDateTime(utcNow);
+                        booking.Arrival.Time = utcNow.TimeOfDay;
                         booking.Arrival.ToTime = booking.ToTime;
                         booking.Arrival.PartySize = booking.GuestCount;
                         booking.Arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
@@ -152,10 +154,12 @@ public class BookingBE
         //booking.Reference = "TBL-8942-CPT";
         booking.GuestCount = 2;
 
-        DateTime now = DateTime.UtcNow;
-        booking.Date = DateOnly.FromDateTime(now);
-        booking.FromTime = now.TimeOfDay;
-        booking.ToTime = now.AddHours(1).TimeOfDay;
+        DateTime utcNow = DateTime.UtcNow;
+        booking.FromDateTimeUTC = utcNow;
+        booking.ToDateTimeUTC = utcNow.AddHours(1);
+        booking.Date = DateOnly.FromDateTime(utcNow);
+        booking.FromTime = utcNow.TimeOfDay;
+        booking.ToTime = utcNow.AddHours(1).TimeOfDay;
 
         booking.Customer = UserSessionManager.CurrentUser.Customer;
 

@@ -2,6 +2,7 @@ using Data.Extensions;
 using Data.VO.Customer;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
+using Microsoft.IdentityModel.Tokens;
 using NHibernate.Loader.Custom;
 using NHibernate.Type;
 
@@ -16,6 +17,8 @@ public class BookingVO : EntityBaseWithCode
     //public int PartySize { get; set; } = 2
     public virtual string Reference { get; set; } = string.Empty;
 
+    public virtual DateTime FromDateTimeUTC { get; set; }
+    public virtual DateTime ToDateTimeUTC { get; set; }
     public virtual DateOnly Date { get; set; }
     public virtual TimeSpan Time { get; set; }
     public virtual TimeSpan FromTime { get; set; }
@@ -33,13 +36,15 @@ public class BookingVO : EntityBaseWithCode
     /// </summary>
     public virtual DateTime FromDateTime
     {
-        get => _fromDateTime ?? Date.UTCToLocal(FromTime, TimeZoneInfo); //  BuildDateTime(ToTime);
+        //get => _fromDateTime ?? Date.UTCToLocal(FromTime , TimeZoneInfo); //  BuildDateTime(ToTime);
+        get => TimeZoneInfo.ConvertTimeFromUtc(FromDateTimeUTC, TimeZoneInfo ?? TimeZoneInfo.Local);
         set
         {
-            _fromDateTime = value;
+            FromDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+            /*_fromDateTime = value;
             var converted = value.LocalToUTC(TimeZoneInfo);
             Date = value.ToUtcDateOnly();// ?? converted.Date;
-            FromTime = converted.Time;
+            FromTime = converted.Time;*/
             //var converted = ConvertToBookingZone(value);
             //Date = DateOnly.FromDateTime(converted);
             //FromTime = converted.TimeOfDay;
@@ -51,11 +56,13 @@ public class BookingVO : EntityBaseWithCode
     /// </summary>
     public virtual DateTime ToDateTime
     {
-        get => Date.UTCToLocal(ToTime, TimeZoneInfo);//  BuildDateTime(ToTime);
+        //get => Date.UTCToLocal(ToTime, TimeZoneInfo);//  BuildDateTime(ToTime);
+        get => TimeZoneInfo.ConvertTimeFromUtc(ToDateTimeUTC , TimeZoneInfo ?? TimeZoneInfo.Local);
         set
         {
-            var converted = value.LocalToUTC(TimeZoneInfo);
-            ToTime = converted.Time;
+            ToDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+            /*var converted = value.LocalToUTC(TimeZoneInfo);
+            ToTime = converted.Time;*/
             //var converted = ConvertToBookingZone(value);
             //ToTime = converted.TimeOfDay;
         }
@@ -119,6 +126,8 @@ public class BookingMap : EntityBaseWithIdCodeMapping<BookingVO>
     {
         Map(x => x.Reference).Length(int.MaxValue);
         Map(x => x.Date).Not.Nullable();
+        Map(x => x.FromDateTimeUTC);
+        Map(x => x.ToDateTimeUTC);
         Map(x => x.FromTime).Not.Nullable();
         Map(x => x.ToTime).Not.Nullable();
         Map(x => x.GuestCount).Not.Nullable();
