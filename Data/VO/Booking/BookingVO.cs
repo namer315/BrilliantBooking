@@ -125,11 +125,11 @@ public class BookingMap : EntityBaseWithIdCodeMapping<BookingVO>
     public BookingMap()
     {
         Map(x => x.Reference).Length(int.MaxValue);
-        Map(x => x.Date).Not.Nullable();
+        //Map(x => x.Date).Not.Nullable();
         Map(x => x.FromDateTimeUTC);
         Map(x => x.ToDateTimeUTC);
-        Map(x => x.FromTime).Not.Nullable();
-        Map(x => x.ToTime).Not.Nullable();
+        //Map(x => x.FromTime).Not.Nullable();
+        //Map(x => x.ToTime).Not.Nullable();
         Map(x => x.GuestCount).Not.Nullable();
         Map(x => x.Status)
             .CustomType<EnumStringType<BookingVO.BookingStatus>>()

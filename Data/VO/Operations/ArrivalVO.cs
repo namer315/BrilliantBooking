@@ -72,8 +72,8 @@ public class ArrivalMap : EntityWithIdMapping<ArrivalVO>
     {
         Map(x => x.FromDateTimeUTC).Not.Nullable();
         Map(x => x.ToDateTimeUTC).Nullable();
-        Map(x => x.Time).Not.Nullable();
-        Map(x => x.ToTime).Not.Nullable();
+        //Map(x => x.Time).Not.Nullable();
+        //Map(x => x.ToTime).Not.Nullable();
         Map(x => x.PartySize).Not.Nullable();
         //Map(x => x.TableName).Length(100).Not.Nullable();
         //Map(x => x.Tags).Length(200).Not.Nullable();

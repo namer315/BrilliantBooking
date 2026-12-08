@@ -39,7 +39,7 @@ public class ArrivalDAO : NHibernateRepository
                 LEFT JOIN booking.Restaurant restaurant
                 LEFT JOIN restaurant.Owner owner
             {where}
-            ORDER BY booking.FromTime DESC
+            ORDER BY booking.FromDateTimeUTC DESC
         ";
 
         return await RunHQLAsync<ArrivalVO>(query , parameterList , search);

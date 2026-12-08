@@ -111,13 +111,13 @@ public class BookingDAO : NHibernateRepository
         switch (search.Route)
         {
             case NavigationRoutes.Dashboard:
-                order = "ORDER BY booking.Date , booking.FromTime";
+                //order = "ORDER BY booking.Date , booking.FromTime";
                 break;
             case NavigationRoutes.Booking:
-                order = "ORDER BY booking.Date DESC , booking.FromTime";
+                //order = "ORDER BY booking.Date DESC , booking.FromTime";
                 break;
             default:
-                order = "ORDER BY booking.Date DESC , booking.FromTime";
+                order = "ORDER BY booking.FromDateTimeUTC DESC , hour(booking.FromDateTimeUTC) , minute(booking.FromDateTimeUTC)";//, booking.FromTime
                 break;
         }
 
