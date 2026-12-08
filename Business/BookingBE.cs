@@ -33,13 +33,13 @@ public class BookingBE
                         if (booking.BookingTable is null)
                             throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.BookingTable));
 
-                        booking.Arrival = new ArrivalVO();
+                        booking.Arrival = new ArrivalBE().GetNew();
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
+
                         DateTime utcNow = DateTime.UtcNow;
-                        booking.Arrival.Date = DateOnly.FromDateTime(utcNow);
-                        booking.Arrival.Time = utcNow.TimeOfDay;
-                        booking.Arrival.ToTime = booking.ToTime;
+                        booking.Arrival.FromDateTimeUTC = utcNow;
+                        
                         booking.Arrival.PartySize = booking.GuestCount;
                         booking.Arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
 

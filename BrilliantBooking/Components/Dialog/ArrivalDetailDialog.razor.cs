@@ -19,9 +19,9 @@ public partial class ArrivalDetailDialog : ComponentBase
     [Parameter]
     public EventCallback<(ArrivalVO Arrival, ArrivalStatus Status)> OnStatusChanged { get; set; }
 
-    private string GuestName => Arrival?.Booking?.Customer?.Name ?? Arrival?.GuestName ?? string.Empty;
+    private string GuestName => Arrival?.Booking?.Customer?.Name ?? string.Empty;
 
-    private string TableName => Arrival?.ArrivalTable?.Name ?? Arrival?.TableName ?? "Unassigned";
+    private string TableName => Arrival?.ArrivalTable?.Name ?? "Unassigned";
 
     private string TableCapacity => Arrival?.ArrivalTable is null ? "—" : $"{Arrival.ArrivalTable.Capacity} seats";
 

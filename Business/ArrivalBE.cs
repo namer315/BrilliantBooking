@@ -84,7 +84,7 @@ public class ArrivalBE
 
     private async Task Validation(ArrivalVO arrival)
     {
-        if (arrival.TableName is null)
+        if (arrival.ArrivalTable is null)
             throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
     }
 
@@ -103,5 +103,12 @@ public class ArrivalBE
     public async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
     {
         return await _dao.GetArrivalList(search);
+    }
+
+    internal ArrivalVO GetNew()
+    {
+        ArrivalVO arrival = new ArrivalVO();
+        arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
+        return arrival;
     }
 }
