@@ -135,6 +135,63 @@
     gap: 0.75rem;
 }
 
+.metrics-section {
+    margin-bottom: 0.75rem;
+}
+
+.metrics-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid rgba(231, 229, 228, 0.9);
+    border-radius: 0.75rem;
+    background: #ffffff;
+    color: #292524;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.metrics-summary:hover {
+    background: rgba(240, 238, 233, 0.78);
+    border-color: #d6d3d1;
+}
+
+.metrics-summary::-webkit-details-marker {
+    display: none;
+}
+
+.metrics-summary-hint {
+    margin-left: auto;
+    color: #78716c;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.metrics-summary::after {
+    content: "\f078";
+    font-family: "Font Awesome 6 Free", sans-serif;
+    font-weight: 900;
+    font-size: 0.75rem;
+    color: #57534e;
+    transition: transform 0.2s ease;
+}
+
+.metrics-section[open] > .metrics-summary::after {
+    transform: rotate(180deg);
+}
+
+.metrics-summary:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
 .metric-card {
     padding: 0.875rem;
     border: 1px solid rgba(231, 229, 228, 0.75);

@@ -33,34 +33,28 @@
                 </div>
             </div>
 
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <span class="metric-label">Expected Guests</span>
-                    <strong class="metric-value">@BookingSummary.ExpectedGuests</strong>
-                    <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
-                </div>
-                <div class="metric-card">
-                    <span class="metric-label">Active Tables</span>
-                    <strong class="metric-value blue">@ActiveTableCount Active</strong>
-                    <span class="metric-support">@ReservedTableCount Reserved</span>
-                </div>
-                <div class="metric-card">
-                    <span class="metric-label">Upcoming Arrivals</span>
-                    <strong class="metric-value orange">@Arrivals.Count Parties</strong>
-                    <span class="metric-support">Next at @NextArrivalTime</span>
-                </div>
-                @* TODO: Keep this card commented until ArrivalVO has a first-class VIP designation property. *@
-                @* <div class="metric-card">
-                    <span class="metric-label">VIP Guests Tonight</span>
-                    <strong class="metric-value purple">3 VIPs</strong>
-                    <span class="metric-support purple-copy">Special Dietary Notes</span>
-                </div> *@
-            </div>
-
-            <section class="booking-overview" aria-labelledby="booking-overview-heading">
-                <h2 id="booking-overview-heading">Booking overview</h2>
+            <details class="metrics-section" open>
+                <summary class="metrics-summary" title="Show or hide key metrics">
+                    <span>Key metrics</span>
+                    <span class="metrics-summary-hint">Click to expand or collapse</span>
+                </summary>
 
                 <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Expected Guests</span>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests</strong>
+                        <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Active Tables</span>
+                        <strong class="metric-value blue">@ActiveTableCount Active</strong>
+                        <span class="metric-support">@ReservedTableCount Reserved</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Upcoming Arrivals</span>
+                        <strong class="metric-value orange">@Arrivals.Count Parties</strong>
+                        <span class="metric-support">Next at @NextArrivalTime</span>
+                    </div>
                     <div class="metric-card">
                         <span class="metric-label">Cancellation Rate</span>
                         <strong class="metric-value">@BookingSummary.CancellationRate%</strong>
@@ -71,7 +65,17 @@
                         <strong class="metric-value orange">@BookingSummary.PendingConfirmation.Count</strong>
                         <span class="metric-support">Confirm or call guests</span>
                     </div>
+                    @* TODO: Keep this card commented until ArrivalVO has a first-class VIP designation property. *@
+                    @* <div class="metric-card">
+                        <span class="metric-label">VIP Guests Tonight</span>
+                        <strong class="metric-value purple">3 VIPs</strong>
+                        <span class="metric-support purple-copy">Special Dietary Notes</span>
+                    </div> *@
                 </div>
+            </details>
+
+            <section class="booking-overview" aria-labelledby="booking-overview-heading">
+                <h2 id="booking-overview-heading">Booking overview</h2>
 
                 <div class="apple-card">
                     <h3>Pipeline</h3>
