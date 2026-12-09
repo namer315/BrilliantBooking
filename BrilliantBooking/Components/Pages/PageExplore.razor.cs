@@ -7,7 +7,7 @@ namespace BrilliantBooking.Components.Pages;
 public partial class PageExplore
 {
     private RestaurantFDM _fdm = new();
-    private RestaurantVO? Restaurant;
+    private RestaurantVO Restaurant;
     private readonly List<StaticReview> _userReviews = [];
     private readonly List<string> _imageSources = [];
     private CancellationTokenSource? _carouselCancellation;

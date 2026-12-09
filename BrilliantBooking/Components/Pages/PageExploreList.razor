@@ -15,7 +15,7 @@
 
         <div class="relative z-10 space-y-4">
             <span class="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold tracking-wide backdrop-blur-md border border-white/20">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-apple-orange"></i>
+                <i class="fa-solid fa-wand-magic-sparkles text-xs text-apple-orange"></i>
                 <span>Curated Fine Dining Experiences</span>
             </span>
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Reserve tables at @UiState.Location's finest venues.</h1>
@@ -25,7 +25,7 @@
         <div class="relative z-10 mt-8">
             <div class="sf-glass p-2.5 rounded-2xl shadow-xl flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-2 border border-white/30 dark:border-transparent text-stone-900 dark:text-white">
                 <div class="flex-grow flex items-center space-x-2 px-3 py-2 w-full">
-                    <i data-lucide="search" class="w-4 h-4 text-stone-400"></i>
+                    <i class="fa-solid fa-magnifying-glass text-sm text-stone-400"></i>
                     <RestaurantAutocomplete @bind-Text="Search.Text" OnSelected="OpenRestaurant" />
                 </div>
                 <div class="flex items-center space-x-2 w-full md:w-auto">
@@ -49,7 +49,7 @@
     <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
         @foreach (var category in Categories)
         {
-                @*onclick='() => Page.SetCuisine(category.Value)'*@
+            @*onclick='() => Page.SetCuisine(category.Value)'*@
             <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(/*Search.Cuisine == category.Value*/ false ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
         }
     </div>
@@ -63,7 +63,7 @@
         @if (!RestaurantLsit.Any())
         {
             <div class="text-center py-16 space-y-3">
-                <i data-lucide="search-x" class="w-12 h-12 text-stone-400 mx-auto"></i>
+                <i class="fa-solid fa-magnifying-glass text-5xl text-stone-400 mx-auto"></i>
                 <p class="text-base font-bold text-stone-600 dark:text-stone-300">No restaurants found matching your criteria.</p>
                 <button @onclick="Reset" class="px-4 py-2 bg-apple-blue text-white text-xs font-semibold rounded-xl">Clear All Filters</button>
             </div>
@@ -71,18 +71,18 @@
         else
         {
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @for (int index = 0; index < RestaurantLsit.Count; index++)
+                @for (int index = 0 ; index < RestaurantLsit.Count ; index++)
                 {
                     RestaurantVO item = RestaurantLsit[index];
-                    <div class="sf-glass sf-card-enter rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group" 
-                        @onclick='() => OpenRestaurant(item)'
+                    <div class="sf-glass sf-card-enter rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group"
+                         @onclick='() => OpenRestaurant(item)'
                          style="animation-delay:@(index * 170)ms">
                         <div>
                             <div class="relative h-52 w-full overflow-hidden">
                                 @{
                                     var photos = GetPhotos(item);
                                 }
-                                <style>@((MarkupString)GetSlideshowCss(index, photos.Count))</style>
+                                <style>@((MarkupString)GetSlideshowCss(index , photos.Count))</style>
                                 <div class="sf-slideshow">
                                     @if (photos.Count == 0)
                                     {
@@ -90,18 +90,26 @@
                                     }
                                     else
                                     {
-                                        @for (int p = 0; p < photos.Count; p++)
+                                        @for (int p = 0 ; p < photos.Count ; p++)
                                         {
-                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == 0 ? "active" : "")" style="@GetSlideStyle(index, p, photos.Count)">
+                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == 0 ? "active" : "")" style="@GetSlideStyle(index , p , photos.Count)">
                                         }
                                     }
                                 </div>
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
-                                
+
                                 <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border border-white/20">@item.Badge</span>
 
                                 <button @onclick='() => ToggleFavorite(item)' @onclick:stopPropagation class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white backdrop-blur-md flex items-center justify-center hover:scale-110 transition">
-                                    <i data-lucide="heart" class="w-4 h-4 @(/*Page.Favorites.Contains(item.Id)*/ false ? "text-apple-red fill-apple-red" : "text-white")"></i>
+                                    @* <i class="fa-regular fa-heart text-sm @(/*Page.Favorites.Contains(item.Id)*/ true ? "text-apple-red" : "text-white")"></i> *@
+                                    @if (false)
+                                    {
+                                        <i class="fa-solid fa-heart text-sm text-apple-red"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fa-regular fa-heart text-sm text-white"></i>
+                                    }
                                 </button>
 
                                 <span class="absolute bottom-3 right-3 bg-[#F8F7F4]/90 dark:bg-black/90 backdrop-blur-md text-stone-900 dark:text-white text-xs font-bold px-2.5 py-1 rounded-full">@item.PriceLevel</span>
@@ -111,7 +119,7 @@
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-semibold text-apple-blue uppercase tracking-wide">@item.CuisineNames</span>
                                     <div class="flex items-center space-x-1 text-xs font-bold text-amber-500">
-                                        <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
+                                        <i class="fa-solid fa-star text-xs"></i>
                                         <span>@item.Rating</span>
                                         <span class="text-stone-400 font-normal">(@item.ReviewsCount)</span>
                                     </div>
@@ -119,7 +127,7 @@
                                 <h3 class="text-lg font-bold tracking-tight">@item.Name</h3>
                                 <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">@item.Description</p>
                                 <div class="flex items-center space-x-1.5 text-xs text-stone-400 pt-1">
-                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-apple-blue"></i>
+                                    <i class="fa-solid fa-location-dot text-xs text-apple-blue"></i>
                                     <span>@item.Location</span>
                                 </div>
                             </div>
@@ -132,7 +140,7 @@
                             </div>
                             <button @onclick='() => StartBooking(item)' @onclick:stopPropagation class="px-4 py-2 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1">
                                 <span>Reserve</span>
-                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                <i class="fa-solid fa-chevron-right text-xs"></i>
                             </button>
                         </div>
                     </div>

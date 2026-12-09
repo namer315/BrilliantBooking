@@ -103,6 +103,14 @@
                                 <p class="mt-1 text-xs text-apple-red" role="alert">@addrErr</p>
                             }
                         </div>
+                        <div>
+                            <label for="location" class="block text-sm font-medium mb-1.5">Location</label>
+                            <InputText id="location" class="@InputClass" @bind-Value="Restaurant.Location" placeholder="Area, city" />
+                            @if (ErrorText(nameof(Restaurant.Location)) is { } locErr)
+                            {
+                                <p class="mt-1 text-xs text-apple-red" role="alert">@locErr</p>
+                            }
+                        </div>
                         <div class="grid sm:grid-cols-2 gap-5">
                             <div>
                                 <label for="country" class="block text-sm font-medium mb-1.5">Country</label>

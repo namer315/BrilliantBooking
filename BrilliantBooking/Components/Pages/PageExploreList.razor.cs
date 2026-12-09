@@ -45,7 +45,7 @@ public partial class PageExploreList
         try
         {
 
-            await nInitializeSearch();
+            await InitializeSearch();
             await dgSearch();
         }
         catch (Exception ex)
@@ -54,7 +54,7 @@ public partial class PageExploreList
         }
     }
 
-    private async Task nInitializeSearch()
+    private async Task InitializeSearch()
     {
         CuisineList = await _fdm.GetCuisineList();
     }
@@ -63,7 +63,6 @@ public partial class PageExploreList
     {
         if (firstRender)
         {
-            await JS.InvokeVoidAsync("refreshReserveIcons");
             /*try
             {
                 //var Position = await JS.InvokeAsync<object?>("locationHelper.getPosition");
