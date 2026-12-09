@@ -126,96 +126,6 @@
             </section>
         </div>
 
-        <div class="operations-content-grid">
-            <section class="floor-card apple-card" aria-labelledby="floor-status-heading">
-                <div class="card-heading-row">
-                    <h2 id="floor-status-heading"><i data-lucide="map" class="heading-icon"></i>Floor Status Manager</h2>
-                    <span class="muted-copy">Select a table to change status</span>
-                </div>
-
-                @if (FloorList.Count > 0)
-                {
-                    <div class="floor-tabs" role="tablist" aria-label="Restaurant floors">
-                        @for (var index = 0 ; index < FloorList.Count ; index++)
-                        {
-                            var floorIndex = index;
-                            <button class="floor-tab @(_selectedFloorIndex == floorIndex ? "active" : string.Empty)"
-                                    type="button"
-                                    role="tab"
-                                    aria-selected="@(_selectedFloorIndex == floorIndex)"
-                                    @onclick="() => SelectFloor(floorIndex)">
-                                @FloorList[floorIndex].Name
-                            </button>
-                        }
-                    </div>
-                }
-
-                <div class="floorplan-frame">
-                    <svg viewBox="0 0 800 @GetFloorPlanHeight()" class="floorplan" role="img" aria-label="Live floor management map for @(SelectedFloor?.Name ?? "the selected floor")">
-                        <rect x="20" y="20" width="760" height="@GetFloorBoundaryHeight()" rx="20" class="floor-boundary" />
-                        <text x="40" y="45" class="floor-caption">LIVE FLOOR MANAGEMENT MAP</text>
-
-                        @if (TableList.Count > 0)
-                        {
-                            @for (var index = 0 ; index < TableList.Count ; index++)
-                            {
-                                var tableIndex = index;
-                                var table = TableList[tableIndex];
-                                <g class="table-node @(GetTableClass(table))" tabindex="0" role="button" aria-label="@GetTableLabel(table)" @onclick="() => ToggleTableStatus(table)">
-                                    <circle cx="@GetTableX(tableIndex)" cy="@GetTableY(tableIndex)" r="35" />
-                                    <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 4)" class="table-name">@table.Name</tspan></text>
-                                    <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 50)" class="table-status">@GetTableStatus(table)</tspan></text>
-                                </g>
-                            }
-                        }
-                    </svg>
-                    @if (TableList.Count == 0)
-                    {
-                        <div class="floor-empty-state">No tables on this floor</div>
-                    }
-                </div>
-
-                <div class="floor-footer">
-                    <div class="status-legend" aria-label="Table status legend">
-                        <span><i class="status-dot available"></i>Available</span>
-                        <span><i class="status-dot reserved"></i>Reserved</span>
-                        <span><i class="status-dot seated"></i>Seated</span>
-                        <span><i class="status-dot selected"></i>Selected</span>
-                    </div>
-                    @* TODO: TableVO has no Blocked/Cleaning status or persistence command yet. Keep this action deferred until that VO contract exists. *@
-                    @* <button class="secondary-button" type="button">+ Manual Table Block</button> *@
-                </div>
-            </section>
-
-            <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
-                <h2 id="arrivals-heading" class="card-heading"><i data-lucide="clock" class="heading-icon"></i>Shift Arrivals Stream</h2>
-                <div class="arrivals-list">
-                    @foreach (var arrival in ArrivalList)
-                    {
-                        <article class="arrival-item @GetArrivalClass(arrival)" role="button" tabindex="0"
-                                 @onclick="() => OpenArrivalDialog(arrival)"
-                                 @onkeydown="args => HandleArrivalKeyDown(args , arrival)">
-                            <div>
-                                <div class="arrival-title-row">
-                                    <strong>@arrival.Time.ToString(@"hh\:mm")</strong>
-                                    <span>@arrival.Booking?.Customer?.Name (@arrival.PartySize)</span>
-                                    <span class="arrival-reference">@arrival.Booking?.Reference</span>
-                                </div>
-                                <span class="arrival-detail">@(arrival.ArrivalTable?.Name) • @arrival.Booking?.Occasion • @arrival.Tags
-                                    @if (!string.IsNullOrWhiteSpace(arrival.Booking?.Note))
-                                    {
-                                        @* <span class="arrival-note" title="Has booking note"><i class="fa-solid fa-note-sticky"></i></span> *@
-                                        <span class="note-flag" title="@arrival.Booking.Note">Note</span>
-                                    }
-                                </span>
-                            </div>
-                            <span class="arrival-status @GetArrivalStatusClass(arrival)">@arrival.Status</span>
-                        </article>
-                    }
-                </div>
-            </section>
-        </div>
-
         <section class="bookings-card apple-card" aria-labelledby="bookings-heading">
             <div class="card-heading-row bookings-heading-row">
                 <div>
@@ -326,6 +236,96 @@
                 </div>
             }
         </section>
+
+        <div class="operations-content-grid">
+            <section class="floor-card apple-card" aria-labelledby="floor-status-heading">
+                <div class="card-heading-row">
+                    <h2 id="floor-status-heading"><i data-lucide="map" class="heading-icon"></i>Floor Status Manager</h2>
+                    <span class="muted-copy">Select a table to change status</span>
+                </div>
+
+                @if (FloorList.Count > 0)
+                {
+                    <div class="floor-tabs" role="tablist" aria-label="Restaurant floors">
+                        @for (var index = 0 ; index < FloorList.Count ; index++)
+                        {
+                            var floorIndex = index;
+                            <button class="floor-tab @(_selectedFloorIndex == floorIndex ? "active" : string.Empty)"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="@(_selectedFloorIndex == floorIndex)"
+                                    @onclick="() => SelectFloor(floorIndex)">
+                                @FloorList[floorIndex].Name
+                            </button>
+                        }
+                    </div>
+                }
+
+                <div class="floorplan-frame">
+                    <svg viewBox="0 0 800 @GetFloorPlanHeight()" class="floorplan" role="img" aria-label="Live floor management map for @(SelectedFloor?.Name ?? "the selected floor")">
+                        <rect x="20" y="20" width="760" height="@GetFloorBoundaryHeight()" rx="20" class="floor-boundary" />
+                        <text x="40" y="45" class="floor-caption">LIVE FLOOR MANAGEMENT MAP</text>
+
+                        @if (TableList.Count > 0)
+                        {
+                            @for (var index = 0 ; index < TableList.Count ; index++)
+                            {
+                                var tableIndex = index;
+                                var table = TableList[tableIndex];
+                                <g class="table-node @(GetTableClass(table))" tabindex="0" role="button" aria-label="@GetTableLabel(table)" @onclick="() => ToggleTableStatus(table)">
+                                    <circle cx="@GetTableX(tableIndex)" cy="@GetTableY(tableIndex)" r="35" />
+                                    <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 4)" class="table-name">@table.Name</tspan></text>
+                                    <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 50)" class="table-status">@GetTableStatus(table)</tspan></text>
+                                </g>
+                            }
+                        }
+                    </svg>
+                    @if (TableList.Count == 0)
+                    {
+                        <div class="floor-empty-state">No tables on this floor</div>
+                    }
+                </div>
+
+                <div class="floor-footer">
+                    <div class="status-legend" aria-label="Table status legend">
+                        <span><i class="status-dot available"></i>Available</span>
+                        <span><i class="status-dot reserved"></i>Reserved</span>
+                        <span><i class="status-dot seated"></i>Seated</span>
+                        <span><i class="status-dot selected"></i>Selected</span>
+                    </div>
+                    @* TODO: TableVO has no Blocked/Cleaning status or persistence command yet. Keep this action deferred until that VO contract exists. *@
+                    @* <button class="secondary-button" type="button">+ Manual Table Block</button> *@
+                </div>
+            </section>
+
+            <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
+                <h2 id="arrivals-heading" class="card-heading"><i data-lucide="clock" class="heading-icon"></i>Shift Arrivals Stream</h2>
+                <div class="arrivals-list">
+                    @foreach (var arrival in ArrivalList)
+                    {
+                        <article class="arrival-item @GetArrivalClass(arrival)" role="button" tabindex="0"
+                                 @onclick="() => OpenArrivalDialog(arrival)"
+                                 @onkeydown="args => HandleArrivalKeyDown(args , arrival)">
+                            <div>
+                                <div class="arrival-title-row">
+                                    <strong>@arrival.Time.ToString(@"hh\:mm")</strong>
+                                    <span>@arrival.Booking?.Customer?.Name (@arrival.PartySize)</span>
+                                    <span class="arrival-reference">@arrival.Booking?.Reference</span>
+                                </div>
+                                <span class="arrival-detail">@(arrival.ArrivalTable?.Name) • @arrival.Booking?.Occasion • @arrival.Tags
+                                    @if (!string.IsNullOrWhiteSpace(arrival.Booking?.Note))
+                                    {
+                                        @* <span class="arrival-note" title="Has booking note"><i class="fa-solid fa-note-sticky"></i></span> *@
+                                        <span class="note-flag" title="@arrival.Booking.Note">Note</span>
+                                    }
+                                </span>
+                            </div>
+                            <span class="arrival-status @GetArrivalStatusClass(arrival)">@arrival.Status</span>
+                        </article>
+                    }
+                </div>
+            </section>
+        </div>
     </section>
 </main>
 
