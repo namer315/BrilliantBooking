@@ -14,7 +14,7 @@ using static Data.VO.MenuVO;
 namespace BrilliantBooking.Components.Pages;
 
 [NavigationRoute(NavigationRoutes.Resturant)]
-[RouteAccess(UserVO.UserType.Owner, UserVO.UserType.Management)]
+[RouteAccess(UserVO.UserType.Owner , UserVO.UserType.Management)]
 public partial class PageRestaurant
 {
     private RestaurantVO Restaurant = new RestaurantVO();
@@ -218,11 +218,21 @@ public partial class PageRestaurant
 
     protected async Task OnPhotosSelected(InputFileChangeEventArgs e)
     {
-        IList<FileDTO> files = await e.ToFileList(50);
+        try
+        {
+            await Task.Run(async () =>
+            {
+                IList<FileDTO> files = await e.ToFileList(50);
 
-        _fdm.AddPhotos(Restaurant , files);
-        SelectedPhotoIndex = 0;
-        StateHasChanged();
+                _fdm.AddPhotos(Restaurant , files);
+                SelectedPhotoIndex = 0;
+                await InvokeAsync(StateHasChanged);
+            }).ShowProcessing(this);
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
+        }
     }
 
     protected async Task HandleFormSubmit()
@@ -251,7 +261,7 @@ public partial class PageRestaurant
 
         var photo = Restaurant.PhotoList[index];
         Restaurant.PhotoList.RemoveAt(index);
-        Restaurant.PhotoList.Insert(0, photo);
+        Restaurant.PhotoList.Insert(0 , photo);
         _fdm.RebindPhotoSequence(Restaurant);
         SelectedPhotoIndex = 0;
     }
@@ -274,7 +284,7 @@ public partial class PageRestaurant
 
         var floor = Restaurant.FloorList[index];
         Errors.Clear();
-        NewFloor = new FloorFormVO { Name = floor.Name, Description = floor.Description };
+        NewFloor = new FloorFormVO { Name = floor.Name , Description = floor.Description };
         EditingFloorIndex = index;
         IsAddingFloor = false;
     }
@@ -300,8 +310,8 @@ public partial class PageRestaurant
         {
             Restaurant.FloorList.Add(new FloorVO
             {
-                Restaurant = Restaurant,
-                Name = name,
+                Restaurant = Restaurant ,
+                Name = name ,
                 Description = description
             });
             SelectedFloorIndex = Restaurant.FloorList.Count - 1;
@@ -362,14 +372,14 @@ public partial class PageRestaurant
         }
         else if (index == SelectedFloorIndex)
         {
-            SelectedFloorIndex = Math.Min(SelectedFloorIndex, Restaurant.FloorList.Count - 1);
+            SelectedFloorIndex = Math.Min(SelectedFloorIndex , Restaurant.FloorList.Count - 1);
         }
     }
 
     private bool ValidateFloor(FloorFormVO floor)
     {
         var results = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(floor, new ValidationContext(floor), results, validateAllProperties: true))
+        if (!Validator.TryValidateObject(floor , new ValidationContext(floor) , results , validateAllProperties: true))
         {
             foreach (var result in results)
             {
@@ -398,9 +408,9 @@ public partial class PageRestaurant
 
         var table = new TableVO
         {
-            Name = NewTable.Name.Trim(),
-            GuestCount = NewTable.GuestCount,
-            Description = string.IsNullOrWhiteSpace(NewTable.Description) ? null : NewTable.Description.Trim(),
+            Name = NewTable.Name.Trim() ,
+            GuestCount = NewTable.GuestCount ,
+            Description = string.IsNullOrWhiteSpace(NewTable.Description) ? null : NewTable.Description.Trim() ,
             Floor = SelectedFloor
         };
         SelectedFloor.TableList.Add(table);
@@ -418,8 +428,8 @@ public partial class PageRestaurant
         Errors.Clear();
         NewTable = new TableVO
         {
-            Name = table.Name,
-            GuestCount = table.GuestCount,
+            Name = table.Name ,
+            GuestCount = table.GuestCount ,
             Description = table.Description
         };
         EditingTableIndex = index;
@@ -473,7 +483,7 @@ public partial class PageRestaurant
     private bool ValidateTable(TableVO table)
     {
         var results = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(table, new ValidationContext(table), results, validateAllProperties: true))
+        if (!Validator.TryValidateObject(table , new ValidationContext(table) , results , validateAllProperties: true))
         {
             foreach (var result in results)
             {
@@ -505,7 +515,7 @@ public partial class PageRestaurant
 
             Restaurant = await _fdm.Persist(Restaurant).ShowProcessing(this);
             SubmittedName = Restaurant.Name;
-            if(IsNew)
+            if (IsNew)
                 Submitted = true;
         }
         catch (Exception ex)
