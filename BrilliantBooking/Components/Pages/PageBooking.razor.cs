@@ -218,6 +218,12 @@ public partial class PageBooking
     {
         if (!CanSelectTable(table))
         {
+            if (table.Status != TableVO.TableStatus.Available)
+                ShowWarning($"{table.Name} is not available. Please choose an available table from the floor plan.");
+            if (table.GuestCount < Booking.GuestCount)
+                ShowWarning($"{table.Name} seats {table.GuestCount} guests, which is too small for your party of {Booking.GuestCount} guests. Please choose a larger table.");
+
+            StateHasChanged();
             return;
         }
 

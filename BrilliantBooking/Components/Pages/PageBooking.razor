@@ -234,6 +234,10 @@
                             <div>
                                 <h4 class="text-sm font-bold">@(Booking.BookingTable?.Name ?? "No Table Selected")</h4>
                                 <p class="text-xs text-stone-500">@(Booking.BookingTable is null ? "Select a highlighted table from the dining floor plan above" : $"{Booking.BookingTable?.Description} ({Booking.BookingTable?.GuestCount} seats max)")</p>
+                                <p class="text-xs text-stone-500 mt-1">
+                                    <i class="fa-solid fa-users w-3 h-3"></i> @Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests") &middot; 
+                                    <i class="fa-solid fa-calendar w-3 h-3"></i> @Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy") &middot; 
+                                    <i class="fa-solid fa-clock w-3 h-3"></i> @Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</p>
                             </div>
                         </div>
                         <span class="px-2.5 py-1 rounded-full text-xs font-semibold @(Booking.BookingTable is null ? "bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300" : "bg-apple-green text-white")">@(Booking.BookingTable is null ? "Required" : "Selected")</span>

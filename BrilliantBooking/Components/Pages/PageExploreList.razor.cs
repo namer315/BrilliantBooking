@@ -90,7 +90,10 @@ public partial class PageExploreList
 
     private async Task dgSearch()
     {
-        RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
+        _= Task.Run( async () => {
+            RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
+            await InvokeAsync(StateHasChanged);
+        });
     }
 
     public async void Reset()
