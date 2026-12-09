@@ -5,6 +5,7 @@ using Data.VO.Operations;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using System.Globalization;
+using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
 
 namespace BrilliantBooking.Components.Pages;
@@ -102,6 +103,12 @@ public partial class PageBooking
 
     private async Task GoToBookingStep(int step)
     {
+        if (step > 2 && Booking.BookingTable is null)
+        {
+            ShowWarning("Please select a table before continuing.");
+            return;
+        }
+
         bool enteringTableSelection = Booking.Step != 2 && step == 2;
         Booking.Step = step;
 
@@ -244,5 +251,21 @@ public partial class PageBooking
     private async Task CheckAvilableTables()
     {
         await _fdm.CheckAvilableTables(Booking , Floors).ShowProcessing(this);
+        if(SelectedFloorTables is { Count: > 0})
+        {
+            if(Booking.Id == Guid.Empty)
+            {
+                if (Booking.BookingTable is null)
+                    Booking.BookingTable = SelectedFloorTables.FirstOrDefault(x => x.Status == TableVO.TableStatus.Available && x.GuestCount >= Booking.GuestCount);
+                else if(SelectedFloorTables.FirstOrDefault(x => x.Id == Booking.BookingTable.Id) is TableVO bookingTable
+                   && (bookingTable.Status != TableVO.TableStatus.Available || bookingTable.GuestCount < Booking.GuestCount))
+                {
+                    ShowWarning("Sorry, the table you selected is no longer available for your party size. Please choose a different table from the floor plan.");
+                    Booking.BookingTable = null;
+                }
+
+
+            }
+        }
     }
 }
