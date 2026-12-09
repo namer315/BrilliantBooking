@@ -1,5 +1,7 @@
 ﻿using Data.DAO;
 using Data.DTO;
+using Data.Exceptions;
+using Data.Localization;
 using Data.Managers;
 using Data.Search;
 using Data.VO.Operations;
@@ -136,7 +138,12 @@ public class RestaurantBE
 
     private async Task Validation(RestaurantVO restaurant)
     {
-        //if(string.IsNullOrEmpty(restaurant.Name)
+        if (string.IsNullOrEmpty(restaurant.Name))
+            throw new AppException(ErrorCode.FieldIsRequired , Resources.Name);
+
+        if (string.IsNullOrEmpty(restaurant.Address))
+            throw new AppException(ErrorCode.FieldIsRequired , Resources.Address);
+
         RebindPhotoSequence(restaurant);
         foreach (FloorVO floor in restaurant.FloorList)
         {

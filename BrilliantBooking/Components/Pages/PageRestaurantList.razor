@@ -34,7 +34,7 @@
                         }
                         else
                         {
-                            <div class="restaurant-card-placeholder" aria-hidden="true">@restaurant.Name.Substring(0 , 1)</div>
+                            <div class="restaurant-card-placeholder" aria-hidden="true">@(string.IsNullOrEmpty(restaurant.Name) ? string.Empty : restaurant.Name.Substring(0, 1))</div>
                         }
                         @if (!string.IsNullOrWhiteSpace(restaurant.Badge))
                         {
