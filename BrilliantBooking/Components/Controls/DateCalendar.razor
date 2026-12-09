@@ -3,11 +3,11 @@
 <div class="bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-2xl p-4">
     <div class="flex items-center justify-between mb-3">
         <button type="button" @onclick="() => ChangeMonth(-1)" aria-label="Previous month" class="p-1.5 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 transition">
-            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <i class="fa-solid fa-chevron-left w-4 h-4"></i>
         </button>
         <span class="text-sm font-bold">@_displayedMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</span>
         <button type="button" @onclick="() => ChangeMonth(1)" aria-label="Next month" class="p-1.5 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 transition">
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <i class="fa-solid fa-chevron-right w-4 h-4"></i>
         </button>
     </div>
     <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[11px] font-semibold text-stone-500">

@@ -76,10 +76,10 @@ public partial class UserAccountMenu : ComponentBase, IAsyncDisposable
 
     private string RoleIcon => CurrentUserType switch
     {
-        UserVO.UserType.Owner => "store",
-        UserVO.UserType.Client => "user",
-        UserVO.UserType.Management => "shield",
-        _ => "user"
+        UserVO.UserType.Owner => "fa-solid fa-store",
+        UserVO.UserType.Client => "fa-solid fa-user",
+        UserVO.UserType.Management => "fa-solid fa-shield-halved",
+        _ => "fa-solid fa-user"
     };
 
     private string RoleLabel => CurrentUserType switch

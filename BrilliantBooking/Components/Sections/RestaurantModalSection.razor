@@ -7,13 +7,13 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-black/30 to-black/20"></div>
 
                 <button @onclick="Page.CloseRestaurant" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white backdrop-blur-md flex items-center justify-center hover:bg-black/70 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    <i class="fa-solid fa-xmark w-5 h-5"></i>
                 </button>
 
                 <div class="absolute top-4 left-4 flex space-x-2">
                     <span class="bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20">@modal.Badge</span>
                     <button @onclick='() => Page.ToggleFavorite(modal)' class="bg-black/60 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full border border-white/20 flex items-center space-x-1 hover:bg-black/80">
-                        <i data-lucide="heart" class="w-3.5 h-3.5 @(Page.Favorites.Contains(modal.Id) ? "text-apple-red fill-apple-red" : "text-apple-red")"></i>
+                        <i class="@(Page.Favorites.Contains(modal.Id) ? "fa-solid" : "fa-regular") fa-heart w-3.5 h-3.5 text-apple-red"></i>
                         <span>@(Page.Favorites.Contains(modal.Id) ? "Saved" : "Save")</span>
                     </button>
                 </div>
@@ -24,14 +24,14 @@
                         <span class="text-stone-300">@modal.Price</span>
                         <span>•</span>
                         <div class="flex items-center space-x-1 text-amber-400 font-bold">
-                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                            <i class="fa-solid fa-star w-4 h-4"></i>
                             <span>@modal.Rating</span>
                             <span class="text-stone-300 font-normal text-xs">(@modal.ReviewsCount reviews)</span>
                         </div>
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-black tracking-tight">@modal.Name</h2>
                     <p class="text-xs sm:text-sm text-stone-300 flex items-center space-x-1">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-apple-blue"></i>
+                        <i class="fa-solid fa-location-dot w-3.5 h-3.5 text-apple-blue"></i>
                         <span>@modal.Location</span>
                     </p>
                 </div>
@@ -75,7 +75,7 @@
 
                         <div class="space-y-3">
                             <h3 class="text-sm font-bold uppercase tracking-wider text-stone-400 flex items-center space-x-1.5">
-                                <i data-lucide="utensils-crossed" class="w-4 h-4 text-apple-blue"></i>
+                                <i class="fa-solid fa-utensils w-4 h-4 text-apple-blue"></i>
                                 <span>Chef's Signature Menu Highlights</span>
                             </h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -103,7 +103,7 @@
                                 <p class="text-xs text-stone-500">Cross streets: @modal.CrossStreet</p>
                             </div>
                             <a href="@BrilliantBooking.Components.Pages.HomeBase.MapsUrl(modal)" target="_blank" class="px-5 py-3 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-bold rounded-xl shadow-lg shadow-apple-blue/20 flex items-center justify-center space-x-2 transition whitespace-nowrap">
-                                <i data-lucide="navigation" class="w-4 h-4"></i>
+                                <i class="fa-solid fa-location-arrow w-4 h-4"></i>
                                 <span>Get Directions in Google Maps</span>
                             </a>
                         </div>
@@ -116,7 +116,7 @@
                             </svg>
                             <div class="relative z-10 text-center space-y-1 animate-bounce">
                                 <div class="w-12 h-12 bg-apple-blue text-white rounded-full flex items-center justify-center mx-auto shadow-2xl ring-4 ring-white dark:ring-stone-900">
-                                    <i data-lucide="utensils" class="w-6 h-6"></i>
+                                    <i class="fa-solid fa-utensils w-6 h-6"></i>
                                 </div>
                                 <span class="inline-block bg-black/80 text-white font-bold text-xs px-3 py-1 rounded-full shadow-lg backdrop-blur-md">@modal.Name</span>
                             </div>
@@ -130,11 +130,11 @@
                             <div class="text-center md:border-r border-stone-200 dark:border-stone-700 pr-4 flex flex-col justify-center">
                                 <span class="text-5xl font-black text-stone-900 dark:text-white">@modal.Rating</span>
                                 <div class="flex items-center justify-center text-amber-400 my-1">
-                                    <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
-                                    <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
-                                    <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
-                                    <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
-                                    <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                                    <i class="fa-solid fa-star w-4 h-4"></i>
+                                    <i class="fa-solid fa-star w-4 h-4"></i>
+                                    <i class="fa-solid fa-star w-4 h-4"></i>
+                                    <i class="fa-solid fa-star w-4 h-4"></i>
+                                    <i class="fa-solid fa-star w-4 h-4"></i>
                                 </div>
                                 <span class="text-xs text-stone-500 font-medium">Based on @modal.ReviewsCount verified diner reviews</span>
                             </div>
@@ -167,7 +167,7 @@
                         <div class="bg-[#F8F7F4] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 p-4 rounded-2xl space-y-3">
                             <div class="flex items-center justify-between">
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-apple-blue flex items-center space-x-1">
-                                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                                    <i class="fa-solid fa-pen-nib w-3.5 h-3.5"></i>
                                     <span>Leave a Verified Guest Review</span>
                                 </h4>
                                 <button @onclick="Page.ToggleReviewForm" class="text-xs text-stone-500 hover:text-black dark:hover:text-white font-semibold underline">Write Review</button>
@@ -211,7 +211,7 @@
                                     <div class="flex text-amber-400">
                                         @for (var s = 0 ; s < review.Rating ; s++)
                                         {
-                                            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
+                                            <i class="fa-solid fa-star w-3.5 h-3.5"></i>
                                         }
                                     </div>
                                     <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">@review.Comment</p>
@@ -229,7 +229,7 @@
                 </div>
                 <button @onclick="Page.TriggerBookingFromModal" class="px-6 py-3 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-bold rounded-2xl shadow-lg shadow-apple-blue/20 transition flex items-center space-x-1.5">
                     <span>Reserve a Table Now</span>
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    <i class="fa-solid fa-chevron-right w-4 h-4"></i>
                 </button>
             </div>
         </div>

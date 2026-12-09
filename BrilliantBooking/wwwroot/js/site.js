@@ -1,9 +1,3 @@
-window.refreshReserveIcons = function () {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-};
-
 window.setDarkMode = function (enabled) {
     document.documentElement.classList.toggle('dark', enabled);
 };

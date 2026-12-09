@@ -15,7 +15,7 @@
         <div class="flex items-center space-x-4">
             <a href="/" class="flex items-center space-x-2 text-xl font-semibold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue rounded-xl">
                 <span class="w-8 h-8 rounded-xl bg-apple-blue flex items-center justify-center text-white shadow-md shadow-apple-blue/30">
-                    <i data-lucide="utensils" class="w-4 h-4"></i>
+                    <i class="fa-solid fa-utensils w-4 h-4"></i>
                 </span>
                 <span class="bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900 dark:from-white dark:to-stone-300 bg-clip-text text-transparent font-bold">
                     Tableau <span class="text-apple-blue font-normal">Reserve</span>
@@ -23,9 +23,9 @@
             </a>
 
             <button type="button" class="hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-medium cursor-pointer hover:bg-black/10 transition" @onclick="UiState.ToggleLocationModal">
-                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-apple-blue"></i>
+                <i class="fa-solid fa-location-dot w-3.5 h-3.5 text-apple-blue"></i>
                 <span>@UiState.Location</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 text-stone-400"></i>
+                <i class="fa-solid fa-chevron-down w-3 h-3 text-stone-400"></i>
             </button>
         </div>
 
@@ -48,18 +48,18 @@
 
         <div class="flex items-center space-x-3">
             <button type="button" @onclick="UiState.ToggleFavoritesOnlyFilter" class="min-h-11 px-3 py-1.5 rounded-full bg-stone-200/60 dark:bg-stone-800 text-xs font-semibold flex items-center space-x-1 hover:bg-stone-300/60 transition focus-visible:ring-2 focus-visible:ring-apple-blue @(UiState.FavoritesOnly ? "bg-apple-red/20 text-apple-red border border-apple-red/40" : "")" aria-pressed="@UiState.FavoritesOnly">
-                <i data-lucide="heart" class="w-3.5 h-3.5 text-apple-red"></i>
+                <i class="fa-solid fa-heart w-3.5 h-3.5 text-apple-red"></i>
                 <span>Saved (@UiState.Favorites.Count)</span>
             </button>
 
             <UserAccountMenu />
 
             <button type="button" @onclick="ToggleTheme" class="min-h-11 min-w-11 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition text-stone-600 dark:text-stone-300 focus-visible:ring-2 focus-visible:ring-apple-blue" title="Toggle Light/Dark Theme" aria-label="Toggle light or dark theme">
-                <i data-lucide="@(UiState.IsDark ? "sun" : "moon")" class="w-4 h-4"></i>
+                <i class="@(UiState.IsDark ? "fa-solid fa-sun" : "fa-solid fa-moon") w-4 h-4"></i>
             </button>
 
             <button type="button" @onclick="UiState.ToggleMobileMenu" class="lg:hidden min-h-11 min-w-11 p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-apple-blue" aria-label="Toggle menu" aria-expanded="@UiState.MobileMenuOpen">
-                <i data-lucide="menu" class="w-5 h-5"></i>
+                <i class="fa-solid fa-bars w-5 h-5"></i>
             </button>
         </div>
     </div>
@@ -79,7 +79,6 @@
 </header>
 
 @code {
-    private readonly CancellationTokenSource _iconRefreshCancellation = new();
     private bool _disposed;
 
     private bool IsExploreActive => IsActive("Explore") || string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri).TrimEnd('/'));
@@ -96,14 +95,6 @@
         catch (Exception ex)
         {
             MessageBoxService.ShowException(ex);
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_disposed)
-        {
-            await JavaScript.RefreshReserveIconsAsync(_iconRefreshCancellation.Token, Logger);
         }
     }
 
@@ -134,7 +125,5 @@
         _disposed = true;
         UiState.Changed -= OnStateChanged;
         Navigation.LocationChanged -= OnLocationChanged;
-        _iconRefreshCancellation.Cancel();
-        _iconRefreshCancellation.Dispose();
     }
 }

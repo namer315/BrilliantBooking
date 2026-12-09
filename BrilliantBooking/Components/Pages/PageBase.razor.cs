@@ -11,7 +11,6 @@ namespace BrilliantBooking.Components.Pages;
 
 public partial class PageBase : IDisposable
 {
-    private readonly CancellationTokenSource _iconRefreshCancellation = new();
     private bool _disposed;
 
     [Inject] public NavigationManager NavigationManager { get; set; }
@@ -67,14 +66,6 @@ public partial class PageBase : IDisposable
     #endregion
 
     #region life
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_disposed)
-        {
-            await JS.RefreshReserveIconsAsync(_iconRefreshCancellation.Token, Logger);
-        }
-    }
-
     public virtual void Dispose()
     {
         if (_disposed)
@@ -83,8 +74,6 @@ public partial class PageBase : IDisposable
         }
 
         _disposed = true;
-        _iconRefreshCancellation.Cancel();
-        _iconRefreshCancellation.Dispose();
     }
     #endregion
 
