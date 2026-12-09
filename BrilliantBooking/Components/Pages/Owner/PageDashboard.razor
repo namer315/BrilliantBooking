@@ -107,7 +107,7 @@
                             {
                                 <li>
                                     <strong>@booking.FromTime.ToString(@"hh\:mm")</strong>
-                                    <strong>@booking.FromDateTime.ToString(@"hh\:mm")</strong>
+                                    <strong>@booking.FromDateTimeLocal.ToString(@"hh\:mm")</strong>
                                     <span>@booking.GuestCount guests</span>
                                     <span class="muted-copy">@booking.Occasion</span>
                                     @if (!string.IsNullOrWhiteSpace(booking.Note))
@@ -298,8 +298,8 @@
                                         <span class="booking-secondary-text">@(booking.Customer?.Phone ?? booking.Customer?.Email ?? "No contact details")</span>
                                     </td>
                                     <td>
-                                        <strong>@booking.FromDateTime.ToString("dd MMM yyyy")</strong>
-                                        <span class="booking-secondary-text">@booking.FromDateTime.ToString(@"hh\:mm") – @booking.ToDateTime.ToString(@"hh\:mm")</span>
+                                        <strong>@booking.FromDateTimeLocal.ToString("dd MMM yyyy")</strong>
+                                        <span class="booking-secondary-text">@booking.FromDateTimeLocal.ToString(@"hh\:mm") – @booking.ToDateTimeLocal.ToString(@"hh\:mm")</span>
                                     </td>
                                     <td>@booking.GuestCount guests</td>
                                     <td>@(booking.BookingTable?.Name ?? "Unassigned")</td>

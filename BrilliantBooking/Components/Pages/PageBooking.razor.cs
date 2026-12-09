@@ -78,10 +78,10 @@ public partial class PageBooking
             return;
         
 
-        Booking.FromDateTime = Booking.FromDateTime.Date + from.TimeOfDay;
-        if (Booking.ToDateTime <= Booking.FromDateTime)
+        Booking.FromDateTimeLocal = Booking.FromDateTimeLocal.Date + from.TimeOfDay;
+        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
         {
-            Booking.ToDateTime = Booking.FromDateTime.AddHours(1);
+            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
         }
     }
 
@@ -91,10 +91,10 @@ public partial class PageBooking
             return;
         
 
-        Booking.ToDateTime = Booking.ToDateTime.Date + to.TimeOfDay;
-        if (Booking.ToDateTime <= Booking.FromDateTime)
+        Booking.ToDateTimeLocal = Booking.ToDateTimeLocal.Date + to.TimeOfDay;
+        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
         {
-            Booking.ToDateTime = Booking.FromDateTime.AddHours(1);
+            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
         }
     }
     #endregion Time UTC/Local Handle

@@ -58,11 +58,11 @@
                     <div class="grid grid-cols-3 gap-2 mb-3">
                         @foreach (var shortcut in DateShortcuts)
                         {
-                            <button type="button" @onclick="() => SelectDateShortcut(shortcut.Offset)" class="py-2.5 px-3 rounded-xl text-xs font-semibold text-center border @(DateOnly.FromDateTime(Booking.FromDateTime) == GetShortcutDate(shortcut.Offset) ? "border-apple-blue bg-apple-blue/10 text-apple-blue" : "border-stone-300/80 dark:border-stone-700 hover:border-apple-blue")">@shortcut.Label</button>
+                            <button type="button" @onclick="() => SelectDateShortcut(shortcut.Offset)" class="py-2.5 px-3 rounded-xl text-xs font-semibold text-center border @(DateOnly.FromDateTime(Booking.FromDateTimeLocal) == GetShortcutDate(shortcut.Offset) ? "border-apple-blue bg-apple-blue/10 text-apple-blue" : "border-stone-300/80 dark:border-stone-700 hover:border-apple-blue")">@shortcut.Label</button>
                         }
                     </div>
                     @* <input type="date" value="@Booking.Date.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" /> *@
-                    <DateCalendar @bind-SelectedDateTime="Booking.FromDateTime" />
+                    <DateCalendar @bind-SelectedDateTime="Booking.FromDateTimeLocal" />
                 </div>
 
                 <div>
@@ -76,11 +76,11 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="booking-from-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">From Time</label>
-                            <input id="booking-from-time" type="time" value="@Booking.FromDateTime.ToString("HH:mm")" @onchange="OnFromTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            <input id="booking-from-time" type="time" value="@Booking.FromDateTimeLocal.ToString("HH:mm")" @onchange="OnFromTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
                         </div>
                         <div>
                             <label for="booking-to-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">To Time</label>
-                            <input id="booking-to-time" type="time" value="@Booking.ToDateTime.ToString("HH:mm")" @onchange="OnToTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            <input id="booking-to-time" type="time" value="@Booking.ToDateTimeLocal.ToString("HH:mm")" @onchange="OnToTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
                         </div>
                     </div>
                     @*<div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
@@ -331,7 +331,7 @@
                             </div> *@
                             <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
                                 <span class="text-stone-500 text-xs">Date &amp; Time</span>
-                                @Booking.FromDateTime.ToString("h:mm tt") – @Booking.ToDateTime.ToString("h:mm tt")
+                                @Booking.FromDateTimeLocal.ToString("h:mm tt") – @Booking.ToDateTimeLocal.ToString("h:mm tt")
                             </div>
                             <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
                                 <span class="text-stone-500 text-xs">Party Size</span>

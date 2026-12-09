@@ -91,7 +91,7 @@ public partial class PageBookingList
             b.Reference.Equals(query, StringComparison.OrdinalIgnoreCase) ||
             (!string.IsNullOrEmpty(b.Customer.Phone) && b.Customer.Phone == query));
         var message = found is not null
-            ? $"Reservation Found!\n\nVenue: {found.Restaurant.Name}\nDate: {FormatDate(found.FromDateTime)} at {FormatTime(found.FromDateTime.TimeOfDay)}\nTable: {found.BookingTable?.Name}"
+            ? $"Reservation Found!\n\nVenue: {found.Restaurant.Name}\nDate: {FormatDate(found.FromDateTimeLocal)} at {FormatTime(found.FromDateTimeLocal.TimeOfDay)}\nTable: {found.BookingTable?.Name}"
             : $"No active reservation found matching code: {query}";
         await JS.InvokeVoidAsync("alert", message);
     }

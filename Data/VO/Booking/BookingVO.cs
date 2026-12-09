@@ -34,7 +34,7 @@ public class BookingVO : EntityBaseWithCode
     /// <summary>
     /// Date + FromTime in TimeZoneInfo. Setting it updates Date and FromTime.
     /// </summary>
-    public virtual DateTime FromDateTime
+    public virtual DateTime FromDateTimeLocal
     {
         //get => _fromDateTime ?? Date.UTCToLocal(FromTime , TimeZoneInfo); //  BuildDateTime(ToTime);
         get => TimeZoneInfo.ConvertTimeFromUtc(FromDateTimeUTC, TimeZoneInfo ?? TimeZoneInfo.Local);
@@ -54,7 +54,7 @@ public class BookingVO : EntityBaseWithCode
     /// <summary>
     /// Date + ToTime in TimeZoneInfo. Setting it updates ToTime only.
     /// </summary>
-    public virtual DateTime ToDateTime
+    public virtual DateTime ToDateTimeLocal
     {
         //get => Date.UTCToLocal(ToTime, TimeZoneInfo);//  BuildDateTime(ToTime);
         get => TimeZoneInfo.ConvertTimeFromUtc(ToDateTimeUTC , TimeZoneInfo ?? TimeZoneInfo.Local);
