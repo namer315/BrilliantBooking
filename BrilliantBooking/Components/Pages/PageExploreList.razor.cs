@@ -44,7 +44,6 @@ public partial class PageExploreList
     {
         try
         {
-
             await InitializeSearch();
             await dgSearch();
         }
@@ -56,6 +55,7 @@ public partial class PageExploreList
 
     private async Task InitializeSearch()
     {
+        Search.OnChange = async () => await InvokeAsync(StateHasChanged);
         CuisineList = await _fdm.GetCuisineList();
     }
 
@@ -64,7 +64,7 @@ public partial class PageExploreList
         if (firstRender)
         {
             /*try
-            {
+            {      
                 //var Position = await JS.InvokeAsync<object?>("locationHelper.getPosition");
                 var location = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
                 if (location is not null)

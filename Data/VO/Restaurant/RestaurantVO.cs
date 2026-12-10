@@ -11,8 +11,6 @@ public class RestaurantVO : EntityBase
 {
     public virtual string Slug { get; set; } = string.Empty;
     public virtual string Name { get; set; } = string.Empty;
-    public virtual IList<RestaurantCuisineVO> CuisineList { get; set; } = new List<RestaurantCuisineVO>();
-    public virtual string CuisineNames => string.Join(", ", CuisineList.Select(x => x.Cuisine.Name));
     public virtual int PriceLevel { get; set; }
     public virtual decimal Rating { get; set; }
     public virtual int ReviewsCount { get; set; }
@@ -31,6 +29,8 @@ public class RestaurantVO : EntityBase
 
     public virtual RestaurantOwnerVO Owner { get; set; }
     public virtual CityVO City { get; set; }
+    public virtual IList<RestaurantCuisineVO> CuisineList { get; set; } = new List<RestaurantCuisineVO>();
+    public virtual string CuisineNames => string.Join(", ", CuisineList.Select(x => x.Cuisine.Name));
     public virtual IList<RestaurantHourVO> OpeningHourList { get; set; } = new List<RestaurantHourVO>();
     public virtual IList<RestaurantPhotoVO> PhotoList { get; set; } = new List<RestaurantPhotoVO>();
     //public virtual IList<TableVO> TableList { get; set; } = new List<TableVO>();

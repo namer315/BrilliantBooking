@@ -7,5 +7,7 @@ public class RestaurantSH : Pagination
     public CuisineVO Cuisine { get; set; }
     public string? Price { get; set; }
 
-    public virtual RestaurantOwnerVO Owner { get; set; }
+    public RestaurantOwnerVO Owner { get; set; }
+
+    public Action OnChange { get; set; }
 }

@@ -13,20 +13,60 @@ namespace Business;
 public class RestaurantBE
 {
     private RestaurantDAO _dao = new();
+    private RestaurantPhotoDAO _restaurantPhotoDAO = new();
 
     public async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
     {
-        IList<RestaurantVO> rawData = await _dao.GetRestaurantListBy(search);
-        IList<RestaurantVO> restaurantList = rawData;
-        //int index = 0;
+        IList rawData = await _dao.GetRestaurantListBy(search);
+        IList<RestaurantVO> restaurantList = new List<RestaurantVO>();
+        int index = 0;
         //IList<RestaurantVO> restaurantList = GetSampleRestaurantList();
-        //foreach (RestaurantVO restaurant in restaurantList)
-        //{
-        //    restaurant.Id = Guid.NewGuid();
-        //    restaurant.Slug = $"restaurant-{index++}";
-        //}
+        foreach (object[] row in rawData)
+        {
+            index = 0;
+            RestaurantVO restaurant = new RestaurantVO();
+            restaurant.Id = (Guid)row[index++];
+            restaurant.Name = Convert.ToString(row[index++]);
+            restaurant.Location = Convert.ToString(row[index++]);
+            restaurant.Address = Convert.ToString(row[index++]);
+            restaurant.Badge = Convert.ToString(row[index++]);
+            restaurant.Description = Convert.ToString(row[index++]);
+            restaurant.Parking = Convert.ToString(row[index++]);
+            restaurant.PriceLevel = Convert.ToInt16(row[index++]);
+
+            if (row[index] is not null)
+            {
+                restaurant.Owner = new RestaurantOwnerVO();
+                restaurant.Owner.Id = (Guid)row[index++];
+                restaurant.Owner.Name = Convert.ToString(row[index++]);
+            }
+            else
+                continue;
+
+            restaurantList.Add(restaurant);
+            _= GetRestaurantPhotos(restaurant, search);
+        }
 
         return restaurantList;
+    }
+
+    private async Task GetRestaurantPhotos(RestaurantVO restaurant , RestaurantSH search)
+    {
+        IList rawData = await _restaurantPhotoDAO.GetRestaurantPhotos(restaurant);
+        int index = 0;
+        //IList<RestaurantVO> restaurantList = GetSampleRestaurantList();
+        foreach (object[] row in rawData)
+        {
+            index = 0;
+            RestaurantPhotoVO restaurantPhoto = new RestaurantPhotoVO();
+            restaurantPhoto.Id = (Guid)row[index++];
+            restaurantPhoto.Photo = (byte[])row[index++];
+            restaurantPhoto.Sequence = Convert.ToInt16(row[index++]);
+            restaurantPhoto.Restaurant = restaurant;
+
+            restaurant.PhotoList.Add(restaurantPhoto);
+        }
+        search.OnChange?.Invoke();
     }
 
     private IList<RestaurantVO> GetSampleRestaurantList()

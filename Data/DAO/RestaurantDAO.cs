@@ -39,7 +39,7 @@ public sealed class RestaurantDAO : NHibernateRepository
 		return restaurant;
 	}
 
-    public async Task<IList<RestaurantVO>> GetRestaurantListBy(RestaurantSH search)
+    public async Task<IList> GetRestaurantListBy(RestaurantSH search)
     {
         IList<string> conditions = new List<string>();
         IList<(string , object)> parameters = new List<(string , object)>();
@@ -61,16 +61,18 @@ public sealed class RestaurantDAO : NHibernateRepository
             : string.Empty;
 
         string query = $@"
-            SELECT DISTINCT restaurant
+            SELECT 
+                restaurant.Id, restaurant.Name,  restaurant.Location, restaurant.Address,
+                restaurant.Badge, restaurant.Description, restaurant.Parking, restaurant.PriceLevel,
+                owner.Id, owner.Name
+                
             FROM RestaurantVO restaurant
                 LEFT JOIN restaurant.Owner owner
-                LEFT JOIN FETCH restaurant.PhotoList photoList
-                LEFT JOIN restaurant.CuisineList cuisineList
             {where}
             ORDER BY restaurant.Name
         ";
 
-        return await RunHQLAsync<RestaurantVO>(query, parameters, search);
+        return await RunHQLAsync(query, parameters, search);
     }
 
     public async Task<IList> GetResturantList()
