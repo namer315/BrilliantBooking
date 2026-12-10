@@ -334,6 +334,18 @@ public class NHibernateRepository
         return query.List<T>().ToArray();
     }
 
+    public async Task<IList> RunHQLAsync(string hqlQuery , IList<(string , object)> parameters, Action<IQuery> configureQuery = null)
+    {
+        using var currentSession = GetSession();
+        using var transaction = currentSession.BeginTransaction();
+
+        IQuery q = currentSession.CreateQuery(hqlQuery);
+        BindHqlParameters(q , parameters);
+        configureQuery?.Invoke(q);
+
+        return await q.ListAsync();
+    }
+
     public string ToCountQuery(string hql)
     {
         if (string.IsNullOrWhiteSpace(hql))
