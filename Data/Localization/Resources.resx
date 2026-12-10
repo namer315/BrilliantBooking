@@ -141,4 +141,13 @@
   <data name="Address" xml:space="preserve">
     <value>Address</value>
   </data>
+  <data name="Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Restaurants" xml:space="preserve">
+    <value>Restaurants</value>
+  </data>
+  <data name="AddNewRestaurant" xml:space="preserve">
+    <value>Add new Restaurant</value>
+  </data>
 </root>

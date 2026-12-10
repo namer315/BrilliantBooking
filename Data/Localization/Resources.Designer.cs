@@ -131,5 +131,32 @@ namespace Data.Localization {
                 return ResourceManager.GetString("Table", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dashboard.
+        /// </summary>
+        public static string Dashboard {
+            get {
+                return ResourceManager.GetString("Dashboard", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restaurants.
+        /// </summary>
+        public static string Restaurants {
+            get {
+                return ResourceManager.GetString("Restaurants", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Add new Restaurant.
+        /// </summary>
+        public static string AddNewRestaurant {
+            get {
+                return ResourceManager.GetString("AddNewRestaurant", resourceCulture);
+            }
+        }
     }
 }

@@ -1,4 +1,7 @@
+using Data.Localization;
+using Data.Services;
 using Microsoft.JSInterop;
+using static Data.VO.MenuVO;
 
 namespace BrilliantBooking.Components.Layout.Private;
 
@@ -12,7 +15,7 @@ public partial class PrivateSiteHeader
 
     private readonly List<MenuItem> _menuItems =
     [
-        Link("Dashboard", "/admin", "fa-solid fa-chart-line"),
+        /*Link("Dashboard", "/admin", "fa-solid fa-chart-line"),
         Group("Reservations", "fa-solid fa-calendar-check",
             Link("Today", "/admin/reservations/today", string.Empty),
             Link("Upcoming", "/admin/reservations/upcoming", string.Empty),
@@ -22,7 +25,12 @@ public partial class PrivateSiteHeader
             Link("Manage Tables", "/admin/tables/manage", string.Empty)),
         Group("Reports", "fa-solid fa-chart-pie",
             Link("Sales", "/admin/reports/sales", string.Empty),
-            Link("Occupancy", "/admin/reports/occupancy", string.Empty))
+            Link("Occupancy", "/admin/reports/occupancy", string.Empty))*/
+
+        Link(Resources.Dashboard, RouteUrlService.Url(NavigationRoutes.Dashboard), "fa-solid fa-chart-line"),
+        Group(Resources.Restaurants, "fa-solid fa-utensils",
+            Link(Resources.AddNewRestaurant, RouteUrlService.UrlNew(NavigationRoutes.Resturant), "fa-solid fa-plus"),
+            Link(Resources.Restaurants, RouteUrlService.Url(NavigationRoutes.Resturant), "fa-solid fa-list"))
     ];
 
     private bool _mobileMenuOpen;
