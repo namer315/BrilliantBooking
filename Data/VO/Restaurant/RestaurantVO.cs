@@ -66,6 +66,6 @@ public class RestaurantMap : EntityWithIdMapping<RestaurantVO>
         HasMany(x => x.PhotoList).KeyColumn("Restaurant").OrderBy("Sequence").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.CuisineList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan().Not.LazyLoad();
         //HasMany(x => x.TableList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
-        HasMany(x => x.FloorList).KeyColumn("Restaurant").Cascade.AllDeleteOrphan();
+        HasMany(x => x.FloorList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
     }
 }
