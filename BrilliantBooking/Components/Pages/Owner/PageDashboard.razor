@@ -133,7 +133,7 @@
         <section class="bookings-card apple-card" aria-labelledby="bookings-heading">
             <div class="card-heading-row bookings-heading-row">
                 <div>
-                    <h2 id="bookings-heading" class="card-heading"><i data-lucide="calendar-days" class="heading-icon"></i>Booking Management</h2>
+                    <h2 id="bookings-heading" class="card-heading"><i class="fa-solid fa-calendar-days heading-icon"></i>Booking Management</h2>                    
                     <p class="muted-copy">Search reservations, review guest details, and update the booking status.</p>
                 </div>
                 <span class="booking-count">@BookingList.Count booking@(BookingList.Count == 1 ? string.Empty : "s")</span>
@@ -143,7 +143,7 @@
                 <div class="booking-filter booking-search-filter">
                     <label for="booking-search">Search bookings</label>
                     <div class="search-input-wrapper">
-                        <i data-lucide="search" class="filter-icon" aria-hidden="true"></i>
+                        <i class="fa-solid fa-magnifying-glass filter-icon" aria-hidden="true"></i>
                         <input id="booking-search" type="search" value="@Search.Text" placeholder="Reference, guest, phone, occasion..." @onchange="OnBookingTextChanged" />
                     </div>
                 </div>
@@ -179,7 +179,7 @@
             @if (BookingList.Count == 0)
             {
                 <div class="booking-empty-state" role="status">
-                    <i data-lucide="calendar-search" class="empty-state-icon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-calendar-day empty-state-icon" aria-hidden="true"></i>
                     <strong>No bookings found</strong>
                     <span>Try adjusting the date range or search term.</span>
                 </div>
@@ -244,7 +244,7 @@
         <div class="operations-content-grid">
             <section class="floor-card apple-card" aria-labelledby="floor-status-heading">
                 <div class="card-heading-row">
-                    <h2 id="floor-status-heading"><i data-lucide="map" class="heading-icon"></i>Floor Status Manager</h2>
+                    <h2 id="floor-status-heading"><i class="fa-solid fa-map heading-icon"></i>Floor Status Manager</h2>
                     <span class="muted-copy">Select a table to change status</span>
                 </div>
 
@@ -303,7 +303,7 @@
             </section>
 
             <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
-                <h2 id="arrivals-heading" class="card-heading"><i data-lucide="clock" class="heading-icon"></i>Shift Arrivals Stream</h2>
+                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Shift Arrivals Stream</h2>
                 <div class="arrivals-list">
                     @foreach (var arrival in ArrivalList)
                     {

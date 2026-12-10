@@ -21,7 +21,7 @@
             </div>
 
             <div class="story-highlight">
-                <i data-lucide="calendar-check" class="story-icon" aria-hidden="true"></i>
+                <i class="fa-solid fa-calendar-check story-icon" aria-hidden="true"></i>
 
                 <div>
                     <p class="story-highlight-title">Effortless reservations</p>
@@ -33,7 +33,7 @@
         <section class="login-form-panel" aria-labelledby="login-title">
             <div class="login-brand">
                 <div class="login-logo" aria-hidden="true">
-                    <i data-lucide="utensils-crossed"></i>
+                    <i class="fa-solid fa-utensils"></i>
                 </div>
 
                 <h1 id="login-title" class="login-title">
@@ -84,8 +84,8 @@
                             <span class="field-label">Email address</span>
 
                             <span class="field-control">
-                                <i data-lucide="mail"
-                                   class="field-icon"
+                                <i
+                                   class="fa-solid fa-envelope field-icon"
                                    aria-hidden="true"></i>
 
                                 <InputText @bind-Value="_signIn.Email"
@@ -108,8 +108,8 @@
                             </span>
 
                             <span class="field-control">
-                                <i data-lucide="lock"
-                                   class="field-icon"
+                                <i
+                                   class="fa-solid fa-lock field-icon"
                                    aria-hidden="true"></i>
 
                                 <InputText @bind-Value="_signIn.Password"
@@ -122,7 +122,7 @@
                                         class="field-toggle"
                                         aria-label="Toggle password visibility"
                                         @onclick="TogglePasswordVisibility">
-                                    <i data-lucide="@(_showPassword ? "eye-off" : "eye")"
+                                    <i class="fa-solid @(_showPassword ? "fa-eye-slash" : "fa-eye")"
                                        aria-hidden="true"></i>
                                 </button>
                             </span>
@@ -137,7 +137,7 @@
                                 class="btn-primary"
                                 disabled="@_isBusy">
                             Continue to my reservations
-                            <i data-lucide="arrow-right" aria-hidden="true"></i>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </button>
                     </EditForm>
 
@@ -172,8 +172,8 @@
                             <span class="field-label">Full name</span>
 
                             <span class="field-control">
-                                <i data-lucide="user"
-                                   class="field-icon"
+                                <i
+                                   class="fa-solid fa-user field-icon"
                                    aria-hidden="true"></i>
 
                                 <InputText @bind-Value="_signUp.FullName"
@@ -188,8 +188,8 @@
                                 <span class="field-label">Email address</span>
 
                                 <span class="field-control">
-                                    <i data-lucide="mail"
-                                       class="field-icon"
+                                    <i
+                                       class="fa-solid fa-envelope field-icon"
                                        aria-hidden="true"></i>
 
                                     <InputText @bind-Value="_signUp.Email"
@@ -204,8 +204,8 @@
                                 <span class="field-label">Phone number</span>
 
                                 <span class="field-control">
-                                    <i data-lucide="phone"
-                                       class="field-icon"
+                                    <i
+                                       class="fa-solid fa-phone field-icon"
                                        aria-hidden="true"></i>
 
                                     <InputText @bind-Value="_signUp.Phone"
@@ -221,8 +221,8 @@
                             <span class="field-label">Password</span>
 
                             <span class="field-control">
-                                <i data-lucide="lock"
-                                   class="field-icon"
+                                <i
+                                   class="fa-solid fa-lock field-icon"
                                    aria-hidden="true"></i>
 
                                 <InputText @bind-Value="_signUp.Password"
@@ -235,7 +235,7 @@
                                         class="field-toggle"
                                         aria-label="Toggle password visibility"
                                         @onclick="TogglePasswordVisibility">
-                                    <i data-lucide="@(_showPassword ? "eye-off" : "eye")"
+                                    <i class="fa-solid @(_showPassword ? "fa-eye-slash" : "fa-eye")"
                                        aria-hidden="true"></i>
                                 </button>
                             </span>
@@ -255,8 +255,8 @@
                             <span class="field-label">Confirm password</span>
 
                             <span class="field-control">
-                                <i data-lucide="shield-check"
-                                   class="field-icon"
+                                <i
+                                   class="fa-solid fa-shield-halved field-icon"
                                    aria-hidden="true"></i>
 
                                 <InputText @bind-Value="_signUp.ConfirmPassword"
@@ -269,7 +269,7 @@
                                         class="field-toggle"
                                         aria-label="Toggle confirm password visibility"
                                         @onclick="ToggleConfirmPasswordVisibility">
-                                    <i data-lucide="@(_showConfirmPassword ? "eye-off" : "eye")"
+                                    <i class="fa-solid @(_showConfirmPassword ? "fa-eye-slash" : "fa-eye")"
                                        aria-hidden="true"></i>
                                 </button>
                             </span>
@@ -286,7 +286,7 @@
                                 class="btn-primary"
                                 disabled="@_isBusy">
                             Create my account
-                            <i data-lucide="arrow-right" aria-hidden="true"></i>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </button>
                     </EditForm>
                 </div>

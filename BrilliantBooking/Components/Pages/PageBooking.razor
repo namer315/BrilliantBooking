@@ -97,7 +97,7 @@
                 @*disabled="(Page.TimeSlot is null)"*@
                 <button @onclick='() => GoToBookingStep(2)' class="w-full py-3.5 bg-apple-blue hover:bg-apple-blue-hover text-white font-semibold rounded-2xl shadow-lg shadow-apple-blue/20 transition flex items-center justify-center space-x-2 text-sm" >
                     <span>Continue to Table Selection</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    <i class="fa-solid fa-arrow-right w-4 h-4"></i>
                 </button>
             </div>
         }
@@ -109,7 +109,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-base font-bold flex items-center space-x-2">
-                                <i data-lucide="layout" class="w-5 h-5 text-apple-blue"></i>
+                                <i class="fa-solid fa-table-cells-large w-5 h-5 text-apple-blue"></i>
                                 <span>Choose Your Table &amp; Dining Zone</span>
                             </h3>
                             <p class="text-xs text-stone-500 dark:text-stone-400">Tap an available table on the floorplan map below</p>
@@ -229,7 +229,7 @@
                     <div class="bg-apple-blue/5 border border-apple-blue/20 rounded-2xl p-4 flex items-center justify-between">
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl bg-apple-blue text-white flex items-center justify-center font-bold text-base">
-                                <i data-lucide="armchair" class="w-5 h-5"></i>
+                                <i class="fa-solid fa-chair w-5 h-5"></i>
                             </div>
                             <div>
                                 <h4 class="text-sm font-bold">@(Booking.BookingTable?.Name ?? "No Table Selected")</h4>
@@ -247,7 +247,7 @@
                         <button @onclick='() => GoToBookingStep(1)' class="px-5 py-2.5 border border-stone-300/80 dark:border-stone-700 text-xs font-semibold rounded-xl hover:bg-stone-200/50 dark:hover:bg-stone-800 transition">Back</button>
                         <button @onclick='() => GoToBookingStep(3)' class="px-6 py-2.5 bg-apple-blue disabled:opacity-50 hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1.5">
                             <span>Proceed to Guest Details</span>@*disabled="@(Page.SelectedTable is null)"*@
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            <i class="fa-solid fa-chevron-right w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
@@ -258,7 +258,7 @@
         {
             <div class="max-w-2xl mx-auto bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-6">
                 <h3 class="text-base font-bold flex items-center space-x-2">
-                    <i data-lucide="clipboard-list" class="w-5 h-5 text-apple-blue"></i>
+                    <i class="fa-solid fa-clipboard-list w-5 h-5 text-apple-blue"></i>
                     <span>Dining Preferences</span>
                 </h3>
 
@@ -303,7 +303,7 @@
                         <button type="button" @onclick='() => GoToBookingStep(2)' class="px-5 py-2.5 border border-stone-300/80 dark:border-stone-700 text-xs font-semibold rounded-xl hover:bg-stone-200/50 dark:hover:bg-stone-800 transition">Back</button>
                         <button type="submit" class="px-6 py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1.5">
                             <span>Review Booking</span>
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            <i class="fa-solid fa-chevron-right w-4 h-4"></i>
                         </button>
                     </div>
                 </form>
@@ -318,7 +318,7 @@
                     <div class="bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-6">
                         <div class="text-center space-y-2">
                             <div class="w-12 h-12 bg-apple-blue/10 text-apple-blue rounded-2xl mx-auto flex items-center justify-center">
-                                <i data-lucide="shield-check" class="w-6 h-6"></i>
+                                <i class="fa-solid fa-shield-halved w-6 h-6"></i>
                             </div>
                             <h3 class="text-xl font-bold">Review Reservation Details</h3>
                             <p class="text-xs text-stone-500">Please confirm your reservation parameters below</p>
@@ -356,14 +356,14 @@
                         </div>
 
                         <div class="flex items-start space-x-2 text-xs text-stone-500 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-900/50">
-                            <i data-lucide="info" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                            <i class="fa-solid fa-circle-info w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
                             <span>15-minute grace period applied. Free cancellation up to 2 hours prior to reservation time.</span>
                         </div>
 
                         <div class="space-y-2">
                             <p class="text-xs text-stone-500 text-center leading-relaxed">Review your details above. Once confirmed, your table is held instantly and a confirmation will be sent to you.</p>
                             <button @onclick="ConfirmBooking" class="w-full py-3.5 bg-black dark:bg-white text-white dark:text-black font-semibold rounded-2xl shadow-xl hover:opacity-90 transition flex items-center justify-center space-x-2 text-sm">
-                                <i data-lucide="calendar-check" class="w-5 h-5 mb-0.5"></i>
+                                <i class="fa-solid fa-calendar-check w-5 h-5 mb-0.5"></i>
                                 <span>Confirm Booking</span>
                             </button>
                             <button @onclick='() => GoToBookingStep(3)' class="w-full py-2.5 text-xs text-stone-500 font-medium hover:underline">Modify Information</button>
@@ -375,7 +375,7 @@
                     <div class="bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-2xl border border-apple-green/30 text-center space-y-6">
                         <div class="space-y-2">
                             <div class="w-16 h-16 bg-apple-green text-white rounded-full mx-auto flex items-center justify-center shadow-lg shadow-apple-green/30">
-                                <i data-lucide="check" class="w-8 h-8"></i>
+                                <i class="fa-solid fa-check w-8 h-8"></i>
                             </div>
                             <p class="text-xs font-bold uppercase tracking-widest text-apple-green">Reservation Confirmed</p>
                             <h3 class="text-2xl font-black mt-1">We look forward to serving you!</h3>
@@ -395,7 +395,7 @@
 
                         <div class="flex flex-col sm:flex-row gap-2">
                             <button @onclick="Save" class="flex-1 py-3 bg-black dark:bg-stone-800 text-white font-medium text-xs rounded-xl flex items-center justify-center space-x-2 border border-stone-700">
-                                <i data-lucide="wallet" class="w-4 h-4"></i>
+                                <i class="fa-solid fa-wallet w-4 h-4"></i>
                                 <span>Add to Apple Wallet</span>
                             </button>
                             <button @onclick="ViewMyBookings" class="flex-1 py-3 bg-apple-blue text-white font-medium text-xs rounded-xl hover:bg-apple-blue-hover transition">View My Bookings</button>
