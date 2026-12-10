@@ -1,0 +1,111 @@
+@rendermode @(new InteractiveServerRenderMode(false))
+
+@inject NavigationManager Navigation
+@inject BookingUiStateService UiState
+@inject IJSRuntime JavaScript
+@implements IDisposable
+@using BrilliantBooking.Services
+
+<header class="sticky top-0 z-40 sf-glass-nav transition-colors duration-300">
+    <div class="mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="/admin" class="flex items-center space-x-2 text-xl font-semibold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue rounded-xl">
+                <span class="w-8 h-8 rounded-xl bg-apple-blue flex items-center justify-center text-white shadow-md shadow-apple-blue/30">
+                    <i class="fa-solid fa-user-tie w-4 h-4"></i>
+                </span>
+                <span class="bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900 dark:from-white dark:to-stone-300 bg-clip-text text-transparent font-bold">
+                    Staff <span class="text-apple-blue font-normal">Console</span>
+                </span>
+            </a>
+        </div>
+
+        <nav class="hidden lg:flex items-center space-x-1 sf-segmented p-1" aria-label="Staff">
+            @foreach (var item in _menuItems)
+            {
+                <a href="@item.Href" class="@NavClass(IsActive(item.Href)) px-4 py-1.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-apple-blue" aria-current="@(IsActive(item.Href) ? "page" : null)">
+                    <i class="@item.Icon w-3.5 h-3.5 mr-1"></i>
+                    <span>@item.Title</span>
+                </a>
+            }
+        </nav>
+
+        <div class="flex items-center space-x-3">
+            <button type="button" @onclick="ToggleTheme" class="min-h-11 min-w-11 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition text-stone-600 dark:text-stone-300 focus-visible:ring-2 focus-visible:ring-apple-blue" title="Toggle Light/Dark Theme" aria-label="Toggle light or dark theme">
+                <i class="@(UiState.IsDark ? "fa-solid fa-sun" : "fa-solid fa-moon") w-4 h-4"></i>
+            </button>
+
+            <button type="button" @onclick="ToggleMobileMenu" class="lg:hidden min-h-11 min-w-11 p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-apple-blue" aria-label="Toggle menu" aria-expanded="@_mobileMenuOpen">
+                <i class="fa-solid fa-bars w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+
+    @if (_mobileMenuOpen)
+    {
+        <div class="lg:hidden border-b border-stone-200 dark:border-stone-800 bg-[#F8F7F4]/95 dark:bg-stone-900/95 backdrop-blur-xl px-4 py-3 space-y-2">
+            @foreach (var item in _menuItems)
+            {
+                <a href="@item.Href" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-stone-200/50 dark:hover:bg-stone-800">@item.Title</a>
+            }
+        </div>
+    }
+</header>
+
+@code {
+    private sealed record MenuItem(string Title, string Href, string Icon);
+
+    private readonly List<MenuItem> _menuItems =
+    [
+        new("Dashboard", "/admin", "fa-solid fa-chart-line"),
+        new("Reservations", "/admin/reservations", "fa-solid fa-calendar-check"),
+        new("Tables", "/admin/tables", "fa-solid fa-chair"),
+        new("Reports", "/admin/reports", "fa-solid fa-chart-pie")
+    ];
+
+    private bool _mobileMenuOpen;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        UiState.Changed += OnStateChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private string CurrentPath => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/');
+
+    private bool IsActive(string href) =>
+        href == "/admin"
+            ? string.Equals(CurrentPath, "/admin", StringComparison.OrdinalIgnoreCase)
+            : CurrentPath.StartsWith(href, StringComparison.OrdinalIgnoreCase);
+
+    private static string NavClass(bool active) =>
+        active ? "active" : "text-stone-600 dark:text-stone-300";
+
+    private void ToggleMobileMenu() => _mobileMenuOpen = !_mobileMenuOpen;
+
+    private async Task ToggleTheme()
+    {
+        UiState.ToggleTheme();
+        await JavaScript.InvokeVoidAsync("setDarkMode", UiState.IsDark);
+    }
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _mobileMenuOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        UiState.Changed -= OnStateChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

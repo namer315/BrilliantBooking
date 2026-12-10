@@ -1,0 +1,41 @@
+@using BrilliantBooking.Services
+@using Data.Common
+@using Data.Managers
+@inherits LayoutComponentBase
+
+<div class="min-h-screen flex flex-col antialiased selection:bg-apple-blue selection:text-white">
+    <AdminSiteHeader />
+
+    <main class="flex-grow w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        @Body
+    </main>
+</div>
+
+<CommonComponents />
+
+<footer class="mt-auto border-t border-stone-200 dark:border-stone-800 py-6 text-center text-xs text-stone-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p>© 2026 Tableau Reserve Inc. Staff Console.</p>
+        <div class="flex space-x-4 text-stone-400">
+            <a href="#" class="hover:underline">Privacy Policy</a>
+            <a href="#" class="hover:underline">Staff Support</a>
+        </div>
+    </div>
+</footer>
+
+@code {
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+    [Inject] protected SessionService SessionService { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext?.Session.GetObject<Guid?>(NameKeys.UserSessionKey) is Guid userSessionKey && userSessionKey != Guid.Empty)
+        {
+            UserSessionManager.SetOnlineUserSessionKey(userSessionKey);
+        }
+        else
+        {
+            HttpContext?.Session.SetObject<object?>(NameKeys.UserSessionKey, null);
+        }
+    }
+}
