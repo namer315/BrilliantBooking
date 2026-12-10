@@ -1,4 +1,6 @@
-﻿using Data.Services;
+﻿using Data.Managers;
+using Data.Services;
+using Data.VO;
 using Data.VO.Restaurant;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
@@ -7,6 +9,17 @@ namespace BrilliantBooking.Extensions;
 
 public static class NavigationExtensions
 {
+    public static void DefaultPage(this NavigationManager NavigationManager)
+    {
+        string uri = UserSessionManager.CurrentUser.Type switch
+        {
+            UserVO.UserType.Owner => RouteUrlService.Url(Data.VO.MenuVO.NavigationRoutes.Dashboard),
+            _ => RouteUrlService.Url(Data.VO.MenuVO.NavigationRoutes.Explore)
+        };
+
+        NavigationManager.NavigateTo(uri , true);
+    }
+
     public static void NavigateToBooking(this NavigationManager NavigationManager , Guid? id = null , RestaurantVO restaurant = null)
     {
         IDictionary<string , string?> queryString = new Dictionary<string , string>();

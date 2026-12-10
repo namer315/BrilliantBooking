@@ -119,10 +119,7 @@ public partial class PageLogin
                     await JS.SetCookieAsync(NameKeys.LoginCredentialsCookieName , cookieValue , 30);
                 }
 
-                if (user.Owner is null)
-                    NavigationManager.NavigateTo("/Explore" , true);
-                else
-                    NavigationManager.NavigateTo("/App/Restaurant" , true);
+                NavigationManager.DefaultPage();
 
                 ShowMessage("Signed in successfully." , "Welcome");
             }
