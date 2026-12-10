@@ -18,5 +18,7 @@ public class BookingSH : PaginationBaseWithNullableDate
 
     public MenuVO.NavigationRoutes? Route { get; set; }
 
+    public BookingVO IgnoreBooking { get; set; }
+
     public IList<BookingVO.BookingStatus> BookingStatusList { get; set; } = new List<BookingVO.BookingStatus>();
 }

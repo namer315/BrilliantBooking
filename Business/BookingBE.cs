@@ -97,7 +97,7 @@ public class BookingBE
 
     public async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
     {
-                DateTime now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         DateTime nowPlusTwoHours = now.AddHours(2);
         IList<TableVO> tableList = floorList.SelectMany(x => x.TableList).ToList();
         IList<BookingVO> bookingList = await _dao.GetBookingBy(new BookingSH()
@@ -105,6 +105,7 @@ public class BookingBE
             Resturant = booking.Restaurant ,
             FromDateTimeUTC = booking.FromDateTimeUTC ,
             ToDateTimeUTC = booking.ToDateTimeUTC ,
+            IgnoreBooking = booking
             //Date = booking.Date ,
             //FromTime = booking.FromTime ,
             //ToTime = booking.ToTime

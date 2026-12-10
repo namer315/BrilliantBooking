@@ -331,6 +331,18 @@
     font-weight: 800;
 }
 
+.time-left-flag {
+    margin-left: auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    font-size: 0.625rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .card-heading-row h2,
 .card-heading {
     display: flex;

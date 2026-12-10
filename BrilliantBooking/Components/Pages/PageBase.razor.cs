@@ -3,6 +3,7 @@ using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using Data.Managers;
 using Data.Services;
+using Data.VO.Customer;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using static Data.VO.MenuVO;
@@ -62,6 +63,7 @@ public partial class PageBase : IDisposable
     #region user
     public bool HasUser => UserSessionManager.IskeyExist && UserSessionManager.CurrentUser is not null;
     public bool IsCustomer => HasUser && UserSessionManager.CurrentUser.Customer is not null;
+    public CustomerVO Customer => IsCustomer ? UserSessionManager.CurrentUser.Customer : null;
     public bool IsOwner => HasUser && UserSessionManager.CurrentUser.Owner is not null;
     #endregion
 

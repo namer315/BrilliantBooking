@@ -122,8 +122,8 @@ public partial class PageDashboard : PageBase
 
     private async Task beginEdit()
     {
-        Search.FromDateTimeLocal = DateTime.Today;
-        Search.FromDateTimeLocal = Search.FromDateTimeLocal.ToEndOfDay();
+        Search.FromDateTimeLocal = TimeZoneInfo.LocalNow.Date;
+        Search.ToDateTimeLocal = Search.ToDateTimeLocal.ToEndOfDay();
 
         ResturantList = await _fdm.GetResturantList();
 
@@ -459,5 +459,17 @@ public partial class PageDashboard : PageBase
         }
 
         return tables;
+    }
+
+    private static string GetTimeLeft(BookingVO booking)
+    {
+        var remaining = booking.FromDateTimeUTC - DateTime.UtcNow;
+
+        if (remaining <= TimeSpan.Zero)
+            return "Started";
+
+        return remaining.TotalHours >= 1
+            ? $"{(int)remaining.TotalHours}h {remaining.Minutes:00}m left"
+            : $"{(int)remaining.TotalMinutes} min left";
     }
 }

@@ -103,12 +103,12 @@ public class BookingDAO : NHibernateRepository
         }
         else if (search.FromDateTimeUTC.HasValue)
         {
-            conditions.Add(":fromDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC");
+            conditions.Add("booking.FromDateTimeUTC >= :fromDate");
             parameters.Add(("fromDate" , search.FromDateTimeUTC.Value));
         }
         else if (search.ToDateTimeUTC.HasValue)
         {
-            conditions.Add(":toDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC");
+            conditions.Add("booking.ToDateTimeUTC <= :toDate");
             parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
         }
 
@@ -123,6 +123,13 @@ public class BookingDAO : NHibernateRepository
         {
             conditions.Add("booking.Status in (:bookingStatuses)");
             parameters.Add(("bookingStatuses" , search.BookingStatusList));
+        }
+
+        if(search.IgnoreBooking is not null)
+        {
+
+            conditions.Add("booking.Id <> :ignoreBookingId");
+            parameters.Add(("ignoreBookingId" , search.IgnoreBooking.Id));
         }
 
         switch (search.Route)

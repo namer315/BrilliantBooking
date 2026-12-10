@@ -40,6 +40,7 @@ public partial class PageBookingList
         {
             try
             {
+                InitializeSearch();
                 await dgSearch();
             }
             catch (Exception ex)
@@ -49,10 +50,16 @@ public partial class PageBookingList
         }
     }
 
+    private void InitializeSearch()
+    {
+        Search.Customer = Customer;
+        Search.TimeZoneInfo = TimeZoneInfo;
+    }
+
     private async Task dgSearch()
     {
         if (!IsCustomer) return;
-        Search.TimeZoneInfo = TimeZoneInfo;
+
         BookingList = await _fdm.GetBookingBy(Search).ShowProcessing(this);
         StateHasChanged();
         //var oceanGrill = new RestaurantVO { Id = Guid.NewGuid(), Name = "Ocean Grill & Raw Bar" };

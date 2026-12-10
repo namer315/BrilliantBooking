@@ -110,10 +110,10 @@
                             @foreach (var booking in BookingSummary.NextTwoHours)
                             {
                                 <li>
-                                    <strong>@booking.FromTime.ToString(@"hh\:mm")</strong>
                                     <strong>@booking.FromDateTimeLocal.ToString(@"hh\:mm")</strong>
                                     <span>@booking.GuestCount guests</span>
                                     <span class="muted-copy">@booking.Occasion</span>
+                                    <span class="time-left-flag">@GetTimeLeft(booking)</span>
                                     @if (!string.IsNullOrWhiteSpace(booking.Note))
                                     {
                                         <span class="note-flag" title="@booking.Note">Note</span>
@@ -219,7 +219,7 @@
                             {
                                 <tr>
                                     <td>
-                                        <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? "Unassigned" : booking.Reference)</strong>
+                                        <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? "" : booking.Reference)</strong>
                                         <span class="booking-secondary-text">@booking.Occasion</span>
                                     </td>
                                     <td>
