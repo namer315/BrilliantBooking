@@ -266,6 +266,17 @@ public partial class PageRestaurant
         SelectedPhotoIndex = 0;
     }
 
+    private void DeletePhoto(int index)
+    {
+        if (index < 0 || index >= Restaurant.PhotoList.Count)
+        {
+            return;
+        }
+
+        _fdm.RemovePhoto(Restaurant , index);
+        SelectedPhotoIndex = Math.Clamp(SelectedPhotoIndex , 0 , Math.Max(Restaurant.PhotoList.Count - 1 , 0));
+    }
+
     #region Floor tab
     protected void AddFloor()
     {

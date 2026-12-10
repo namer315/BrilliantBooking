@@ -171,6 +171,15 @@ public class RestaurantBE
             }
         }
     }
+    public void RemovePhoto(RestaurantVO restaurant, int index)
+    {
+        if (index < 0 || index >= restaurant.PhotoList.Count)
+            return;
+
+        restaurant.PhotoList.RemoveAt(index);
+        RebindPhotoSequence(restaurant);
+    }
+
     public void RebindPhotoSequence(RestaurantVO restaurant)
     {
         int sequence = 1;

@@ -29,6 +29,9 @@ public class RestaurantFDM
     public void AddPhotos(RestaurantVO restaurant, IEnumerable<FileDTO> files)
         => _be.AddPhotos(restaurant, files);
 
+    public void RemovePhoto(RestaurantVO restaurant, int index)
+        => _be.RemovePhoto(restaurant, index);
+
     public void RebindPhotoSequence(RestaurantVO restaurant)
         => _be.RebindPhotoSequence(restaurant);
 
