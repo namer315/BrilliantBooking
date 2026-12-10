@@ -98,6 +98,7 @@ public class BookingDAO : NHibernateRepository
         if (search.FromDateTimeUTC.HasValue && search.ToDateTimeUTC.HasValue)
         {
             conditions.Add("(:fromDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC OR :toDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC)");
+            //conditions.Add("((booking.FromDateTimeUTC >= :fromDate AND booking.ToDateTimeUTC <= :fromDate) OR (booking.FromDateTimeUTC >= :toDate AND booking.ToDateTimeUTC <= :toDate))");
             parameters.Add(("fromDate" , search.FromDateTimeUTC.Value));
             parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
         }
