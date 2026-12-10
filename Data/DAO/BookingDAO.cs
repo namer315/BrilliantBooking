@@ -42,7 +42,7 @@ public class BookingDAO : NHibernateRepository
             parameters.Add(("date" , search.Date.Value));
         }
 
-        if (search.FromTime.HasValue && search.ToTime.HasValue)
+        /*if (search.FromTime.HasValue && search.ToTime.HasValue)
         {
             //booking.FromTime BETWEEN :fromTime AND :fromTime
             //OR booking.ToTime BETWEEN: toTime AND :toTime
@@ -54,7 +54,7 @@ public class BookingDAO : NHibernateRepository
             parameters.Add(("fromTime" , search.FromTime.Value));
             parameters.Add(("toTime" , search.ToTime.Value));
         }
-        /*if (search.FromTime.HasValue)
+        if (search.FromTime.HasValue)
         {
             conditions.Add("booking.FromTime >= :fromTime");
             parameters.Add(("fromTime" , search.FromTime.Value));
@@ -84,7 +84,7 @@ public class BookingDAO : NHibernateRepository
             parameters.Add(("text" , $"%{search.Text.Trim().ToLowerInvariant()}%"));
         }
 
-        if (search.FromDateTimeUTC.HasValue)
+        /*if (search.FromDateTimeUTC.HasValue)
         {
             conditions.Add("booking.FromDateTimeUTC >= :fromDate");
             parameters.Add(("fromDate" , search.FromDateTimeUTC.Value));
@@ -94,7 +94,24 @@ public class BookingDAO : NHibernateRepository
         {
             conditions.Add("booking.ToDateTimeUTC <= :toDate");
             parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
+        }*/
+        if (search.FromDateTimeUTC.HasValue && search.ToDateTimeUTC.HasValue)
+        {
+            conditions.Add("(:fromDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC OR :toDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC)");
+            parameters.Add(("fromDate" , search.FromDateTimeUTC.Value));
+            parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
         }
+        else if (search.FromDateTimeUTC.HasValue)
+        {
+            conditions.Add(":fromDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC");
+            parameters.Add(("fromDate" , search.FromDateTimeUTC.Value));
+        }
+        else if (search.ToDateTimeUTC.HasValue)
+        {
+            conditions.Add(":toDate BETWEEN booking.FromDateTimeUTC AND booking.ToDateTimeUTC");
+            parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
+        }
+
         if (search.Resturant is not null)
         {
 
