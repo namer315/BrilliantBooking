@@ -122,7 +122,8 @@ public partial class PageDashboard : PageBase
 
     private async Task beginEdit()
     {
-        Search.FromDateTimeLocal = DateOnly.Date.ToDateTime(TimeOnly.MinValue);
+        Search.FromDateTimeLocal = DateTime.Today;
+        Search.FromDateTimeLocal = Search.FromDateTimeLocal.ToEndOfDay();
 
         ResturantList = await _fdm.GetResturantList();
 
@@ -180,6 +181,46 @@ public partial class PageDashboard : PageBase
         Search.BookingStatusList = DefaultStatus;
         await RefreshBooking();
     }
+
+    #region Date Selection
+    private enum BookingDateShortcut
+    {
+        Today,
+        Tomorrow,
+        ThisWeek,
+        ThisMonth
+    }
+
+    private async Task ApplyDateShortcutAsync(BookingDateShortcut shortcut)
+    {
+        var (from, to) = GetDateShortcutRange(shortcut, Search.TimeZoneInfo.LocalNow.Date);
+        Search.FromDateTimeLocal = from.ToStartOfDay();
+        Search.ToDateTimeLocal = to.ToEndOfDay();
+        await RefreshBooking();
+    }
+
+    private bool IsDateShortcutActive(BookingDateShortcut shortcut)
+    {
+        var (from, to) = GetDateShortcutRange(shortcut, Search.TimeZoneInfo.LocalNow.Date);
+        return Search.FromDateTimeLocal?.Date == from.Date && Search.ToDateTimeLocal?.Date == to.Date;
+    }
+
+    private static (DateTime From, DateTime To) GetDateShortcutRange(BookingDateShortcut shortcut, DateTime today) => shortcut switch
+    {
+        BookingDateShortcut.Today => (today, today),
+        BookingDateShortcut.Tomorrow => (today.AddDays(1), today.AddDays(1)),
+        BookingDateShortcut.ThisWeek => (today, today.AddDays((7 - (int)today.DayOfWeek) % 7)),
+        BookingDateShortcut.ThisMonth => (today, new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month))),
+        _ => (today, today)
+    };
+
+    private static string GetDateShortcutLabel(BookingDateShortcut shortcut) => shortcut switch
+    {
+        BookingDateShortcut.ThisWeek => "This week",
+        BookingDateShortcut.ThisMonth => "This month",
+        _ => shortcut.ToString()
+    };
+    #endregion  Date Selection
 
     private async Task ToggleBookingStatus(BookingVO.BookingStatus status)
     {

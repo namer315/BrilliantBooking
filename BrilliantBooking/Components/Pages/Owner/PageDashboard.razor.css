@@ -699,6 +699,10 @@
     gap: 0.35rem;
 }
 
+.booking-shortcut-filter {
+    grid-column: 1 / -1;
+}
+
 .booking-filter label,
 .booking-filter-label {
     color: #78716c;

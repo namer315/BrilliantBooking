@@ -118,6 +118,22 @@ public static class DateTimeExtensions
         return dateTime.Date.AddDays(1).AddTicks(-1);
     }
 
+    /// <summary>
+    /// Sets the nullable DateTime to the beginning of the day (00:00:00.000). Returns null if the input is null.
+    /// </summary>
+    /// <param name="dateTime">The nullable DateTime to modify</param>
+    /// <returns>A nullable DateTime set to the beginning of the day, or null</returns>
+    public static DateTime? ToStartOfDay(this DateTime? dateTime)
+        => dateTime?.ToStartOfDay();
+
+    /// <summary>
+    /// Sets the nullable DateTime to the end of the day (23:59:59.9999999). Returns null if the input is null.
+    /// </summary>
+    /// <param name="dateTime">The nullable DateTime to modify</param>
+    /// <returns>A nullable DateTime set to the end of the day, or null</returns>
+    public static DateTime? ToEndOfDay(this DateTime? dateTime)
+        => dateTime?.ToEndOfDay();
+
     public static DateOnly? ParseDateOnlyOrNull(this object? value)
         => DateOnly.TryParse(value?.ToString() , out var date) ? date : null;
 
@@ -161,4 +177,26 @@ public static class DateTimeExtensions
         DateTime utc = localDateTime.ToUniversalTime();
         return DateOnly.FromDateTime(utc);
     }
+
+    #region TimeZoneInfo
+
+    /// <summary>
+    /// Gets the current date and time in the specified time zone, as an Unspecified DateTime
+    /// so it can be passed to TimeZoneInfo conversions. Uses TimeZoneInfo.Local when null.
+    /// </summary>
+    /// <param name="timeZoneInfo">The target time zone</param>
+    /// <returns>The current local date and time in the time zone</returns>
+    extension(TimeZoneInfo? timeZoneInfo)
+    {
+        public DateTime LocalNow
+        {
+            get
+            {
+                var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow , timeZoneInfo ?? TimeZoneInfo.Local);
+                return DateTime.SpecifyKind(now , DateTimeKind.Unspecified);
+            }
+        }
+    }
+
+    #endregion
 }

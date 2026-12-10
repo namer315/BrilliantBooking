@@ -140,6 +140,21 @@
             </div>
 
             <div class="booking-filters" role="search" aria-label="Filter bookings">
+                <div class="booking-filter booking-shortcut-filter">
+                    <span class="booking-filter-label">Quick date</span>
+                    <div class="booking-status-toggle-list" role="group" aria-label="Quick date ranges">
+                        @foreach (var shortcut in Enum.GetValues<BookingDateShortcut>())
+                        {
+                            var isShortcutActive = IsDateShortcutActive(shortcut);
+                            <button type="button"
+                                    class="booking-status-toggle @(isShortcutActive ? "active" : string.Empty)"
+                                    aria-pressed="@isShortcutActive"
+                                    @onclick="() => ApplyDateShortcutAsync(shortcut)">
+                                @GetDateShortcutLabel(shortcut)
+                            </button>
+                        }
+                    </div>
+                </div>
                 <div class="booking-filter booking-search-filter">
                     <label for="booking-search">Search bookings</label>
                     <div class="search-input-wrapper">
