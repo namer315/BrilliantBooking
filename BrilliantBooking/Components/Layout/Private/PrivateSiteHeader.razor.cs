@@ -1,8 +1,8 @@
 using Microsoft.JSInterop;
 
-namespace BrilliantBooking.Components.Layout;
+namespace BrilliantBooking.Components.Layout.Private;
 
-public partial class AdminSiteHeader
+public partial class PrivateSiteHeader
 {
     private sealed record MenuItem(string Title , string Href , string Icon , IReadOnlyList<MenuItem> Children);
 
@@ -13,16 +13,16 @@ public partial class AdminSiteHeader
     private readonly List<MenuItem> _menuItems =
     [
         Link("Dashboard", "/admin", "fa-solid fa-chart-line"),
-    Group("Reservations", "fa-solid fa-calendar-check",
-        Link("Today", "/admin/reservations/today", string.Empty),
-        Link("Upcoming", "/admin/reservations/upcoming", string.Empty),
-        Link("Cancelled", "/admin/reservations/cancelled", string.Empty)),
-    Group("Tables", "fa-solid fa-chair",
-        Link("Floor Plan", "/admin/tables/floor-plan", string.Empty),
-        Link("Manage Tables", "/admin/tables/manage", string.Empty)),
-    Group("Reports", "fa-solid fa-chart-pie",
-        Link("Sales", "/admin/reports/sales", string.Empty),
-        Link("Occupancy", "/admin/reports/occupancy", string.Empty))
+        Group("Reservations", "fa-solid fa-calendar-check",
+            Link("Today", "/admin/reservations/today", string.Empty),
+            Link("Upcoming", "/admin/reservations/upcoming", string.Empty),
+            Link("Cancelled", "/admin/reservations/cancelled", string.Empty)),
+        Group("Tables", "fa-solid fa-chair",
+            Link("Floor Plan", "/admin/tables/floor-plan", string.Empty),
+            Link("Manage Tables", "/admin/tables/manage", string.Empty)),
+        Group("Reports", "fa-solid fa-chart-pie",
+            Link("Sales", "/admin/reports/sales", string.Empty),
+            Link("Occupancy", "/admin/reports/occupancy", string.Empty))
     ];
 
     private bool _mobileMenuOpen;

@@ -55,7 +55,7 @@
         <div class="flex items-center space-x-3">
             <UserAccountMenu />
 
-            <button type="button" @onclick="ToggleTheme"
+            <button type="button" @onclick="ToggleTheme" class="min-h-11 min-w-11 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition text-stone-600 dark:text-stone-300 focus-visible:ring-2 focus-visible:ring-apple-blue" title="Toggle Light/Dark Theme" aria-label="Toggle light or dark theme">
                 <i class="@(UiState.IsDark ? "fa-solid fa-sun" : "fa-solid fa-moon") w-4 h-4"></i>
             </button>
 
@@ -83,8 +83,7 @@
                     }
                 }
             }
+            <UserAccountMenu />
         </div>
     }
 </header>
-
-
