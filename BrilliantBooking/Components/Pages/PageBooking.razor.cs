@@ -72,7 +72,18 @@ public partial class PageBooking
         Booking.TimeZoneInfo = TimeZoneInfo;
         StateHasChanged();
     }
-    #region Time UTC/Local Handle
+    #region Date Time UTC/Local Handle
+    private void OnFromDateChanged(DateTime selectedDate)
+    {
+        Booking.FromDateTimeLocal = selectedDate;
+
+        Booking.ToDateTimeLocal = selectedDate.Date + Booking.ToDateTimeLocal.TimeOfDay;
+        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
+        {
+            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
+        }
+    }
+
     private void OnFromTimeChanged(ChangeEventArgs e)
     {
         if (!DateTime.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))        
