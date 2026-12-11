@@ -141,4 +141,13 @@
   <data name="Address" xml:space="preserve">
     <value>العنوان</value>
   </data>
+  <data name="Dashboard" xml:space="preserve">
+    <value>لوحة التحكم</value>
+  </data>
+  <data name="Restaurants" xml:space="preserve">
+    <value>المطاعم</value>
+  </data>
+  <data name="AddNewRestaurant" xml:space="preserve">
+    <value>إضافة مطعم جديد</value>
+  </data>
 </root>
