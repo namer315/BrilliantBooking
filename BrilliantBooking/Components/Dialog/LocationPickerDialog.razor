@@ -1,6 +1,8 @@
 ﻿@implements IDisposable
 
 @using BrilliantBooking.Services
+@using Microsoft.JSInterop
+@using System.Linq
 
 @if (UiState.LocationModalOpen)
 {
@@ -12,16 +14,42 @@
                     <i class="fa-solid fa-xmark w-5 h-5"></i>
                 </button>
             </div>
-            <div class="space-y-2">
-                @foreach (var region in Locations)
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+                <input type="search"
+                       class="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-apple-blue/40"
+                       placeholder="Search areas or wine regions"
+                       value="@_searchText"
+                       @oninput="OnSearchInput" />
+            </div>
+
+            <button @onclick="UseCurrentLocationAsync"
+                    disabled="@_detecting"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-apple-blue text-white text-sm font-semibold hover:opacity-90 transition disabled:opacity-60">
+                <i class="fa-solid @(_detecting ? "fa-spinner fa-spin" : "fa-location-crosshairs")"></i>
+                <span>@(_detecting ? "Finding your location…" : "Use my current location")</span>
+            </button>
+
+            @if (!string.IsNullOrEmpty(_statusMessage))
+            {
+                <p class="text-xs text-stone-500 dark:text-stone-400">@_statusMessage</p>
+            }
+
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                @foreach (var region in FilteredLocations)
                 {
-                    <button @onclick='() => UiState.SetLocation(region.Value)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
+                    <button @onclick='() => SelectRegion(region.Value)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
                         <span>@region.Label</span>
                         @if (UiState.Location == region.Value)
                         {
                             <i class="fa-solid fa-check w-4 h-4 text-apple-blue"></i>
                         }
                     </button>
+                }
+
+                @if (!FilteredLocations.Any())
+                {
+                    <p class="text-sm text-stone-500 text-center py-4">No matching areas.</p>
                 }
             </div>
         </div>
@@ -31,15 +59,78 @@
 @code {
 
     [Inject] private BookingUiStateService UiState { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    public IReadOnlyList<(string Value , string Label)> Locations { get; } = new[]
+    private sealed record Region(string Value, string Label, double Latitude, double Longitude);
+
+    private static readonly IReadOnlyList<Region> Locations = new[]
     {
-        ("Cape Town, SA", "Cape Town City & Atlantic Seaboard"),
-        ("Franschhoek, Winelands", "Franschhoek & Stellenbosch"),
-        ("Constantia Valley", "Constantia Wine Route")
+        new Region("Cape Town, SA", "Cape Town City & Atlantic Seaboard", -33.9249, 18.4241),
+        new Region("Franschhoek, Winelands", "Franschhoek & Stellenbosch", -33.9100, 19.1200),
+        new Region("Constantia Valley", "Constantia Wine Route", -34.0250, 18.4300)
     };
 
-    
+    private string _searchText = string.Empty;
+    private bool _detecting;
+    private string? _statusMessage;
+
+    private IEnumerable<Region> FilteredLocations =>
+        string.IsNullOrWhiteSpace(_searchText)
+            ? Locations
+            : Locations.Where(r =>
+                r.Label.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                r.Value.Contains(_searchText, StringComparison.OrdinalIgnoreCase));
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _searchText = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void SelectRegion(string value)
+    {
+        _statusMessage = null;
+        UiState.SetLocation(value);
+    }
+
+    private async Task UseCurrentLocationAsync()
+    {
+        _detecting = true;
+        _statusMessage = null;
+        try
+        {
+            // Requires a JS helper (wwwroot) that wraps navigator.geolocation.getCurrentPosition
+            // and returns { latitude, longitude }.
+            var pos = await JS.InvokeAsync<GeoPosition>("brilliantGeo.getCurrentPosition");
+
+            var nearest = Locations
+                .OrderBy(r => DistanceKm(pos.Latitude, pos.Longitude, r.Latitude, r.Longitude))
+                .First();
+
+            SelectRegion(nearest.Value);
+        }
+        catch (JSException)
+        {
+            _statusMessage = "Location access was denied or is unavailable. Please choose an area below.";
+        }
+        finally
+        {
+            _detecting = false;
+        }
+    }
+
+    private static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371;
+        double dLat = (lat2 - lat1) * Math.PI / 180;
+        double dLon = (lon2 - lon1) * Math.PI / 180;
+        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                   Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+                   Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return R * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+    }
+
+    private sealed record GeoPosition(double Latitude, double Longitude);
+
     protected override void OnInitialized() => UiState.Changed += StateHasChanged;
     public void Dispose() => UiState.Changed -= StateHasChanged;
 }
