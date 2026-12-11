@@ -53,6 +53,20 @@
             <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(/*Search.Cuisine == category.Value*/ false ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
         }
     </div> *@
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-stone-500 dark:text-stone-400 font-medium">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span>@LocationStatus</span>
+            @if (GeoLocation is not null)
+            {
+                <span>@GeoLocation.Address?.FullAddress (@GeoLocation.Latitude.ToString("F6"), @GeoLocation.Longitude.ToString("F6"))</span>
+            }
+        </div>
+        <button @onclick="() => LocateMeAsync(true)" disabled="@IsLocating" class="px-4 py-2 bg-apple-blue text-white text-xs font-semibold rounded-xl disabled:opacity-50">
+            Locate Me
+        </button>
+    </div>
+
     <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
         @foreach (CuisineVO cuisine in CuisineList)
         {

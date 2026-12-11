@@ -13,176 +13,219 @@ window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };
 
-window.locationHelper = {
-    /*getPosition: function () {
-
-        return new Promise((resolve) => {
-
-            if (!navigator.geolocation) {
-                resolve(null);
-                return;
-            }
-
-            navigator.geolocation.getCurrentPosition(
-                function (position) {
-
-                    resolve(position);
-                },
-                function () {
-
-                    resolve(null);
-                });
-        });
-    }*/
-    getLocation: function () {
-        return new Promise((resolve) => {
-
-            if (!navigator.geolocation) {
-                resolve(null);
-                return;
-            }
-
-            navigator.geolocation.getCurrentPosition(
-                async function (position) {
-
-                    console.log(position);
-                    const c = position.coords;
-
-                    try {
-
-                        const response = await fetch(
-                            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.latitude}&lon=${c.longitude}`
-                        );
-
-                        const data = await response.json();
-
-                        resolve({
-                            latitude: c.latitude,
-                            longitude: c.longitude,
-                            accuracy: c.accuracy,
-                            altitude: c.altitude,
-                            altitudeAccuracy: c.altitudeAccuracy,
-                            heading: c.heading,
-                            speed: c.speed,
-                            timestamp: position.timestamp,
-
-                            city:
-                                data.address?.city ||
-                                "",
-                            town: data.address?.town ||
-                                data.address?.village ||
-                                "",
-                            state:
-                                data.address?.state || "",
-
-                            country:
-                                data.address?.country || "",
-
-                            countryCode:
-                                (data.address?.country_code || "")
-                                    .toUpperCase()
-                        });
-                    }
-                    catch {
-                        resolve({
-                            latitude: c.latitude,
-                            longitude: c.longitude,
-                            accuracy: c.accuracy,
-                            altitude: c.altitude,
-                            altitudeAccuracy: c.altitudeAccuracy,
-                            heading: c.heading,
-                            speed: c.speed,
-                            timestamp: position.timestamp,
-
-                            city: "",
-                            state: "",
-                            country: "",
-                            countryCode: ""
-                        });
-                    }
-                },
-                function (error) {
-                    console.warn(
-                        "Geolocation unavailable:",
-                        error.code,
-                        error.message);
-
-                    resolve(null);
-                },
-                {
-                    enableHighAccuracy: false,
-                    timeout: 10000,
-                    maximumAge: 300000
-                });
-        });
-    }
-};
-/*window.locationHelper = {
-    getLocation: async function () {
-
-        if (!navigator.geolocation) {
-            throw new Error("Geolocation not supported");
-        }
-
-        const position = await new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject);
-        });
-
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-
-        const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
-        );
-
-        const data = await response.json();
-
-        return {
-            latitude: lat,
-            longitude: lon,
-            city:
-                data.address.city ||
-                data.address.town ||
-                data.address.village ||
-                "",
-            state: data.address.state || "",
-            country: data.address.country || "",
-            countryCode: (data.address.country_code || "").toUpperCase()
-        };
-    }
-};*/
-window.locationService = {
-
-    async getIpLocation() {
-        try {
-            const response = await fetch("http://ip-api.com/json/");
-            console.log(response);
-            const data = await response.json();
-
-            return {
-                status: data.status,
-                country: data.country,
-                countryCode: data.countryCode,
-                region: data.region,
-                regionName: data.regionName,
-                city: data.city,
-                zip: data.zip,
-                lat: data.lat,
-                lon: data.lon,
-                timezone: data.timezone,
-                isp: data.isp,
-                query: data.query
-            };
-        }
-        catch (error) {
-            console.error(error);
-            return null;
-        }
-    }
-};
-
 window.timeZoneHelper = {
     getTimeZone: function () {
         return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    }
+};
+
+window.geoLocator = {
+    fetchWithTimeout: function (url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 7000);
+
+        return fetch(url, { ...(options || {}), signal: controller.signal })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .finally(() => clearTimeout(timer));
+    },
+
+    getIpLocation: function () {
+        return window.geoLocator.fetchWithTimeout('https://ipwho.is/', {}, 6500)
+            .then(data => {
+                if (!data || data.success === false) {
+                    throw new Error('IP lookup failed');
+                }
+                return {
+                    source: 'IP Network Fallback',
+                    isFallback: true,
+                    latitude: data.latitude,
+                    longitude: data.longitude,
+                    accuracy: 5000,
+                    altitude: null,
+                    ip: {
+                        status: 'success',
+                        country: data.country,
+                        countryCode: data.country_code,
+                        region: data.region_code,
+                        regionName: data.region,
+                        city: data.city,
+                        zip: data.postal,
+                        lat: data.latitude,
+                        lon: data.longitude,
+                        timezone: data.timezone ? data.timezone.id : null,
+                        isp: data.connection ? data.connection.isp : null,
+                        query: data.ip
+                    }
+                };
+            });
+    },
+
+    getBrowserLocation: function (highAccuracy, timeoutMs) {
+        return new Promise((resolve, reject) => {
+            if (!('geolocation' in navigator)) {
+                reject(new Error('Geolocation API not supported'));
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                position => resolve({
+                    source: 'High-Precision GPS / Wi-Fi',
+                    isFallback: false,
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                    accuracy: position.coords.accuracy,
+                    altitude: position.coords.altitude
+                }),
+                error => reject(error),
+                {
+                    enableHighAccuracy: highAccuracy !== false,
+                    timeout: timeoutMs || 12000,
+                    maximumAge: 0
+                }
+            );
+        });
+    },
+
+    reverseGeocode: function (lat, lng) {
+        const nominatimUrl = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+            encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) +
+            '&zoom=18&addressdetails=1&accept-language=en';
+
+        const bigDataCloudUrl = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+            encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lng) +
+            '&localityLanguage=en';
+
+        return Promise.allSettled([
+            window.geoLocator.fetchWithTimeout(nominatimUrl, { headers: { 'Accept': 'application/json' } }, 7000),
+            window.geoLocator.fetchWithTimeout(bigDataCloudUrl, { headers: { 'Accept': 'application/json' } }, 7000)
+        ]).then(results => {
+            const nom = results[0].status === 'fulfilled' ? results[0].value : null;
+            const bdc = results[1].status === 'fulfilled' ? results[1].value : null;
+            const addr = (nom && nom.address) ? nom.address : {};
+            const adminLevels = (bdc && bdc.localityInfo && Array.isArray(bdc.localityInfo.administrative))
+                ? bdc.localityInfo.administrative
+                : [];
+
+            const norm = val => val ? String(val).trim().toLowerCase() : '';
+            const isMetro = name => /\b(municipality|metropolitan|metro|city of|district municipality|local municipality)\b/i.test(name || '');
+            const stripMetroPrefix = name => String(name || '')
+                .replace(/^city of\s+/i, '')
+                .replace(/\s+(metropolitan|local|district)?\s*municipality$/i, '')
+                .trim();
+
+            const country = addr.country || (bdc && bdc.countryName) || 'Unknown Country';
+            const countryCode = (addr.country_code || (bdc && bdc.countryCode) || '').toUpperCase();
+            const continent = (bdc && bdc.continent) || '';
+            const stateRegion = addr.state || addr.province || (bdc && bdc.principalSubdivision) || '';
+
+            let bdcAdminMuni = '';
+            for (const lvl of adminLevels) {
+                if (lvl && lvl.name && isMetro(lvl.name) && norm(lvl.name) !== norm(country)) {
+                    bdcAdminMuni = lvl.name;
+                    break;
+                }
+            }
+
+            let rawMunicipality = addr.municipality ||
+                (isMetro(addr.county) ? addr.county : '') ||
+                (isMetro(addr.city) ? addr.city : '') ||
+                bdcAdminMuni ||
+                addr.county ||
+                addr.state_district ||
+                '';
+
+            const bdcCity = (bdc && bdc.city) ? bdc.city : '';
+            const city = [
+                !isMetro(addr.city) ? addr.city : '',
+                !isMetro(bdcCity) ? bdcCity : '',
+                addr.town,
+                addr.village,
+                stripMetroPrefix(rawMunicipality),
+                addr.city,
+                bdcCity
+            ].find(Boolean) || 'Unknown City';
+
+            if (!rawMunicipality && isMetro(addr.city)) {
+                rawMunicipality = addr.city;
+            }
+            const municipality = (rawMunicipality && norm(rawMunicipality) !== norm(city)) ? rawMunicipality : '';
+
+            const areaCandidates = [
+                addr.town,
+                addr.city_district,
+                addr.district,
+                addr.borough,
+                addr.suburb,
+                addr.county,
+                addr.state_district,
+                stateRegion
+            ].filter(Boolean);
+            const area = areaCandidates.find(c => norm(c) !== norm(city) && norm(c) !== norm(rawMunicipality)) || stateRegion || city;
+
+            const subareaCandidates = [
+                addr.neighbourhood,
+                addr.quarter,
+                addr.residential,
+                addr.suburb,
+                addr.hamlet,
+                addr.allotments,
+                bdc && bdc.locality
+            ].filter(Boolean);
+            let subarea = subareaCandidates.find(c => norm(c) !== norm(area) && norm(c) !== norm(city) && norm(c) !== norm(rawMunicipality)) || '';
+            if (!subarea && adminLevels.length > 0) {
+                const finest = adminLevels[adminLevels.length - 1];
+                if (finest && finest.name && norm(finest.name) !== norm(area) && norm(finest.name) !== norm(city) && norm(finest.name) !== norm(country)) {
+                    subarea = finest.name;
+                }
+            }
+
+            const road = addr.road || addr.pedestrian || addr.footway || addr.path || '';
+            const houseNumber = addr.house_number ? addr.house_number + ' ' : '';
+            const streetLine = (houseNumber + road).trim();
+            if (!subarea) {
+                subarea = streetLine || area || city;
+            }
+            const postalCode = addr.postcode || (bdc && bdc.postcode) || 'N/A';
+            const fullAddress = (nom && nom.display_name)
+                ? nom.display_name
+                : [streetLine, subarea, area, city, municipality, stateRegion, postalCode !== 'N/A' ? postalCode : '', country]
+                    .filter(Boolean)
+                    .filter((val, idx, self) => self.indexOf(val) === idx)
+                    .join(', ');
+
+            return {
+                country: country,
+                countryCode: countryCode,
+                continent: continent,
+                city: city,
+                municipality: municipality,
+                area: area,
+                postalCode: postalCode,
+                stateRegion: stateRegion,
+                subarea: subarea,
+                road: streetLine || 'Not specified',
+                fullAddress: fullAddress,
+                provider: nom && bdc ? 'OSM + BigDataCloud Verified'
+                    : nom ? 'OpenStreetMap Nominatim'
+                    : bdc ? 'BigDataCloud Geo'
+                    : 'Coordinate Fallback'
+            };
+        });
+    },
+
+    locate: function (highAccuracy) {
+        return window.geoLocator.getBrowserLocation(highAccuracy, 12000)
+            .catch(error => {
+                const reason = error && error.code === 1 ? 'Location permission denied'
+                    : error && error.code === 2 ? 'Position unavailable'
+                    : error && error.code === 3 ? 'GPS timed out'
+                    : (error && error.message) || 'GPS unavailable';
+                return window.geoLocator.getIpLocation().then(ip => Object.assign(ip, { fallbackReason: reason }));
+            });
     }
 };

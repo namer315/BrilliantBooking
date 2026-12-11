@@ -31,12 +31,6 @@ public partial class Program
             builder.Services.AddScoped<BookingUiStateService>();
             builder.Services.AddScoped<LoadingService>();
             builder.Services.AddScoped<IMessageBoxService , MessageBoxService>();
-            builder.Services.AddHttpClient<ReverseGeocodingService>(client =>
-            {
-                client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
-                // Nominatim usage policy requires an identifying User-Agent.
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("BrilliantBooking/1.0 (https://www.erpbrilliant.com/)");
-            });
 
             //Connection connection = new()
             //{

@@ -25,6 +25,9 @@ public partial class PageExploreList
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private LocationDTO? UserLocation;
+    private GeoLocationDTO? GeoLocation;
+    private bool IsLocating;
+    private string LocationStatus = string.Empty;
     public IList<CuisineVO> CuisineList = new List<CuisineVO>();
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
@@ -40,7 +43,6 @@ public partial class PageExploreList
 
 
     [Inject] public BookingUiStateService UiState { get; set; } = null!;
-    [Inject] public ReverseGeocodingService GeocodingService { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,30 +67,44 @@ public partial class PageExploreList
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await base.OnAfterRenderAsync(firstRender);
         if (firstRender)
         {
-            /*try
-            {      
-                //var Position = await JS.InvokeAsync<object?>("locationHelper.getPosition");
-                var location = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
-                if (location is not null)
-                {
-                    UserLocation = await GeocodingService.EnrichAsync(location);
-                }
-                else
-                {
-
-                    UserLocation = await JS.InvokeAsync<LocationDTO?>("locationHelper.getLocation");
-                }
-
-                IPLocationDTO? _location = await JS.InvokeAsync<IPLocationDTO>(
-            "locationService.getIpLocation");
-                StateHasChanged();
+            try
+            {
+                await LocateMeAsync(true);
             }
             catch (JSException ex)
             {
                 ShowException(ex);
-            }*/
+            }
+        }
+    }
+
+    private async Task LocateMeAsync(bool highAccuracy = true)
+    {
+        IsLocating = true;
+        LocationStatus = "Detecting your location...";
+        StateHasChanged();
+        try
+        {
+            GeoLocation = await JS.GetLocationAsync(highAccuracy);
+            LocationStatus = GeoLocation.IsFallback
+                ? $"Approximate location via IP network. GPS: {GeoLocation.FallbackReason}"
+                : "Exact location located.";
+            StateHasChanged();
+
+            GeoLocation.Address = await JS.GetAddressAsync(GeoLocation.Latitude, GeoLocation.Longitude);
+        }
+        catch (JSException ex)
+        {
+            LocationStatus = "Unable to detect your location.";
+            ShowException(ex);
+        }
+        finally
+        {
+            IsLocating = false;
+            StateHasChanged();
         }
     }
 

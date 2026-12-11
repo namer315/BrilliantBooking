@@ -1,4 +1,5 @@
-﻿using Microsoft.JSInterop;
+﻿using Data.DTO.Common;
+using Microsoft.JSInterop;
 
 namespace BrilliantBooking.Extensions;
 
@@ -16,6 +17,22 @@ public static class IJSRuntimeExtensions
     public static ValueTask RemoveCookieAsync(this IJSRuntime jsRuntime , string name)
     {
         return jsRuntime.InvokeVoidAsync("removeCookie" , name);
+    }
+
+    public static async Task<GeoLocationDTO> GetLocationAsync(this IJSRuntime js, bool highAccuracy = true)
+    {
+        return await js.InvokeAsync<GeoLocationDTO>("geoLocator.locate", highAccuracy);
+    }
+
+    public static async Task<GeoAddressDTO> GetAddressAsync(this IJSRuntime js, double latitude, double longitude)
+    {
+        return await js.InvokeAsync<GeoAddressDTO>("geoLocator.reverseGeocode", latitude, longitude);
+    }
+
+    public static async Task<IPLocationDTO> GetIpLocationAsync(this IJSRuntime js)
+    {
+        var location = await js.InvokeAsync<GeoLocationDTO>("geoLocator.getIpLocation");
+        return location.Ip!;
     }
 
     public static async Task<string> GetUserTimeZoneAsync(this IJSRuntime js)

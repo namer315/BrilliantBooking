@@ -1,0 +1,45 @@
+﻿@implements IDisposable
+
+@using BrilliantBooking.Services
+
+@if (UiState.LocationModalOpen)
+{
+    <div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#F8F7F4] dark:bg-stone-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold">Select Dining Region</h3>
+                <button @onclick="UiState.ToggleLocationModal" class="p-1 text-stone-400 hover:text-black dark:hover:text-white">
+                    <i class="fa-solid fa-xmark w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-2">
+                @foreach (var region in Locations)
+                {
+                    <button @onclick='() => UiState.SetLocation(region.Value)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
+                        <span>@region.Label</span>
+                        @if (UiState.Location == region.Value)
+                        {
+                            <i class="fa-solid fa-check w-4 h-4 text-apple-blue"></i>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    [Inject] private BookingUiStateService UiState { get; set; } = default!;
+
+    public IReadOnlyList<(string Value , string Label)> Locations { get; } = new[]
+    {
+        ("Cape Town, SA", "Cape Town City & Atlantic Seaboard"),
+        ("Franschhoek, Winelands", "Franschhoek & Stellenbosch"),
+        ("Constantia Valley", "Constantia Wine Route")
+    };
+
+    
+    protected override void OnInitialized() => UiState.Changed += StateHasChanged;
+    public void Dispose() => UiState.Changed -= StateHasChanged;
+}
