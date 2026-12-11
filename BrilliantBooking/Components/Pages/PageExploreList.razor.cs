@@ -1,7 +1,9 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
+using Business;
 using Data.DTO;
 using Data.DTO.Common;
+using Data.Extensions;
 using Data.Search;
 using Data.VO.Restaurant;
 using FDM;
@@ -23,7 +25,7 @@ public partial class PageExploreList
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
     private LocationDTO? UserLocation;
-    public IList<CuisineVO> CuisineList;
+    public IList<CuisineVO> CuisineList = new List<CuisineVO>();
 
     public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
     {
@@ -44,6 +46,7 @@ public partial class PageExploreList
     {
         try
         {
+            bool a = Guid.Empty == (Search.Cuisine?.Id ?? Guid.Empty);
             await InitializeSearch();
             await dgSearch();
         }
@@ -57,6 +60,7 @@ public partial class PageExploreList
     {
         Search.OnChange = async () => await InvokeAsync(StateHasChanged);
         CuisineList = await _fdm.GetCuisineList();
+        CuisineList.AddAllPlaceholder();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -99,6 +103,17 @@ public partial class PageExploreList
     public async void Reset()
     {
         Search.Text = string.Empty;
+        await dgSearch();
+    }
+
+    private bool IsCuisineSelected(CuisineVO cuisine) => cuisine.Id == (Search.Cuisine?.Id ?? Guid.Empty);
+
+    private async Task SetCuisine(CuisineVO cuisine)
+    {
+        Search.Cuisine = cuisine.Id == Guid.Empty
+            ? null!
+            : CuisineList.FirstOrDefault(c => c.Id == cuisine.Id);
+
         await dgSearch();
     }
 

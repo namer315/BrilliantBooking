@@ -150,4 +150,7 @@
   <data name="AddNewRestaurant" xml:space="preserve">
     <value>إضافة مطعم جديد</value>
   </data>
+  <data name="All" xml:space="preserve">
+    <value>الكل</value>
+  </data>
 </root>

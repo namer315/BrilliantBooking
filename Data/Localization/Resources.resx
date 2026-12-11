@@ -150,4 +150,7 @@
   <data name="AddNewRestaurant" xml:space="preserve">
     <value>Add new Restaurant</value>
   </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
 </root>

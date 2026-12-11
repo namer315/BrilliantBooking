@@ -46,11 +46,17 @@
         </div>
     </div>
 
-    <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
+    @* <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
         @foreach (var category in Categories)
         {
-            @*onclick='() => Page.SetCuisine(category.Value)'*@
+            @*onclick='() => Page.SetCuisine(category.Value)'* @
             <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(/*Search.Cuisine == category.Value*/ false ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
+        }
+    </div> *@
+    <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
+        @foreach (CuisineVO cuisine in CuisineList)
+        {
+            <button @onclick="() => SetCuisine(cuisine)" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @( IsCuisineSelected(cuisine) ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@cuisine.Name</button>
         }
     </div>
 

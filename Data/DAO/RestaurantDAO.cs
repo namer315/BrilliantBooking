@@ -55,6 +55,17 @@ public sealed class RestaurantDAO : NHibernateRepository
             conditions.Add("restaurant.Name like :text");
             parameters.Add(("text" , $"%{search.Text}%"));
         }
+        if(search.Cuisine is not null)
+        {
+            conditions.Add(@"EXISTS (
+                SELECT rc.Id
+                FROM RestaurantCuisineVO rc
+                    LEFT JOIN rc.Restaurant rs
+                    LEFT JOIN rc.Cuisine cuisine
+                WHERE rs.Id = restaurant.Id
+                  AND cuisine.Id = :cuisineId)");
+            parameters.Add(("cuisineId" , search.Cuisine.Id));
+        }
 
         string where = conditions.Count > 0
             ? "WHERE " + string.Join(" AND " , conditions)
