@@ -115,7 +115,7 @@ public class BookingBE
         {
             TableVO table = tableList.FirstOrDefault(x => x.Id == existBooking.BookingTable?.Id);
 
-            if (table is null)
+            if (table is null || existBooking.ToDateTimeUTC == booking.FromDateTimeUTC)
                 continue;
             
             table.Status = TableVO.TableStatus.Reserved;            

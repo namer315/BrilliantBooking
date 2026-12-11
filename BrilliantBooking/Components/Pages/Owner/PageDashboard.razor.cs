@@ -471,5 +471,17 @@ public partial class PageDashboard : PageBase
         return remaining.TotalHours >= 1
             ? $"{(int)remaining.TotalHours}h {remaining.Minutes:00}m left"
             : $"{(int)remaining.TotalMinutes} min left";
+
+        /*var remaining = booking.FromDateTimeUTC - DateTime.UtcNow;
+        var start = booking.FromDateTimeLocal.ToString(@"hh\:mm");
+
+        if (remaining <= TimeSpan.Zero)
+            return $"Started {start}";
+
+        var countdown = remaining.TotalHours >= 1
+            ? $"{(int)remaining.TotalHours}h {remaining.Minutes:00}m"
+            : $"{(int)remaining.TotalMinutes} min";
+
+        return $"Starts {start} (in {countdown})";*/
     }
 }

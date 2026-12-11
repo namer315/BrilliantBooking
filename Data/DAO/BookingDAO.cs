@@ -112,6 +112,11 @@ public class BookingDAO : NHibernateRepository
             conditions.Add("booking.ToDateTimeUTC <= :toDate");
             parameters.Add(("toDate" , search.ToDateTimeUTC.Value));
         }
+        else if (search.BeforeDateTimeUTC.HasValue)
+        {
+            conditions.Add("booking.FromDateTimeUTC <= :beforeDate");
+            parameters.Add(("beforeDate" , search.BeforeDateTimeUTC.Value));
+        }
 
         if (search.Resturant is not null)
         {

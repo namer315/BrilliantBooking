@@ -26,8 +26,9 @@ public class DashboardBE
         IList<BookingVO> Next2Hours = (await new BookingBE().GetBookingBy(new BookingSH
         {
             Resturant = search.Resturant ,
-            FromDateTimeUTC = now ,
-            ToDateTimeUTC = nowPlusTwoHours ,
+            //FromDateTimeUTC = now ,
+            //ToDateTimeUTC = nowPlusTwoHours ,
+            BeforeDateTimeUTC = nowPlusTwoHours ,
             //Date = today ,
             //FromTime = nowTime ,
             //ToTime = windowEnd ,
