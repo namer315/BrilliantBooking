@@ -25,13 +25,19 @@ public partial class PageRestaurantList
     {
         try
         {
-            Search.Owner = UserSessionManager.CurrentUser.Owner;
+            InitializeSearch();
             await dgSearch();
         }
         catch (Exception ex)
         {
             ShowException(ex);
         }
+    }
+
+    private void InitializeSearch()
+    {
+        Search.OnChange = async () => await InvokeAsync(StateHasChanged);
+        Search.Owner = UserSessionManager.CurrentUser.Owner;
     }
 
     private async Task GoToPage(int pageNumber)
