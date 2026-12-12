@@ -223,17 +223,18 @@ public partial class PageRestaurant
         {
             Restaurant = await _fdm.GetNew().ShowProcessing(this);
 
-            SiteService.OnSearch = async () =>
-            {
-                try
-                {
-                    await SetCity(SiteService.City);
-                }
-                catch (Exception ex)
-                {
+            await UseCurrentLocation();
+            //SiteService.OnSearch = async () =>
+            //{
+            //    try
+            //    {
+            //        await SetCity(SiteService.City);
+            //    }
+            //    catch (Exception ex)
+            //    {
 
-                }
-            };
+            //    }
+            //};
 
         }
     }
