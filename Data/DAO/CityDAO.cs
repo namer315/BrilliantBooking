@@ -64,7 +64,7 @@ public sealed class CityDAO : NHibernateRepository
         return await query.ListAsync<CityVO>();
     }
 
-    public async Task<IList<CityVO>> GetList(string? text = null)
+    public async Task<IList<CityVO>> GetCityListBy(string? text = null)
     {
         string condition = string.IsNullOrWhiteSpace(text)
             ? string.Empty

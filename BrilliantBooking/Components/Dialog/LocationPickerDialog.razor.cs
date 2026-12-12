@@ -1,7 +1,9 @@
+using BrilliantBooking.Common;
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using Data.DTO;
 using Data.DTO.Common;
+using Data.Search;
 using Data.VO.Location;
 using FDM;
 using Microsoft.AspNetCore.Components;
@@ -11,14 +13,18 @@ namespace BrilliantBooking.Components.Dialog;
 
 public partial class LocationPickerDialog
 {
-    private RestaurantFDM _fdm = new();
+    private SiteFDM _fdm = new();
+    private LocationSH Search = new();
+    private GeoLocationDTO? GeoLocation { get; set; }
+    private IList<CityVO> CityList { get; set; } = new List<CityVO>();
 
     [Inject] private IMessageBoxService MessageBoxService { get; set; } = default!;
     [Inject] private BookingUiStateService UiState { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
 
-    private GeoLocationDTO? GeoLocation { get; set; }
+
+    private string? StatusCurrentLocationMessage;
 
     private sealed record Region(string Value, string Label, double Latitude, double Longitude);
 
@@ -28,96 +34,85 @@ public partial class LocationPickerDialog
     new Region("Franschhoek, Winelands", "Franschhoek & Stellenbosch", -33.9100, 19.1200),
     new Region("Constantia Valley", "Constantia Wine Route", -34.0250, 18.4300)
 };
-
-    private string _searchText = string.Empty;
     private bool _detecting;
-    private string? _statusMessage;
 
-    private IEnumerable<Region> FilteredLocations =>
-        string.IsNullOrWhiteSpace(_searchText)
-            ? Locations
-            : Locations.Where(r =>
-                r.Label.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
-                r.Value.Contains(_searchText, StringComparison.OrdinalIgnoreCase));
+    #region Life Cycle
 
-    private void OnSearchInput(ChangeEventArgs e)
+    protected override async Task OnInitializedAsync()
     {
-        _searchText = e.Value?.ToString() ?? string.Empty;
+        try
+        {
+            InitializeSearch();
+        }
+        catch (Exception ex)
+        {
+
+        }
     }
 
-    private void SelectRegion(string value)
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _statusMessage = null;
-        UiState.SetLocation(value);
+        if(firstRender)
+        {
+            await InitializeCurrentCityAsync();
+
+        }
+    }
+
+    private async Task InitializeCurrentCityAsync()
+    {
+        try
+        {
+            CityVO city = await SiteHelper.GetCity(JS , (MessageBoxService)MessageBoxService);
+            UiState.SetCity(city);
+        }
+        catch (Exception ex)
+        {
+            StatusCurrentLocationMessage = ex.Message;
+        }
+    }
+
+    #endregion Life Cycle
+
+    private void InitializeSearch()
+    {
+        //CityList = getCit
+    }
+
+    private async void OnSearchInput(ChangeEventArgs e)
+    {
+        Search.Text = e.Value?.ToString() ?? string.Empty;
+        await dgSearch();
+    }
+    private async Task dgSearch()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(Search.Text))
+            {
+                CityList.Clear();
+                return;
+            }
+
+            CityList = await _fdm.GetCityBy(Search);
+        }
+        catch(Exception ex)
+        {
+            MessageBoxService.ShowException(ex);
+        }
+    }
+    private void SelectRegion(CityVO city)
+    {
+        StatusCurrentLocationMessage = null;
+        UiState.SetCity(city);
     }
 
     private async Task UseCurrentLocationAsync()
     {
-        _detecting = true;
-        _statusMessage = null;
-        try
-        {
-            await LocateMeAsync();
-            // Requires a JS helper (wwwroot) that wraps navigator.geolocation.getCurrentPosition
-            // and returns { latitude, longitude }.
-            var pos = await JS.InvokeAsync<GeoPosition>("brilliantGeo.getCurrentPosition");
-
-            var nearest = Locations
-                .OrderBy(r => DistanceKm(pos.Latitude, pos.Longitude, r.Latitude, r.Longitude))
-                .First();
-
-            SelectRegion(nearest.Value);
-        }
-        catch (JSException)
-        {
-            _statusMessage = "Location access was denied or is unavailable. Please choose an area below.";
-        }
-        finally
-        {
-            _detecting = false;
-        }
+        await InitializeCurrentCityAsync();
     }
-
-    private static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
-    {
-        const double R = 6371;
-        double dLat = (lat2 - lat1) * Math.PI / 180;
-        double dLon = (lon2 - lon1) * Math.PI / 180;
-        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-                   Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
-                   Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        return R * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-    }
-
-    private sealed record GeoPosition(double Latitude, double Longitude);
 
     protected override void OnInitialized() => UiState.Changed += StateHasChanged;
     public void Dispose() => UiState.Changed -= StateHasChanged;
-
-    private async Task LocateMeAsync(bool highAccuracy = true)
-    {
-        //LocationStatus = "Detecting your location...";
-        StateHasChanged();
-        try
-        {
-            GeoLocation = await JS.GetLocationAsync(highAccuracy);
-            //LocationStatus = GeoLocation.IsFallback
-            //    ? $"Approximate location via IP network. GPS: {GeoLocation.FallbackReason}"
-            //    : "Exact location located.";
-            StateHasChanged();
-
-            GeoLocation.Address = await JS.GetAddressAsync(GeoLocation.Latitude, GeoLocation.Longitude);
-            CityVO city = await _fdm.GetCityBy(GeoLocation);
-        }
-        catch (JSException ex)
-        {
-            //LocationStatus = "Unable to detect your location.";
-            MessageBoxService.ShowException(ex);
-        }
-        finally
-        {
-            StateHasChanged();
-        }
-    }
-
 }

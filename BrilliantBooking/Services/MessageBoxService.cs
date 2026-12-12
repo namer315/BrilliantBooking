@@ -46,13 +46,13 @@ public class MessageBoxService : IMessageBoxService
     {
         await ShowAsync(message , title , MessageBox.MessageBoxType.Success);
     }
-    public async void ShowInfo(string message , string title = "Info")
+    public async Task ShowwMessageBoxInfo(string message , string title = "Info")
     {
-        _ = ShowAsync(message , title , MessageBox.MessageBoxType.Info);
+        await ShowAsync(message , title , MessageBox.MessageBoxType.Info);
     }
-    public void ShowWarning(string message , string title = "Warning")
+    public async Task ShowMessageBoxWarning(string message , string title = "Warning")
     {
-        _ = ShowAsync(message , title , MessageBox.MessageBoxType.Warning);
+        await ShowAsync(message , title , MessageBox.MessageBoxType.Warning);
     }
     public async Task<MessageBox.MessageBoxResult> ShowMessageBoxDanger(string message , string title = "Error" , MessageBox.MessageBoxButtonMode buttonMode = MessageBox.MessageBoxButtonMode.OK)
     {
@@ -146,6 +146,14 @@ public class MessageBoxService : IMessageBoxService
     public async void ShowMessage(string message , string title = "Confirmation")
     {
         await ShowToastSuccess(message , title);
+    }
+    public async void ShowInfo(string message , string title = "Info")
+    {
+        await ShowwMessageBoxInfo(message , title);
+    }
+    public async void ShowWarning(string message , string title = "Warning")
+    {
+        await ShowMessageBoxWarning(message , title);
     }
     public async Task<MessageBox.MessageBoxResult> ShowExceptionAsync(Exception ex , string title = "Error" , MessageBox.MessageBoxButtonMode buttonMode = MessageBox.MessageBoxButtonMode.OK)
     {

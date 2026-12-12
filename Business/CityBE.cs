@@ -13,9 +13,6 @@ public class CityBE
     public Task<IList<CityVO>> GetByCountry(Guid countryId)
         => _dao.GetByCountry(countryId);
 
-    public Task<IList<CityVO>> GetList(string text = "")
-        => _dao.GetList(text);
-
     public Task<CityVO> Persist(CityVO city)
     {
         ArgumentNullException.ThrowIfNull(city);
@@ -30,5 +27,10 @@ public class CityBE
         CityVO city = new CityVO();
 
         return city;
+    }
+
+    public async Task<IList<CityVO>> GetCityListBy(string text)
+    {
+        return await _dao.GetCityListBy(text);
     }
 }

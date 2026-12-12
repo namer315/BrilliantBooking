@@ -110,6 +110,10 @@ public partial class PageExploreList
 
     private async Task dgSearch()
     {
+        if(UiState.City is not null)
+        {
+
+        }
         _= Task.Run( async () => {
             RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
             await InvokeAsync(StateHasChanged);

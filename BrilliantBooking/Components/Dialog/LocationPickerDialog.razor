@@ -1,7 +1,6 @@
-﻿@implements IDisposable
+﻿@rendermode @(new InteractiveServerRenderMode(false))
+@implements IDisposable
 
-@using BrilliantBooking.Services
-@using Microsoft.JSInterop
 @using System.Linq
 
 @if (UiState.LocationModalOpen)
@@ -19,7 +18,7 @@
                 <input type="search"
                        class="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-apple-blue/40"
                        placeholder="Search areas or wine regions"
-                       value="@_searchText"
+                       value="@Search.Text"
                        @oninput="OnSearchInput" />
             </div>
 
@@ -30,24 +29,24 @@
                 <span>@(_detecting ? "Finding your location…" : "Use my current location")</span>
             </button>
 
-            @if (!string.IsNullOrEmpty(_statusMessage))
+            @if (!string.IsNullOrEmpty(StatusCurrentLocationMessage))
             {
-                <p class="text-xs text-stone-500 dark:text-stone-400">@_statusMessage</p>
+                <p class="text-xs text-stone-500 dark:text-stone-400">@StatusCurrentLocationMessage</p>
             }
 
             <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
-                @foreach (var region in FilteredLocations)
+                @foreach (var city in CityList)
                 {
-                    <button @onclick='() => SelectRegion(region.Value)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
-                        <span>@region.Label</span>
-                        @if (UiState.Location == region.Value)
+                    <button @onclick='() => SelectRegion(city)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
+                        <span>@city.Name</span>
+                        @if (UiState.City?.Id == city.Id)
                         {
                             <i class="fa-solid fa-check w-4 h-4 text-apple-blue"></i>
                         }
                     </button>
                 }
 
-                @if (!FilteredLocations.Any())
+                @if (!CityList.Any())
                 {
                     <p class="text-sm text-stone-500 text-center py-4">No matching areas.</p>
                 }

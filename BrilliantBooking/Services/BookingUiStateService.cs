@@ -1,7 +1,10 @@
+using Data.VO.Location;
+
 namespace BrilliantBooking.Services;
 
 public class BookingUiStateService
 {
+    public CityVO City { get; private set; }
     public string View { get; private set; } = "explore";
     public bool IsDark { get; private set; }
     public bool MobileMenuOpen { get; private set; }
@@ -61,4 +64,15 @@ public class BookingUiStateService
     }
 
     private void Notify() => Changed?.Invoke();
+
+    internal void SetCity(CityVO city)
+    {
+        if (city is null)
+            return;
+
+        City = city;
+        Location = $"{city.Name}, {city.Country.CountryCode}";
+
+        Notify();
+    }
 }
