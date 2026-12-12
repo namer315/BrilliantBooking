@@ -190,11 +190,20 @@ public partial class PageRestaurant
         {
             Restaurant = await _fdm.GetNew().ShowProcessing(this);
 
-            SiteService.OnSearch = () =>
+            SiteService.OnSearch = async () =>
             {
-                Restaurant.City = SiteService.City;
-                SelectedCityId = Restaurant.City?.Id ?? Guid.Empty;
-                SelectedCountryId = Restaurant.City?.Country?.Id ?? Guid.Empty;
+                try
+                {
+                    SelectedCountryId = SiteService.City?.Country?.Id ?? Guid.Empty;
+                    await OnCountryChanged();
+                    Restaurant.City = SiteService.City;
+                    SelectedCityId = Restaurant.City?.Id ?? Guid.Empty;
+                    StateHasChanged();
+                }
+                catch (Exception ex)
+                {
+
+                }
             };
 
         }
