@@ -1,4 +1,9 @@
+using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
+using Data.DTO;
+using Data.DTO.Common;
+using Data.VO.Location;
+using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -6,9 +11,14 @@ namespace BrilliantBooking.Components.Dialog;
 
 public partial class LocationPickerDialog
 {
+    private RestaurantFDM _fdm = new();
 
+    [Inject] private IMessageBoxService MessageBoxService { get; set; } = default!;
     [Inject] private BookingUiStateService UiState { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
+
+
+    private GeoLocationDTO? GeoLocation { get; set; }
 
     private sealed record Region(string Value, string Label, double Latitude, double Longitude);
 
@@ -47,6 +57,7 @@ public partial class LocationPickerDialog
         _statusMessage = null;
         try
         {
+            await LocateMeAsync();
             // Requires a JS helper (wwwroot) that wraps navigator.geolocation.getCurrentPosition
             // and returns { latitude, longitude }.
             var pos = await JS.InvokeAsync<GeoPosition>("brilliantGeo.getCurrentPosition");
@@ -82,4 +93,31 @@ public partial class LocationPickerDialog
 
     protected override void OnInitialized() => UiState.Changed += StateHasChanged;
     public void Dispose() => UiState.Changed -= StateHasChanged;
+
+    private async Task LocateMeAsync(bool highAccuracy = true)
+    {
+        //LocationStatus = "Detecting your location...";
+        StateHasChanged();
+        try
+        {
+            GeoLocation = await JS.GetLocationAsync(highAccuracy);
+            //LocationStatus = GeoLocation.IsFallback
+            //    ? $"Approximate location via IP network. GPS: {GeoLocation.FallbackReason}"
+            //    : "Exact location located.";
+            StateHasChanged();
+
+            GeoLocation.Address = await JS.GetAddressAsync(GeoLocation.Latitude, GeoLocation.Longitude);
+            CityVO city = await _fdm.GetCityBy(GeoLocation);
+        }
+        catch (JSException ex)
+        {
+            //LocationStatus = "Unable to detect your location.";
+            MessageBoxService.ShowException(ex);
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
 }

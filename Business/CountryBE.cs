@@ -1,6 +1,8 @@
 using Business.Extensions;
 using Data.DAO;
+using Data.DTO.Common;
 using Data.VO.Location;
+using System.Xml.Linq;
 
 namespace Business;
 
@@ -162,6 +164,45 @@ public class CountryBE
                 Country = country
             });
         }
+
+        return country;
+    }
+
+    public async Task<CityVO> GetCityBy(GeoLocationDTO geoLocation)
+    {
+        CityVO city = await _cityDAO.GetBy(geoLocation.Address.City);
+
+        if (city is not null)
+            return city;
+
+        CityBE cityBE = new CityBE();
+        city = cityBE.GetNew();
+        city.Name = geoLocation.Address.City;
+
+        CountryVO country = await _dao.GetBy(geoLocation.Address.CountryCode);
+
+        if(country is not null)
+        {
+            city.Country = country;
+            await cityBE.Persist(city);
+            return city;
+        }
+        else
+        {
+            country = GetNew();
+            country.Name = geoLocation.Address.Country;
+            country.CountryCode = geoLocation.Address.CountryCode;
+            country.CityList.Add(city);
+            country = await Persist(country);
+
+            return country.CityList[0];
+        }
+
+    }
+
+    private CountryVO? GetNew()
+    {
+        CountryVO country = new CountryVO();
 
         return country;
     }

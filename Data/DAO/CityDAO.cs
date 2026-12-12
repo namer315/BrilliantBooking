@@ -29,12 +29,12 @@ public sealed class CityDAO : NHibernateRepository
 
         return await query.UniqueResultAsync<CityVO>();
     }
-    public async Task<CityVO> GetBy(string cityCode)
+    public async Task<CityVO> GetBy(string name)
     {
         IQuery query = Session.CreateQuery(@"
             FROM CityVO city
-            WHERE city.CityCode = :cityCode")
-            .SetParameter("cityCode" , cityCode)
+            WHERE city.Name = :name")
+            .SetParameter("name", name)
             .SetMaxResults(1);
 
         return await query.UniqueResultAsync<CityVO>();

@@ -1,6 +1,7 @@
 ﻿using Business;
 using Data.DAO;
 using Data.DTO;
+using Data.DTO.Common;
 using Data.Search;
 using Data.VO.Location;
 using Data.VO.Restaurant;
@@ -48,5 +49,8 @@ public class RestaurantFDM
 
     public async Task AddNewCuisineToRestaurant(RestaurantVO restaurant , IList<CuisineVO> cuisineList , string name)
         => await _be.AddNewCuisineToRestaurant(restaurant ,cuisineList, name);
+
+    public async Task<CityVO> GetCityBy(GeoLocationDTO geoLocation)
+        => await new CountryBE().GetCityBy(geoLocation);
 
 }

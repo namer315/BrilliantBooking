@@ -24,4 +24,11 @@ public class CityBE
 
         return _dao.Merge(city);
     }
+
+    internal CityVO GetNew()
+    {
+        CityVO city = new CityVO();
+
+        return city;
+    }
 }
