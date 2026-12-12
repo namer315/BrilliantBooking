@@ -225,7 +225,15 @@ window.geoLocator = {
                     : error && error.code === 2 ? 'Position unavailable'
                     : error && error.code === 3 ? 'GPS timed out'
                     : (error && error.message) || 'GPS unavailable';
-                return window.geoLocator.getIpLocation().then(ip => Object.assign(ip, { fallbackReason: reason }));
+                const locationError = {
+                    name: error && error.name ? error.name : 'GeolocationPositionError',
+                    code: error && Number.isInteger(error.code) ? error.code : null,
+                    message: error && error.message ? error.message : reason
+                };
+                return window.geoLocator.getIpLocation().then(ip => Object.assign(ip, {
+                    fallbackReason: reason,
+                    locationError: locationError
+                }));
             });
     }
 };

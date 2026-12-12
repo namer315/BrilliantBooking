@@ -11,6 +11,14 @@ public class GeoLocationDTO
     public double? Altitude { get; set; }
     public IPLocationDTO? Ip { get; set; }
     public GeoAddressDTO? Address { get; set; }
+    public GeoLocationErrorDTO? LocationError { get; set; }
+}
+
+public class GeoLocationErrorDTO
+{
+    public string? Name { get; set; }
+    public int? Code { get; set; }
+    public string? Message { get; set; }
 }
 
 public class GeoAddressDTO
