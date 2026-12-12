@@ -1,6 +1,6 @@
 @rendermode @(new InteractiveServerRenderMode(false))
 
-@inject BookingUiStateService UiState
+@inject SiteService SiteService
 
 @using BrilliantBooking.Services
 
@@ -29,7 +29,7 @@
             <h2 class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Region</h2>
             <p class="flex items-center space-x-1 text-xs text-stone-600 dark:text-stone-300">
                 <i class="fa-solid fa-location-dot w-3.5 h-3.5 text-apple-blue"></i>
-                <span>@UiState.Location</span>
+                <span>@SiteService.Location</span>
             </p>
             <p class="text-[11px] text-stone-400">&copy; @DateTime.Now.Year Tableau Reserve. All rights reserved.</p>
         </div>

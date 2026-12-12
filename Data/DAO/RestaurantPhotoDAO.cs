@@ -27,7 +27,9 @@ public class RestaurantPhotoDAO : NHibernateRepository
         ";
 
         return await RunHQLAsync(query , parameters, (q) => {
-            q.SetMaxResults(5);
+            q
+            .SetMaxResults(5)
+            .SetCacheable(true);
         });
     }
 }

@@ -1,6 +1,7 @@
 @rendermode @(new InteractiveServerRenderMode(false))
 
 @inject BookingUiStateService UiState
+@inject SiteService SiteService
 @inject NavigationManager Navigation
 @inject IJSRuntime JavaScript
 @inject ILogger<SiteHeader> Logger
@@ -22,9 +23,9 @@
                 </span>
             </a>
 
-            <button type="button" class="hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-medium cursor-pointer hover:bg-black/10 transition" @onclick="UiState.ToggleLocationModal">
+            <button type="button" class="hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-medium cursor-pointer hover:bg-black/10 transition" @onclick="SiteService.ToggleLocationModal">
                 <i class="fa-solid fa-location-dot w-3.5 h-3.5 text-apple-blue"></i>
-                <span>@UiState.Location</span>
+                <span>@SiteService.Location</span>
                 <i class="fa-solid fa-chevron-down w-3 h-3 text-stone-400"></i>
             </button>
         </div>
@@ -91,6 +92,7 @@
     {
         try
         {
+            SiteService.Changed += OnStateChanged;
             UiState.Changed += OnStateChanged;
             Navigation.LocationChanged += OnLocationChanged;
         }
@@ -126,6 +128,7 @@
 
         _disposed = true;
         UiState.Changed -= OnStateChanged;
+        SiteService.Changed -= OnStateChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }

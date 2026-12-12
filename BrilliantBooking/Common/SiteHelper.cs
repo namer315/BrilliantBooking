@@ -10,7 +10,7 @@ namespace BrilliantBooking.Common;
 public class SiteHelper
 {
     private static SiteFDM _fdm = new();
-    public static async Task<CityVO> GetCity(IJSRuntime js, MessageBoxService message)
+    public static async Task<CityVO> GetCity(IJSRuntime js, bool throwException = false)
     {
         try
         {
@@ -42,11 +42,12 @@ public class SiteHelper
 
             return city;
         }
-        catch (JSException ex)
+        catch (Exception ex)
         {
             //LocationStatus = "Unable to detect your location.";
             //message.ShowException(ex);
-            throw ex;
+            if(throwException)
+                throw ex;
         }
 
         return null;

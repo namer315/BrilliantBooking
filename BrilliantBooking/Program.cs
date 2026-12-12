@@ -28,6 +28,7 @@ public partial class Program
 
             builder.Services.AddScoped<GlobalPreProcessor>();
             builder.Services.AddScoped<SessionService>();
+            builder.Services.AddScoped<SiteService>();
             builder.Services.AddScoped<BookingUiStateService>();
             builder.Services.AddScoped<LoadingService>();
             builder.Services.AddScoped<IMessageBoxService , MessageBoxService>();

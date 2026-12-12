@@ -1,3 +1,4 @@
+using BrilliantBooking.Common;
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using Business;
@@ -5,6 +6,7 @@ using Data.DTO;
 using Data.DTO.Common;
 using Data.Extensions;
 using Data.Search;
+using Data.VO.Location;
 using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
@@ -43,12 +45,12 @@ public partial class PageExploreList
 
 
     [Inject] public BookingUiStateService UiState { get; set; } = null!;
+    [Inject] public SiteService SiteService { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            bool a = Guid.Empty == (Search.Cuisine?.Id ?? Guid.Empty);
             await InitializeSearch();
             await dgSearch();
         }
@@ -63,6 +65,22 @@ public partial class PageExploreList
         Search.OnChange = async () => await InvokeAsync(StateHasChanged);
         CuisineList = await _fdm.GetCuisineList();
         CuisineList.AddAllPlaceholder();
+
+        SiteService.OnSearch = async () =>
+        {
+            Search.City = SiteService.City;
+            await dgSearch();
+        };
+
+        if (SiteService.City is null)
+        {
+            //CityVO city = await SiteHelper.GetCity(JS , false);
+            //UiState.SetCity(city);
+            //Search.City = city;
+            
+        }
+        else
+            Search.City = SiteService.City;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -109,15 +127,18 @@ public partial class PageExploreList
     }
 
     private async Task dgSearch()
-    {
-        if(UiState.City is not null)
+    {   
+        if(Search.City is null)
         {
-
+            RestaurantLsit.Clear();
+            return;
         }
-        _= Task.Run( async () => {
-            RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
-            await InvokeAsync(StateHasChanged);
-        });
+
+        RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
+        //_ = Task.Run( async () => {
+        //    RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
+        //    await InvokeAsync(StateHasChanged);
+        //});
     }
 
     public async void Reset()

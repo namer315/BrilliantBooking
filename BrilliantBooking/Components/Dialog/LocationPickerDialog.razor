@@ -3,13 +3,13 @@
 
 @using System.Linq
 
-@if (UiState.LocationModalOpen)
+@if (SiteService.LocationModalOpen)
 {
     <div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-[#F8F7F4] dark:bg-stone-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex justify-between items-center">
                 <h3 class="text-base font-bold">Select Dining Region</h3>
-                <button @onclick="UiState.ToggleLocationModal" class="p-1 text-stone-400 hover:text-black dark:hover:text-white">
+                <button @onclick="SiteService.ToggleLocationModal" class="p-1 text-stone-400 hover:text-black dark:hover:text-white">
                     <i class="fa-solid fa-xmark w-5 h-5"></i>
                 </button>
             </div>
@@ -39,7 +39,7 @@
                 {
                     <button @onclick='() => SelectRegion(city)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
                         <span>@city.Name</span>
-                        @if (UiState.City?.Id == city.Id)
+                        @if (SiteService.City?.Id == city.Id)
                         {
                             <i class="fa-solid fa-check w-4 h-4 text-apple-blue"></i>
                         }

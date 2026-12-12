@@ -21,7 +21,8 @@ public sealed class CountryDAO : NHibernateRepository
             FROM CountryVO country
             WHERE country.CountryCode = :countryCode")
             .SetParameter("countryCode" , countryCode)
-            .SetMaxResults(1);
+            .SetMaxResults(1)
+            .SetCacheable(true);
 
         return await query.UniqueResultAsync<CountryVO>();
     }

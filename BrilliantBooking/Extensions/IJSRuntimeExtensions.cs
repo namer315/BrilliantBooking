@@ -1,10 +1,62 @@
-﻿using Data.DTO.Common;
+﻿using Data.Common;
+using Data.DTO.Common;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.JSInterop;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace BrilliantBooking.Extensions;
 
 public static class IJSRuntimeExtensions
 {
+    /// Protects the sign-in payload and stores it in the remember-me cookie.
+    public static ValueTask SetCookieAsync<T>(
+        this IJSRuntime js ,
+        string name ,
+        T obj ,
+        IDataProtectionProvider dataProtectionProvider ,
+        int days = 30)
+    {
+        var protector = dataProtectionProvider.CreateProtector(name);
+        var json = JsonSerializer.Serialize(obj);
+        var protectedCredentials = protector.Protect(json);
+        var cookieValue = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(protectedCredentials));
+
+        return js.SetCookieAsync(name , cookieValue , days);
+    }
+    public static async Task<T?> GetCookieAsync<T>(
+        this IJSRuntime js ,
+        string name ,
+        IDataProtectionProvider dataProtectionProvider)
+    {
+        var cookieValue = await js.InvokeAsync<string?>("getCookie" , name);
+        if (string.IsNullOrEmpty(cookieValue))
+        {
+            return default;
+        }
+
+        try
+        {
+            var protectedCredentials = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(cookieValue));
+            var protector = dataProtectionProvider.CreateProtector(name);
+            var json = protector.Unprotect(protectedCredentials);
+
+            return JsonSerializer.Deserialize<T>(json);
+        }
+        catch (FormatException)
+        {
+            // Cookie value is not valid Base64Url.
+            return default;
+        }
+        catch (CryptographicException)
+        {
+            // Cookie was tampered with, or the protection key changed.
+            return default;
+        }
+    }
+
     public static ValueTask SetCookieAsync(
         this IJSRuntime jsRuntime ,
         string name ,

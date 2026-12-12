@@ -49,6 +49,11 @@ public sealed class RestaurantDAO : NHibernateRepository
             conditions.Add("owner.Id = :ownerId");
             parameters.Add(("ownerId" , search.Owner.Id));
         }
+        if (search.City  is not null)
+        {
+            conditions.Add("city.Id = :cityId");
+            parameters.Add(("cityId" , search.City.Id));
+        }
 
         if (!string.IsNullOrEmpty(search.Text))
         {
@@ -79,11 +84,14 @@ public sealed class RestaurantDAO : NHibernateRepository
                 
             FROM RestaurantVO restaurant
                 LEFT JOIN restaurant.Owner owner
+                LEFT JOIN restaurant.City city
             {where}
             ORDER BY restaurant.Name
         ";
 
-        return await RunHQLAsync(query, parameters, search);
+        return await RunHQLAsync(query, parameters, search, (q) => {
+            q.SetCacheable(true);
+        });
     }
 
     public async Task<IList> GetResturantList()

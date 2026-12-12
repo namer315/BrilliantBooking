@@ -19,7 +19,7 @@ public partial class LocationPickerDialog
     private IList<CityVO> CityList { get; set; } = new List<CityVO>();
 
     [Inject] private IMessageBoxService MessageBoxService { get; set; } = default!;
-    [Inject] private BookingUiStateService UiState { get; set; } = default!;
+    [Inject] public SiteService SiteService { get; set; }
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
 
@@ -64,8 +64,8 @@ public partial class LocationPickerDialog
     {
         try
         {
-            CityVO city = await SiteHelper.GetCity(JS , (MessageBoxService)MessageBoxService);
-            UiState.SetCity(city);
+            CityVO city = await SiteHelper.GetCity(JS);
+            SiteService.SetCity(city);
         }
         catch (Exception ex)
         {
@@ -105,7 +105,7 @@ public partial class LocationPickerDialog
     private void SelectRegion(CityVO city)
     {
         StatusCurrentLocationMessage = null;
-        UiState.SetCity(city);
+        SiteService.SetCity(city);
     }
 
     private async Task UseCurrentLocationAsync()
@@ -113,6 +113,6 @@ public partial class LocationPickerDialog
         await InitializeCurrentCityAsync();
     }
 
-    protected override void OnInitialized() => UiState.Changed += StateHasChanged;
-    public void Dispose() => UiState.Changed -= StateHasChanged;
+    protected override void OnInitialized() => SiteService.Changed += StateHasChanged;
+    public void Dispose() => SiteService.Changed -= StateHasChanged;
 }

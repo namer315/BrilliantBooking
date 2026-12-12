@@ -18,7 +18,7 @@
                 <i class="fa-solid fa-wand-magic-sparkles text-xs text-apple-orange"></i>
                 <span>Curated Fine Dining Experiences</span>
             </span>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Reserve tables at @UiState.Location's finest venues.</h1>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Reserve tables at @SiteService.City?.Name's finest venues.</h1>
             <p class="text-stone-300 text-sm sm:text-base leading-relaxed">Experience effortless real-time table layout selection, instant confirmations, verified diner reviews, and concierge directions.</p>
         </div>
 
@@ -80,7 +80,23 @@
             <span class="text-xs text-stone-500 dark:text-stone-400 font-medium">Showing @RestaurantLsit.Count venue@(RestaurantLsit.Count == 1 ? "" : "s")</span>
         </div>
 
-        @if (!RestaurantLsit.Any())
+        @if (Search.City is null)
+        {
+            <div class="sf-glass sf-card-enter rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-apple-card text-center px-6 py-14 space-y-4">
+                <div class="mx-auto w-16 h-16 rounded-full bg-apple-blue/10 flex items-center justify-center">
+                    <i class="fa-solid fa-city text-2xl text-apple-blue"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-lg font-bold tracking-tight text-stone-900 dark:text-white">Choose a city to get started</h3>
+                    <p class="text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">Select your city to see available restaurants and reserve a table near you.</p>
+                </div>
+                <button @onclick="() => SiteService.ToggleLocationModal()" disabled="@IsLocating" class="inline-flex items-center space-x-2 px-5 py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition disabled:opacity-50">
+                    <i class="fa-solid fa-location-crosshairs text-xs"></i>
+                    <span>@(IsLocating ? "Locating..." : "Use my location")</span>
+                </button>
+            </div>
+        }
+        else if (!RestaurantLsit.Any())
         {
             <div class="text-center py-16 space-y-3">
                 <i class="fa-solid fa-magnifying-glass text-5xl text-stone-400 mx-auto"></i>

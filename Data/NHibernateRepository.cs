@@ -376,7 +376,7 @@ public class NHibernateRepository
         return $"SELECT COUNT(DISTINCT {alias}.Id) {fromPart}";
     }
 
-    public async Task<IList> RunHQLAsync(string hqlQuery , IList<(string , object)> parameters , Pagination pagination)
+    public async Task<IList> RunHQLAsync(string hqlQuery , IList<(string , object)> parameters , Pagination pagination , Action<IQuery> configureQuery = null)
     {
         using var currentSession = GetSession();
         using var transaction = currentSession.BeginTransaction();
@@ -390,6 +390,8 @@ public class NHibernateRepository
 
         q.SetFirstResult(pagination.Offset);       // use model property
         q.SetMaxResults(pagination.PageSize);     // use model property
+
+        configureQuery?.Invoke(q);
 
         return await q.ListAsync();
     }

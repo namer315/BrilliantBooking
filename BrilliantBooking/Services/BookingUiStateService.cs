@@ -1,21 +1,24 @@
+using BrilliantBooking.Common;
+using BrilliantBooking.Extensions;
+using Data.Common;
+using Data.DTO;
 using Data.VO.Location;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.JSInterop;
 
 namespace BrilliantBooking.Services;
 
 public class BookingUiStateService
 {
-    public CityVO City { get; private set; }
     public string View { get; private set; } = "explore";
     public bool IsDark { get; private set; }
     public bool MobileMenuOpen { get; private set; }
     public bool LocationModalOpen { get; private set; }
     public bool FavoritesOnly { get; private set; }
-    public string Location { get; private set; } = "Cape Town, SA";
     public HashSet<int> Favorites { get; } = new();
 
     public event Action? Changed;
-
-    public void SwitchView(string v) => SetView(v);
+        
     public void SetView(string view)
     {
         View = view;
@@ -37,14 +40,14 @@ public class BookingUiStateService
 
     public void ToggleLocationModal()
     {
-        LocationModalOpen = !LocationModalOpen;
-        Notify();
+        //LocationModalOpen = !LocationModalOpen;
+        //Notify();
     }
 
     public void SetLocation(string location)
     {
-        Location = location;
-        LocationModalOpen = false;
+        //Location = location;
+        //LocationModalOpen = false;
         Notify();
     }
 
@@ -65,14 +68,4 @@ public class BookingUiStateService
 
     private void Notify() => Changed?.Invoke();
 
-    internal void SetCity(CityVO city)
-    {
-        if (city is null)
-            return;
-
-        City = city;
-        Location = $"{city.Name}, {city.Country.CountryCode}";
-
-        Notify();
-    }
 }

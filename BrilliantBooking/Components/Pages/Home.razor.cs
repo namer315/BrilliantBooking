@@ -8,12 +8,13 @@ public partial class HomeBase : PageBase
 {
     [Inject] protected IJSRuntime JavaScript { get; set; } = null!;
     [Inject] public BookingUiStateService UiState { get; set; } = null!;
+    [Inject] public SiteService SiteService { get; set; } = null!;
 
     public string View => UiState.View;
     public bool IsDark => UiState.IsDark;
     public bool MobileMenuOpen => UiState.MobileMenuOpen;
-    public bool LocationModalOpen => UiState.LocationModalOpen;
-    public string Location => UiState.Location;
+    public bool LocationModalOpen => SiteService.LocationModalOpen;
+    public string Location => SiteService.Location;
     public IReadOnlyList<(string Value, string Label)> Locations { get; } = new[]
     {
         ("Cape Town, SA", "Cape Town City & Atlantic Seaboard"),
@@ -162,7 +163,7 @@ public partial class HomeBase : PageBase
 
     public void ToggleLocationModal() => UiState.ToggleLocationModal();
 
-    public void SetLocation(string value) => UiState.SetLocation(value);
+    public void SetLocation(string value) { }
 
     public void OpenRestaurant(Restaurant restaurant)
     {

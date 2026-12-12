@@ -35,7 +35,8 @@ public sealed class CityDAO : NHibernateRepository
             FROM CityVO city
             WHERE city.Name = :name")
             .SetParameter("name", name)
-            .SetMaxResults(1);
+            .SetMaxResults(1)
+            .SetCacheable(true);
 
         return await query.UniqueResultAsync<CityVO>();
     }
