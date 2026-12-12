@@ -45,7 +45,7 @@ public class SiteService
             var cityDto = await _js.GetCookieAsync<CityDTO>(cityCookie , _dataProtectionProvider);
             if (cityDto is null)
             {
-                city = await SiteHelper.GetCity(_js , false);
+                city = await SiteHelper.GetCity(_js , throwException: false);
                 SetCity(city);
                 return;
             }

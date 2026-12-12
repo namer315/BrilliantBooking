@@ -180,7 +180,13 @@ public partial class PageRestaurant
 
         try
         {
-            CityVO city = await SiteHelper.GetCity(JS);
+            CityVO city = await SiteHelper.GetCity(JS, OnLocation: (x) =>
+            {
+                if (x.Address is null || string.IsNullOrEmpty(x.Address.Area))
+                    return;
+                Restaurant.Location = $"{x.Address.Area}, {x.Address.City}";
+                Restaurant.Address = x.Address.FullAddress;
+            });
             await SetCity(city);
         }
         catch (Exception ex)

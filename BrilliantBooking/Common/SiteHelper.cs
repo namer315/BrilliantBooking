@@ -10,7 +10,7 @@ namespace BrilliantBooking.Common;
 public class SiteHelper
 {
     private static SiteFDM _fdm = new();
-    public static async Task<CityVO> GetCity(IJSRuntime js, bool throwException = false)
+    public static async Task<CityVO> GetCity(IJSRuntime js, Action<GeoLocationDTO> OnLocation = null , bool throwException = false)
     {
         try
         {
@@ -38,6 +38,8 @@ public class SiteHelper
             }*/
 
             geoLocation.Address = await js.GetAddressAsync(geoLocation.Latitude , geoLocation.Longitude);
+            OnLocation?.Invoke(geoLocation);
+
             CityVO city = await _fdm.GetCityBy(geoLocation);
 
             return city;
