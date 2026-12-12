@@ -69,7 +69,7 @@ public partial class PageExplore
         _imageSources.Clear();
         _imageSources.AddRange(imageSources);
         _activeImageIndex = Math.Clamp(_activeImageIndex, 0, Math.Max(0, _imageSources.Count - 1));
-        RestartCarousel();
+        //RestartCarousel();
     }
 
     private List<string> BuildImageSources()
