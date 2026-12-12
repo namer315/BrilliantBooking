@@ -34,26 +34,35 @@ public class SiteService
 
     private async Task Init()
     {
-        //City ??= await _js.GetCookieAsync<CityVO>(cityCookie , _dataProtectionProvider);
-        if (City is not null)
-            return;
-
-        var cityDto = await _js.GetCookieAsync<CityDTO>(cityCookie , _dataProtectionProvider);
-        if (cityDto is null)
+        try
         {
-            CityVO city = await SiteHelper.GetCity(_js , false);
-            SetCity(city);
-            return;
-        }
+            //City ??= await _js.GetCookieAsync<CityVO>(cityCookie , _dataProtectionProvider);
+            if (City is not null)
+                return;
 
-        City = ToVO(cityDto);
-        Notify();
+            CityVO city;
+
+            var cityDto = await _js.GetCookieAsync<CityDTO>(cityCookie , _dataProtectionProvider);
+            if (cityDto is null)
+            {
+                city = await SiteHelper.GetCity(_js , false);
+                SetCity(city);
+                return;
+            }
+
+            city = ToVO(cityDto);
+            SetCity(city , false);
+        }
+        catch(Exception ex)
+        {
+
+        }
     }
 
 
     private void Notify() => Changed?.Invoke();
 
-    internal void SetCity(CityVO city)
+    internal void SetCity(CityVO city, bool setCookie = true)
     {
         if (city is null || city.Id == City?.Id)
             return;
@@ -64,7 +73,10 @@ public class SiteService
         Notify();
         OnSearch?.Invoke();
 
-        _ = _js.SetCookieAsync(cityCookie , ToDTO(city) , _dataProtectionProvider);
+        if (setCookie)
+        {
+            _ = _js.SetCookieAsync(cityCookie , ToDTO(city) , _dataProtectionProvider);
+        }
     }
     private static CityDTO ToDTO(CityVO city) => new()
     {

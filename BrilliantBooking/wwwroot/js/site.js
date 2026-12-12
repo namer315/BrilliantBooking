@@ -9,6 +9,19 @@ window.setCookie = function (name, value, days = 30) {
     document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Strict${secure}`;
 };
 
+window.getCookie = function (name) {
+    const prefix = encodeURIComponent(name) + '=';
+    const parts = document.cookie ? document.cookie.split('; ') : [];
+
+    for (const part of parts) {
+        if (part.startsWith(prefix)) {
+            return decodeURIComponent(part.substring(prefix.length));
+        }
+    }
+
+    return null;
+};
+
 window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };

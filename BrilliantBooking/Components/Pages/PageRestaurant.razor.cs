@@ -1,12 +1,13 @@
+using BrilliantBooking.Components.Shared;
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
-using BrilliantBooking.Components.Shared;
 using Data.DTO;
 using Data.VO;
 using Data.VO.Location;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
 using FDM;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using System.ComponentModel.DataAnnotations;
 using static Data.VO.MenuVO;
@@ -19,7 +20,8 @@ public partial class PageRestaurant
 {
     private RestaurantVO Restaurant = new RestaurantVO();
     private RestaurantFDM _fdm = new RestaurantFDM();
-    private CuisineFDM _cuisineFdm = new CuisineFDM();
+
+    [Inject] public SiteService SiteService { get; set; }
 
     private IList<CountryVO> CountryList { get; set; } = new List<CountryVO>();
     private IList<CityVO> CityList { get; set; } = new List<CityVO>();
@@ -185,7 +187,17 @@ public partial class PageRestaurant
             Restaurant = await _fdm.GetRestaurantBy(id).ShowProcessing(this);
         }
         else
+        {
             Restaurant = await _fdm.GetNew().ShowProcessing(this);
+
+            SiteService.OnSearch = () =>
+            {
+                Restaurant.City = SiteService.City;
+                SelectedCityId = Restaurant.City?.Id ?? Guid.Empty;
+                SelectedCountryId = Restaurant.City?.Country?.Id ?? Guid.Empty;
+            };
+
+        }
     }
 
     protected string? ErrorText(string key) => Errors.GetValueOrDefault(key);
