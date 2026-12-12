@@ -95,21 +95,14 @@
                 case 1:
                     <fieldset class="space-y-5">
                         <legend class="text-lg font-semibold text-stone-900 dark:text-white">Location and contact</legend>
-                        <div>
-                            <label for="address" class="block text-sm font-medium mb-1.5">Address</label>
-                            <InputText id="address" class="@InputClass" @bind-Value="Restaurant.Address" placeholder="Street, suburb, city" />
-                            @if (ErrorText(nameof(Restaurant.Address)) is { } addrErr)
-                            {
-                                <p class="mt-1 text-xs text-apple-red" role="alert">@addrErr</p>
-                            }
-                        </div>
-                        <div>
-                            <label for="location" class="block text-sm font-medium mb-1.5">Location</label>
-                            <InputText id="location" class="@InputClass" @bind-Value="Restaurant.Location" placeholder="Area, city" />
-                            @if (ErrorText(nameof(Restaurant.Location)) is { } locErr)
-                            {
-                                <p class="mt-1 text-xs text-apple-red" role="alert">@locErr</p>
-                            }
+                        <div class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-apple-blue/40 bg-apple-blue/5 px-4 py-3">
+                            <p class="text-sm text-stone-600 dark:text-stone-300">Fill in your country, city, and address automatically.</p>
+                            <button type="button" @onclick="UseCurrentLocation" disabled="@IsDetectingLocation"
+                                    aria-busy="@IsDetectingLocation"
+                                    class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-apple-blue bg-white/70 dark:bg-stone-900/70 border border-apple-blue/30 hover:bg-apple-blue/10 transition disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue motion-reduce:transition-none">
+                                <i class="fa-solid @(IsDetectingLocation ? "fa-spinner fa-spin" : "fa-location-crosshairs")" aria-hidden="true"></i>
+                                @(IsDetectingLocation ? "Detecting…" : "Use current location")
+                            </button>
                         </div>
                         <div class="grid sm:grid-cols-2 gap-5">
                             <div>
@@ -137,6 +130,22 @@
                                     <p class="mt-1 text-xs text-apple-red" role="alert">@cityErr</p>
                                 }
                             </div>
+                        </div>
+                        <div>
+                            <label for="address" class="block text-sm font-medium mb-1.5">Address</label>
+                            <InputText id="address" class="@InputClass" @bind-Value="Restaurant.Address" placeholder="Street, suburb, city" />
+                            @if (ErrorText(nameof(Restaurant.Address)) is { } addrErr)
+                            {
+                                <p class="mt-1 text-xs text-apple-red" role="alert">@addrErr</p>
+                            }
+                        </div>
+                        <div>
+                            <label for="location" class="block text-sm font-medium mb-1.5">Location</label>
+                            <InputText id="location" class="@InputClass" @bind-Value="Restaurant.Location" placeholder="Area, city" />
+                            @if (ErrorText(nameof(Restaurant.Location)) is { } locErr)
+                            {
+                                <p class="mt-1 text-xs text-apple-red" role="alert">@locErr</p>
+                            }
                         </div>
                         <div class="grid sm:grid-cols-2 gap-5">
                             <div>

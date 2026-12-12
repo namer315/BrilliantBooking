@@ -1,7 +1,9 @@
+using BrilliantBooking.Common;
 using BrilliantBooking.Components.Shared;
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using Data.DTO;
+using Data.DTO.Common;
 using Data.VO;
 using Data.VO.Location;
 using Data.VO.Operations;
@@ -28,6 +30,7 @@ public partial class PageRestaurant
     private Guid SelectedCountryId { get; set; }
     private Guid SelectedCityId { get; set; }
     private bool IsLoadingCities { get; set; }
+    protected bool IsDetectingLocation { get; set; }
 
     protected const string InputClass = "w-full rounded-xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md px-4 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue";
 
@@ -166,6 +169,30 @@ public partial class PageRestaurant
         Restaurant.City = CityList.FirstOrDefault(city => city.Id == SelectedCityId);
     }
 
+    protected async Task UseCurrentLocation()
+    {
+        if (IsDetectingLocation)
+        {
+            return;
+        }
+
+        IsDetectingLocation = true;
+
+        try
+        {
+            CityVO city = await SiteHelper.GetCity(JS);
+            await SetCity(city);
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
+        }
+        finally
+        {
+            IsDetectingLocation = false;
+        }
+    }
+
     private async Task LoadCities(Guid countryId)
     {
         IsLoadingCities = true;
@@ -194,11 +221,7 @@ public partial class PageRestaurant
             {
                 try
                 {
-                    SelectedCountryId = SiteService.City?.Country?.Id ?? Guid.Empty;
-                    await OnCountryChanged();
-                    Restaurant.City = SiteService.City;
-                    SelectedCityId = Restaurant.City?.Id ?? Guid.Empty;
-                    StateHasChanged();
+                    await SetCity(SiteService.City);
                 }
                 catch (Exception ex)
                 {
@@ -207,6 +230,18 @@ public partial class PageRestaurant
             };
 
         }
+    }
+
+    private async Task SetCity(CityVO city)
+    {
+        if (city is null)
+            return;
+
+        SelectedCountryId = city?.Country?.Id ?? Guid.Empty;
+        await OnCountryChanged();
+        Restaurant.City = city;
+        SelectedCityId = city?.Id ?? Guid.Empty;
+        StateHasChanged();
     }
 
     protected string? ErrorText(string key) => Errors.GetValueOrDefault(key);
