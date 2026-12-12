@@ -236,15 +236,24 @@
                                         @if (booking.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
                                         {
                                             <div class="booking-actions" role="group" aria-label="Actions for @booking.Reference">
-                                                @if (booking.Status == BookingVO.BookingStatus.Active)
+                                                @switch (booking.Status)
                                                 {
-                                                    <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                    case BookingVO.BookingStatus.Active:
+                                                    {
+                                                        <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                    }
+                                                    break;
                                                 }
                                                 <button type="button" class="booking-action-button cancel" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.Cancelled)">Cancel</button>
                                             </div>
                                         }
                                         else
                                         {
+                                            @if(booking.Status is BookingVO.BookingStatus.Cancelled && booking.ToDateTimeUTC > DateTime.UtcNow)
+                                                    {
+                                                        <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                    }
+                                                    
                                             <label class="booking-status-label status-@booking.Status.ToString().ToLowerInvariant()">@GetBookingStatusLabel(booking.Status)</label>
                                         }
                                     </td>

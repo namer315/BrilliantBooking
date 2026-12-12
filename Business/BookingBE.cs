@@ -83,9 +83,34 @@ public class BookingBE
             //    break;
             //case BookingStatus.Past:
             //    break;
-            //case BookingStatus.Cancelled:
+            case BookingStatus.Cancelled:
+            {
+                switch (status)
+                {
+                    case BookingStatus.CheckedIn:
+                    {
+                        if(booking.ToDateTimeUTC < DateTime.UtcNow)
+                            throw new AppException(
+                                ErrorCode.BookingStatusChangeNotAllowed ,
+                                booking.Status ,
+                                status);
 
-            //    break;
+                        booking.Status = BookingStatus.Active;
+                        //booking.BookingTable.Status = TableVO.TableStatus.Available;
+                        await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status);
+                        //await _dao.Update(booking.BookingTable , nameof(TableVO.Status) , booking.BookingTable.Status);
+                        await ChangeBookingStatus(booking , BookingStatus.CheckedIn);
+                    }
+                    break;
+                    default:
+                        throw new AppException(
+                            ErrorCode.BookingStatusChangeNotAllowed ,
+                            booking.Status ,
+                            status);
+                }
+            }
+            break;
+            break;
             default:
                 throw new AppException(
                     ErrorCode.BookingStatusChangeNotAllowed ,
@@ -122,7 +147,7 @@ public class BookingBE
         }
 
         foreach (TableVO table in tableList.Where(x => !bookingList.Any(y => y.BookingTable?.Id == x.Id)))
-        {
+        {   
             table.Status = TableVO.TableStatus.Available;
         }
         if (booking.BookingTable is not null
