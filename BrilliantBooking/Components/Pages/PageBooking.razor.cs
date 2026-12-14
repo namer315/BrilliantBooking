@@ -114,18 +114,26 @@ public partial class PageBooking
 
     private async Task GoToBookingStep(int step)
     {
-        if (step > 2 && Booking.BookingTable is null)
+        try
         {
-            ShowWarning("Please select a table before continuing.");
-            return;
+            await _fdm.ValidateTap(step - 1 , Booking);
+            if (step > 2 && Booking.BookingTable is null)
+            {
+                ShowWarning("Please select a table before continuing.");
+                return;
+            }
+
+            bool enteringTableSelection = Booking.Step != 2 && step == 2;
+            Booking.Step = step;
+
+            if (enteringTableSelection)
+            {
+                await CheckAvilableTables();
+            }
         }
-
-        bool enteringTableSelection = Booking.Step != 2 && step == 2;
-        Booking.Step = step;
-
-        if (enteringTableSelection)
+        catch(Exception ex)
         {
-            await CheckAvilableTables();
+            ShowException(ex);
         }
     }
 

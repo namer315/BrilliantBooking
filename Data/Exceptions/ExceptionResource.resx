@@ -141,4 +141,7 @@
   <data name="ArrivalStatusChangeNotAllowed" xml:space="preserve">
     <value>The arrival status cannot be changed from '{0}' to '{1}'.</value>
   </data>
+  <data name="InvalidValue" xml:space="preserve">
+    <value>The value '{1}' of '{0}' is not valid.</value>
+  </data>
 </root>

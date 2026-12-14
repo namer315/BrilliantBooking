@@ -73,5 +73,6 @@ public enum ErrorCode
     /// The field name is inserted into the <c>{0}</c> placeholder of the localized message.
     /// </summary>
     FieldIsRequired,
-    EmailAlreadyExists
+    EmailAlreadyExists,
+    InvalidValue
 }

@@ -25,4 +25,7 @@ public class BookingFDM
 
     public async Task<BookingVO> Persist(BookingVO booking)
         => await _be.Persist(booking);
+
+    public async Task ValidateTap(int tab , BookingVO booking)
+        => await _be.ValidateTap(tab, booking);
 }

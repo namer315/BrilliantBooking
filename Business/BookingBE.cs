@@ -219,6 +219,16 @@ public class BookingBE
         return booking;
     }
 
+    public async Task ValidateTap(int tab , BookingVO booking)
+    {
+        switch(tab)
+        {
+            case 1:
+                Validation1Tap(booking);
+                break;
+        }
+    }
+
     private async Task Validation(BookingVO booking)
     {
         await _dao.GetNextUniqueCode(booking);
@@ -226,5 +236,17 @@ public class BookingBE
 
         if(booking.BookingTable is null)
             throw new AppException(ErrorCode.FieldIsRequired, nameof(booking.BookingTable));
+
+        Validation1Tap(booking);
+    }
+
+    private void Validation1Tap(BookingVO booking)
+    {
+        if (booking.GuestCount <= 0)
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
+        if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
+            throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
+        if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
+            throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
     }
 }
