@@ -21,7 +21,7 @@ public partial class PageDashboard : PageBase
 {
     private readonly DashboardFDM _fdm = new();
     //private readonly DashboardSH Search = new();
-    private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard, BookingStatusList = DefaultStatus};
+    private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard , BookingStatusList = DefaultStatus };
 
     private IList<RestaurantVO> ResturantList = new List<RestaurantVO>();
     private IList<BookingVO> BookingList = new List<BookingVO>();
@@ -45,20 +45,19 @@ public partial class PageDashboard : PageBase
         ? FloorList[_selectedFloorIndex]
         : null;
     private IList<TableVO> TableList => SelectedFloor?.TableList ?? new List<TableVO>();
-    private IList<ArrivalVO> Arrivals { get; } = new List<ArrivalVO>();
 
     private BookingDashboardSummaryDTO BookingSummary { get; set; } = new();
 
     private int ActiveTableCount => TableList.Count(table => table.Status != TableVO.TableStatus.Available);
     private int ReservedTableCount => TableList.Count(table => table.Status == TableVO.TableStatus.Reserved);
-    private string NextArrivalTime => Arrivals.Count == 0 ? "--:--" : Arrivals.Min(arrival => arrival.Time).ToString(@"hh\:mm");
+    private string NextArrivalTime => ArrivalList is not { Count: > 0 } ? "--:--" : ArrivalList.Min(arrival => arrival.Time).ToString(@"hh\:mm");
 
     private int StatusPercentage(int count) =>
         BookingSummary.TotalBookings == 0 ? 0 : count * 100 / BookingSummary.TotalBookings;
 
     protected override async Task OnInitializedAsync()
     {
-        
+
     }
 
 
@@ -89,7 +88,7 @@ public partial class PageDashboard : PageBase
             Search.TimeZoneInfo = TimeZoneInfo;
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
-            BookingSummary = await _fdm.GetBookingSummary(BookingList, Search);
+            BookingSummary = await _fdm.GetBookingSummary(BookingList , Search);
 
         }).ShowProcessing(this);
 
@@ -131,16 +130,13 @@ public partial class PageDashboard : PageBase
             NavigateToNew(MenuVO.NavigationRoutes.Resturant);
 
         Search.Resturant = ResturantList.FirstOrDefault();
-
-        PopulateSampleArrivals();
     }
 
     private async Task OnVenueChanged(ChangeEventArgs args)
     {
         if (ResturantList is { Count: > 0 } && Guid.TryParse(args.Value?.ToString() , out Guid resturantId))
         {
-            Search.Resturant = ResturantList.FirstOrDefault(x => x.Id == resturantId);            
-            PopulateSampleArrivals();
+            Search.Resturant = ResturantList.FirstOrDefault(x => x.Id == resturantId);
             await dgSearch();
         }
     }
@@ -193,7 +189,7 @@ public partial class PageDashboard : PageBase
 
     private async Task ApplyDateShortcutAsync(BookingDateShortcut shortcut)
     {
-        var (from, to) = GetDateShortcutRange(shortcut, Search.TimeZoneInfo.LocalNow.Date);
+        var (from , to) = GetDateShortcutRange(shortcut , Search.TimeZoneInfo.LocalNow.Date);
         Search.FromDateTimeLocal = from.ToStartOfDay();
         Search.ToDateTimeLocal = to.ToEndOfDay();
         await RefreshBooking();
@@ -201,17 +197,17 @@ public partial class PageDashboard : PageBase
 
     private bool IsDateShortcutActive(BookingDateShortcut shortcut)
     {
-        var (from, to) = GetDateShortcutRange(shortcut, Search.TimeZoneInfo.LocalNow.Date);
+        var (from , to) = GetDateShortcutRange(shortcut , Search.TimeZoneInfo.LocalNow.Date);
         return Search.FromDateTimeLocal?.Date == from.Date && Search.ToDateTimeLocal?.Date == to.Date;
     }
 
-    private static (DateTime From, DateTime To) GetDateShortcutRange(BookingDateShortcut shortcut, DateTime today) => shortcut switch
+    private static (DateTime From , DateTime To) GetDateShortcutRange(BookingDateShortcut shortcut , DateTime today) => shortcut switch
     {
-        BookingDateShortcut.Today => (today, today),
-        BookingDateShortcut.Tomorrow => (today.AddDays(1), today.AddDays(1)),
-        BookingDateShortcut.ThisWeek => (today, today.AddDays((7 - (int)today.DayOfWeek) % 7)),
-        BookingDateShortcut.ThisMonth => (today, new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month))),
-        _ => (today, today)
+        BookingDateShortcut.Today => (today , today),
+        BookingDateShortcut.Tomorrow => (today.AddDays(1) , today.AddDays(1)),
+        BookingDateShortcut.ThisWeek => (today , today.AddDays((7 - (int)today.DayOfWeek) % 7)),
+        BookingDateShortcut.ThisMonth => (today , new DateTime(today.Year , today.Month , DateTime.DaysInMonth(today.Year , today.Month))),
+        _ => (today , today)
     };
 
     private static string GetDateShortcutLabel(BookingDateShortcut shortcut) => shortcut switch
@@ -237,11 +233,11 @@ public partial class PageDashboard : PageBase
         _ => status.ToString()
     };
 
-    private async Task ChangeBookingStatusAsync(BookingVO booking, BookingVO.BookingStatus status)
+    private async Task ChangeBookingStatusAsync(BookingVO booking , BookingVO.BookingStatus status)
     {
         try
         {
-            await _fdm.ChangeBookingStatus(booking, status).ShowProcessing(this);
+            await _fdm.ChangeBookingStatus(booking , status).ShowProcessing(this);
             await dgSearch();
         }
         catch (Exception ex)
@@ -272,7 +268,7 @@ public partial class PageDashboard : PageBase
         _isArrivalDialogOpen = true;
     }
 
-    private void HandleArrivalKeyDown(KeyboardEventArgs args, ArrivalVO arrival)
+    private void HandleArrivalKeyDown(KeyboardEventArgs args , ArrivalVO arrival)
     {
         if (args.Key is "Enter" or " ")
         {
@@ -285,11 +281,11 @@ public partial class PageDashboard : PageBase
         _isArrivalDialogOpen = isOpen;
     }
 
-    private async Task OnArrivalStatusChanged((ArrivalVO Arrival, ArrivalStatus Status) change)
+    private async Task OnArrivalStatusChanged((ArrivalVO Arrival , ArrivalStatus Status) change)
     {
         try
         {
-            await _fdm.ChangeStatus(change.Arrival, change.Status);
+            await _fdm.ChangeStatus(change.Arrival , change.Status);
             _isArrivalDialogOpen = false;
             await dgSearch();
         }
@@ -309,7 +305,6 @@ public partial class PageDashboard : PageBase
             {
                 //ResturantList = venues;
                 _selectedVenueIndex = Math.Min(_selectedVenueIndex , ResturantList.Count - 1);
-                PopulateSampleArrivals();
             }
         }
         catch (Exception ex)
@@ -336,7 +331,7 @@ public partial class PageDashboard : PageBase
     private int GetTableY(int tableIndex) => 110 + tableIndex / 4 * 100;
 
     private int GetFloorPlanHeight()
-        => Math.Max(450, (TableList.Count + 3) / 4 * 100 + 90);
+        => Math.Max(450 , (TableList.Count + 3) / 4 * 100 + 90);
 
     private int GetFloorBoundaryHeight() => GetFloorPlanHeight() - 40;
 
@@ -380,85 +375,6 @@ public partial class PageDashboard : PageBase
         return remaining.TotalHours >= 1
             ? $"{(int)remaining.TotalHours}h {remaining.Minutes}m left"
             : $"{remaining.Minutes}m left";
-    }
-
-    private void PopulateSampleArrivals()
-    {
-        Arrivals.Clear();
-        foreach (var arrival in new[]
-        {
-            new ArrivalVO
-            {
-                Time = new TimeSpan(19, 30, 0), GuestName = "Vance Party", PartySize = 4,
-                TableName = "Table 04", Tags = "Gluten-Free", Status = ArrivalStatus.Seated, Restaurant = Search.Resturant
-            },
-            new ArrivalVO
-            {
-                Time = new TimeSpan(19, 45, 0), GuestName = "Dr. A. Smith", PartySize = 2,
-                TableName = "Table 12", Tags = "VIP", Status = ArrivalStatus.Expected, Restaurant = Search.Resturant
-            },
-            new ArrivalVO
-            {
-                Time = new TimeSpan(20, 15, 0), GuestName = "Claire Dupont", PartySize = 6,
-                TableName = "Patio Booth P1", Tags = "Birthday", Status = ArrivalStatus.Expected, Restaurant = Search.Resturant
-            }
-        })
-        {
-            Arrivals.Add(arrival);
-        }
-    }
-
-    private static IList<RestaurantVO> CreateSampleVenues()
-    {
-        return new List<RestaurantVO>
-        {
-            CreateSampleVenue("Ocean Grill & Raw Bar", "Seafood", 3, 25),
-            CreateSampleVenue("Le Petit Manoir", "French", 4, 18),
-            CreateSampleVenue("Kuro Omakase", "Japanese", 4, 14),
-            CreateSampleVenue("La Trattoria del Sol", "Italian", 2, 20)
-        };
-    }
-
-    private static RestaurantVO CreateSampleVenue(string name, string cuisine, int priceLevel, int tableCount)
-    {
-        var venue = new RestaurantVO
-        {
-            Id = Guid.NewGuid(),
-            Name = name,
-            PriceLevel = priceLevel,
-            Location = "Cape Town",
-            FloorList = new List<FloorVO>()
-        };
-        var floor = new FloorVO { Id = Guid.NewGuid(), Name = "Main floor", Restaurant = venue };
-        floor.TableList = CreateSampleTables(tableCount, floor);
-        venue.FloorList.Add(floor);
-        venue.CuisineList.Add(new RestaurantCuisineVO { Restaurant = venue, Cuisine = new CuisineVO { Name = cuisine } });
-        return venue;
-    }
-
-    private static IList<TableVO> CreateSampleTables(int tableCount, FloorVO floor)
-    {
-        var tables = new List<TableVO>();
-        for (var index = 0; index < Math.Min(tableCount, 8); index++)
-        {
-            tables.Add(new TableVO
-            {
-                Id = Guid.NewGuid(),
-                Name = $"T-{index + 1:00}",
-                Capacity = index % 3 == 0 ? 4 : 2,
-                GuestCount = index % 3 == 0 ? 4 : 2,
-                Zone = index % 2 == 0 ? "Indoor" : "Terrace",
-                Status = index switch
-                {
-                    1 => TableVO.TableStatus.Reserved,
-                    2 => TableVO.TableStatus.Selected,
-                    _ => TableVO.TableStatus.Available
-                },
-                Floor = floor
-            });
-        }
-
-        return tables;
     }
 
     private static string GetTimeLeft(BookingVO booking)
