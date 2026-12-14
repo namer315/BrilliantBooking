@@ -18,9 +18,12 @@ public partial class PageBooking
     private BookingFDM _fdm = new();
 
     #region SupplyParameterFromQuery
-    private Guid? restaurantId;
+    private Guid? _restaurantId;
     [SupplyParameterFromQuery]
-    public string? qR { set => value.ValidateQueryGuidParameter(NavigationManager , "Restaurant" , guid => restaurantId = guid); }
+    public string? qR { set => value.ValidateQueryGuidParameter(NavigationManager , "Restaurant" , guid => _restaurantId = guid); }
+    private Guid? _reBookingId;
+    [SupplyParameterFromQuery]
+    public string? qRB { set => value.ValidateQueryGuidParameter(NavigationManager , "Restaurant" , guid => _reBookingId = guid); }
 
     #endregion
 
@@ -67,7 +70,15 @@ public partial class PageBooking
         }
         else
         {
-            Booking = await _fdm.GetNew(restaurantId.Value).ShowProcessing(this);
+            if(_reBookingId.HasValue)
+            {
+                Booking = await _fdm.ReBook(_reBookingId.Value).ShowProcessing(this);
+                await CheckAvilableTables();
+            }
+            else if (_restaurantId.HasValue)
+            {
+                Booking = await _fdm.GetNew(_restaurantId.Value).ShowProcessing(this);
+            }
         }
         Booking.TimeZoneInfo = TimeZoneInfo;
         StateHasChanged();
@@ -139,7 +150,7 @@ public partial class PageBooking
 
     private void SelectDateShortcut(int offset)
     {
-        Booking.Date = GetShortcutDate(offset);
+        Booking.FromDateTimeUTC = GetShortcutDate(offset);
     }
 
     //private void OnDateChanged(ChangeEventArgs e)
@@ -150,9 +161,9 @@ public partial class PageBooking
     //    }
     //}
 
-    private DateOnly GetShortcutDate(int offset)
+    private DateTime GetShortcutDate(int offset)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var today = DateTime.UtcNow;
 
         return offset switch
         {

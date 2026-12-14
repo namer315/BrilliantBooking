@@ -77,9 +77,9 @@ internal static class EmailBuilderBE
         var restaurantName = GetValue(restaurant?.Name, "Your restaurant");
         var customerName = GetValue(customer?.Name, "Guest");
         var reference = GetValue(booking.Reference, "Not provided");
-        var date = booking.Date == default
+        var date = booking.FromDateTimeLocal == default
             ? "Date to be confirmed"
-            : booking.Date.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture);
+            : booking.FromDateTimeLocal.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture);
         var time = FormatTimeRange(booking.FromTime, booking.ToTime, booking.Time);
 
         var html = new StringBuilder(8000);

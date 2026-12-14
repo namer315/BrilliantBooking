@@ -3,6 +3,7 @@ using Business.Extensions;
 using Data.DAO;
 using Data.DTO.Common;
 using Data.Exceptions;
+using Data.Extensions;
 using Data.Localization;
 using Data.Managers;
 using Data.Search;
@@ -192,9 +193,9 @@ public class BookingBE
         DateTime utcNow = DateTime.UtcNow.AddHours(1);
         booking.FromDateTimeUTC = utcNow;
         booking.ToDateTimeUTC = utcNow.AddHours(1);
-        booking.Date = DateOnly.FromDateTime(utcNow);
-        booking.FromTime = utcNow.TimeOfDay;
-        booking.ToTime = utcNow.AddHours(1).TimeOfDay;
+        //booking.Date = DateOnly.FromDateTime(utcNow);
+        //booking.FromTime = utcNow.TimeOfDay;
+        //booking.ToTime = utcNow.AddHours(1).TimeOfDay;
 
         booking.Customer = UserSessionManager.CurrentUser.Customer;
 
@@ -246,11 +247,35 @@ public class BookingBE
 
     private void Validation1Tap(BookingVO booking)
     {
-        if (booking.GuestCount <= 0)
-            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
-        if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
-            throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
-        if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
-            throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
+        if (UserSessionManager.IskeyExist && UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client)
+        {
+            if (booking.GuestCount <= 0)
+                throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
+            if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
+                throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
+            if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
+                throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
+        }
+    }
+
+    public async Task<BookingVO> ReBook(Guid bookingId)
+    {
+        BookingVO booking = (await _dao.GetBookingBy(bookingId)).EntityClone();
+
+        booking.Id = Guid.Empty;
+        booking.Code = string.Empty;
+        booking.Number = 0;
+
+        booking.Reference = string.Empty;
+        booking.Status = BookingVO.BookingStatus.Active;
+
+        DateTime utcNow = DateTime.UtcNow.AddHours(1);
+        booking.FromDateTimeUTC = utcNow;
+        booking.ToDateTimeUTC = utcNow.AddHours(1);
+
+        await _dao.GetNextUniqueCode(booking);
+        await _dao.GetNextUniqueNumber(booking);
+
+        return booking;
     }
 }

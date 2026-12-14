@@ -1,11 +1,12 @@
 using BrilliantBooking.Extensions;
+using BrilliantBooking.Services;
 using Data.Search;
 using Data.VO;
-using BrilliantBooking.Services;
 using Data.VO.Booking;
 using Data.VO.Restaurant;
 using FDM;
 using Microsoft.JSInterop;
+using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
 
 namespace BrilliantBooking.Components.Pages;
@@ -54,6 +55,8 @@ public partial class PageBookingList
     {
         Search.Customer = Customer;
         Search.TimeZoneInfo = TimeZoneInfo;
+
+        _= _fdm.ProcessSite();
     }
 
     private async Task dgSearch()
@@ -80,8 +83,8 @@ public partial class PageBookingList
     public void ModifyBooking(BookingVO booking) =>
         NavigationManager.NavigateToBooking(booking.Id);
 
-    public void RebookRestaurant(RestaurantVO restaurant) =>
-        NavigationManager.NavigateTo($"/App/Restaurant/{restaurant.Id}");
+    public void RebookRestaurant(BookingVO booking) =>
+        NavigationManager.NavigateToBooking(rebook: booking);
 
     public string FormatDate(DateTime date) =>
         date == DateTime.Today ? "Today" : date.ToString("d MMM yyyy");

@@ -28,4 +28,10 @@ public class BookingFDM
 
     public async Task ValidateTap(int tab , BookingVO booking)
         => await _be.ValidateTap(tab, booking);
+
+    public async Task ProcessSite()
+        => await new SiteBE().ProcessSite();
+
+    public async Task<BookingVO> ReBook(Guid bookingId)
+        => await _be.ReBook(bookingId);
 }

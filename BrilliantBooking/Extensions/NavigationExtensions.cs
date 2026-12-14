@@ -1,6 +1,7 @@
 ﻿using Data.Managers;
 using Data.Services;
 using Data.VO;
+using Data.VO.Booking;
 using Data.VO.Restaurant;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
@@ -20,12 +21,15 @@ public static class NavigationExtensions
         NavigationManager.NavigateTo(uri , true);
     }
 
-    public static void NavigateToBooking(this NavigationManager NavigationManager , Guid? id = null , RestaurantVO restaurant = null)
+    public static void NavigateToBooking(this NavigationManager NavigationManager , Guid? id = null , RestaurantVO restaurant = null, BookingVO rebook = null)
     {
         IDictionary<string , string?> queryString = new Dictionary<string , string>();
 
         if (restaurant is not null)
             queryString["qR"] = restaurant.Id.ToString();
+        else if(rebook is not null)
+            queryString["qRB"] = rebook.Id.ToString();
+
         string uri;
         if (id is null)
         {
