@@ -90,6 +90,9 @@ public partial class PageDashboard : PageBase
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
             BookingSummary = await _fdm.GetBookingSummary(BookingList , Search);
 
+            
+            _= _fdm.ProcessSite();
+
         }).ShowProcessing(this);
 
         _selectedFloorIndex = 0;

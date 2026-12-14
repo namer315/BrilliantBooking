@@ -72,6 +72,19 @@ public partial class Program
                 await next();
 
             });
+            #if DEBUG
+
+            // Redirect root URL (/) to Swagger UI
+            //app.Use(async (context , next) =>
+            //{
+            //    if (context.Request.Path == "/")
+            //    {
+            //        context.Response.Redirect("/App/Restaurant/New");
+            //        return;
+            //    }
+            //    await next();
+            //});
+            #endif
 
             app.UseAntiforgery();
 

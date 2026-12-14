@@ -42,4 +42,7 @@ public class DashboardFDM
 
     public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
         => await new ArrivalBE().ChangeStatus(arrival , status);
+
+    public async Task ProcessSite()
+        => await new SiteBE().ProcessSite();
 }

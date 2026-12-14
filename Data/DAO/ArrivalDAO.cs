@@ -1,10 +1,26 @@
 ﻿using Data.Search;
+using Data.VO.Booking;
 using Data.VO.Operations;
+using NHibernate;
 
 namespace Data.DAO;
 
 public class ArrivalDAO : NHibernateRepository
 {
+    public async Task<ArrivalVO> GetArrivalBy(Guid id)
+    {
+        IQuery query = Session.CreateQuery(@"
+            SELECT arrival
+            FROM ArrivalVO arrival
+                LEFT JOIN arrival.Booking booking
+            WHERE arrival.Id = :id
+        ")
+            .SetParameter("id" , id)
+            .SetMaxResults(1);
+
+        return await query.UniqueResultAsync<ArrivalVO>();
+    }
+
     public async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
     {
         IList<string> conditionList = new List<string>();

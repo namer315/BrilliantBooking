@@ -22,6 +22,7 @@ public class SiteService
         => City is not null ? $"{City.Name}, {City.Country.CountryCode}" : "Select Location";
     public HashSet<int> Favorites { get; } = new();
 
+    private bool IsInitialized { get; set; } = false;
     public event Action? Changed;
     public Action? OnSearch;
 
@@ -36,6 +37,10 @@ public class SiteService
     {
         try
         {
+            if(IsInitialized)
+                return;
+
+            IsInitialized = true;
             //City ??= await _js.GetCookieAsync<CityVO>(cityCookie , _dataProtectionProvider);
             if (City is not null)
                 return;

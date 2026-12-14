@@ -19,6 +19,7 @@ public class BookingBE
 
     public async Task ChangeBookingStatus(BookingVO booking , BookingStatus status)
     {
+        booking = await _dao.GetBookingBy(booking.Id);
         switch (booking.Status)
         {
             case BookingStatus.Active:
@@ -26,7 +27,6 @@ public class BookingBE
                 switch (status)
                 {
                     case BookingStatus.CheckedIn:
-                        booking = await _dao.GetBookingBy(booking.Id);
                         booking.Status = status;
                         //booking.BookingTable.Status = TableVO.TableStatus.Seated;
 
@@ -47,6 +47,10 @@ public class BookingBE
                         //await _dao.Update(booking.BookingTable , nameof(TableVO.Status) , booking.BookingTable.Status);
                         break;
                     case BookingStatus.Cancelled:
+                        //booking = await _dao.GetBookingBy(booking.Id);
+                        //if (booking.Arrival is not null)
+                        //    booking.Arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
+                        //await Persist(booking);
                         booking.Status = status;
                         await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status);
                         break;
@@ -160,10 +164,10 @@ public class BookingBE
 
     public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
     {
-        if(!UserSessionManager.IskeyExist
-            || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client && UserSessionManager.CurrentUser.Customer is null)
-            || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Owner && search.Resturant is null))
-            throw new AppException(ErrorCode.AccessDenied);
+        //if(!UserSessionManager.IskeyExist
+        //    || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client && UserSessionManager.CurrentUser.Customer is null)
+        //    || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Owner && search.Resturant is null))
+        //    throw new AppException(ErrorCode.AccessDenied);
         IList<BookingVO> bookingList = await _dao.GetBookingBy(search);
         foreach (BookingVO booking in bookingList)
         {

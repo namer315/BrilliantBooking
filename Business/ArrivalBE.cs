@@ -14,9 +14,11 @@ namespace Business;
 public class ArrivalBE
 {
     private ArrivalDAO _dao = new ArrivalDAO();
-
+    private BookingBE _bookingBE = new();
     public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
     {
+        arrival = await _dao.GetArrivalBy(arrival.Id);
+
         switch (arrival.Status)
         {
             case ArrivalVO.ArrivalStatus.Arrived:
@@ -31,10 +33,22 @@ public class ArrivalBE
                     }
                     break;
                     case ArrivalVO.ArrivalStatus.Cancelled:
+                    {
                         arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
+
                         await Persist(arrival);
-                        break;
+                        arrival.Booking.Arrival = null;
+                        await _bookingBE.Persist(arrival.Booking);
+                    }
+                    break;
+                    case ArrivalVO.ArrivalStatus.Completed:
+                    {
+                        arrival.Status = ArrivalVO.ArrivalStatus.Completed;
+                        arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
+                        await Persist(arrival);
+                    }
+                    break;
                     default:
                         throw new AppException(
                             ErrorCode.ArrivalStatusChangeNotAllowed ,
@@ -57,6 +71,17 @@ public class ArrivalBE
                         await Persist(arrival);
                     }
                     break;
+                    case ArrivalVO.ArrivalStatus.Cancelled:
+                    {
+                        arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
+                        arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
+                        arrival.Booking.Status= BookingVO.BookingStatus.Cancelled;
+
+                        await Persist(arrival);
+                        await _bookingBE.Persist(arrival.Booking);
+                    }
+                    break;
+                    break;
                     default:
                         throw new AppException(
                             ErrorCode.ArrivalStatusChangeNotAllowed ,
@@ -65,6 +90,17 @@ public class ArrivalBE
                         break;
                 }
 
+            }
+            break;
+            case ArrivalVO.ArrivalStatus.Cancelled:
+            {
+                switch (status)
+                {
+                    case ArrivalVO.ArrivalStatus.Completed:
+                        arrival.Booking.Status = BookingVO.BookingStatus.Cancelled;
+                        await Persist(arrival);
+                        break;
+                }
             }
             break;
             default:
