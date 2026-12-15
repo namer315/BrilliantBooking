@@ -3,6 +3,7 @@ using BrilliantBooking.Components.Pages.Owner;
 using BrilliantBooking.Services;
 using Data.DTO;
 using Data.Exceptions;
+using Data.Services;
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Customer;
@@ -30,6 +31,7 @@ public sealed class PageDashboardTests : TestContext
 
         Services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         Services.AddSingleton<SessionService>();
+        Services.AddSingleton<NHibernateSessionScope>();
         Services.AddSingleton<LoadingService>();
         Services.AddSingleton(_messageBox.Object);
         Services.AddSingleton(_fdm.Object);

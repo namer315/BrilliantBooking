@@ -45,6 +45,7 @@ public partial class PageBase : IDisposable
         }
     }
 
+    [Inject] private NHibernateSessionScope NHibernateSessionScope { get; set; } = default!;
     [Inject] private IMessageBoxService MessageBoxService { get; set; } = default!;
     [Inject] public LoadingService LoadingService { get; set; } = default!;
 

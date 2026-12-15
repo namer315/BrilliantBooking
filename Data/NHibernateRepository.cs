@@ -31,22 +31,44 @@ public class NHibernateRepository
     }
 
     /// <summary>
-    /// Gets the current session or creates a new one if needed.
-    /// Improved for WinForms and async/threaded scenarios.
+    /// Gets the current open session or creates a new one if needed.
     /// </summary>
     public static ISession GetSession()
     {
         var sessionFactory = NHibernateSessionFactory.SessionFactory;
         if (sessionFactory is null || sessionFactory.IsClosed)
-            return null;
+        {
+            throw new InvalidOperationException("The NHibernate session factory is not initialized or has been closed.");
+        }
 
-        return _session.Value ??= sessionFactory.OpenSession();
+        var currentSession = _session.Value;
+        if (currentSession is not null)
+        {
+            if (currentSession.IsOpen)
+            {
+                return currentSession;
+            }
+
+            _session.Value = null;
+            currentSession.Dispose();
+        }
+
+        var openSession = sessionFactory.OpenSession();
+        _session.Value = openSession;
+        return openSession;
         //var reusable = TryReuseOrReconnect(_session.Value , "Session reconnect failed, creating new session");
         //if (reusable is not null)
         //    return reusable;
 
         //_session.Value = OpenTrackedSession(sessionFactory);
         //return _session.Value;
+    }
+
+    public static void CloseSession()
+    {
+        var session = _session.Value;
+        _session.Value = null;
+        session?.Dispose();
     }
 
     /// <summary>
@@ -142,7 +164,7 @@ public class NHibernateRepository
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        using var session = GetSession();
+        var session = GetSession();
         using var transaction = session.BeginTransaction();
 
         try
@@ -165,7 +187,7 @@ public class NHibernateRepository
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        using var session = GetSession();
+        var session = GetSession();
         using var transaction = session.BeginTransaction();
 
         try
@@ -189,7 +211,7 @@ public class NHibernateRepository
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        using var session = GetSession();
+        var session = GetSession();
         using var transaction = session.BeginTransaction();
 
         try
@@ -220,7 +242,7 @@ public class NHibernateRepository
 
         var msg = new StringBuilder();
 
-        using var session = GetSession();
+        var session = GetSession();
         using var transaction = session.BeginTransaction();
 
         try
@@ -320,7 +342,7 @@ public class NHibernateRepository
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hql);
 
-        using var session = GetSession();
+        var session = GetSession();
         var query = session.CreateQuery(hql);
 
         if (parameters is not null)
@@ -336,7 +358,7 @@ public class NHibernateRepository
 
     public async Task<IList> RunHQLAsync(string hqlQuery , IList<(string , object)> parameters, Action<IQuery> configureQuery = null)
     {
-        using var currentSession = GetSession();
+        var currentSession = GetSession();
         using var transaction = currentSession.BeginTransaction();
 
         IQuery q = currentSession.CreateQuery(hqlQuery);
@@ -378,7 +400,7 @@ public class NHibernateRepository
 
     public async Task<IList> RunHQLAsync(string hqlQuery , IList<(string , object)> parameters , Pagination pagination , Action<IQuery> configureQuery = null)
     {
-        using var currentSession = GetSession();
+        var currentSession = GetSession();
         using var transaction = currentSession.BeginTransaction();
 
         IQuery q = currentSession.CreateQuery(ToCountQuery(hqlQuery));
@@ -397,7 +419,7 @@ public class NHibernateRepository
     }
     public async Task<IList<T>> RunHQLAsync<T>(string hqlQuery , IList<(string , object)> parameters , Pagination pagination) where T : EntityBase
     {
-        using var currentSession = GetSession();
+        var currentSession = GetSession();
         using var transaction = currentSession.BeginTransaction();
 
         IQuery q = currentSession.CreateQuery(ToCountQuery(hqlQuery));

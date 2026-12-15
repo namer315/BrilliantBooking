@@ -21,7 +21,14 @@ public class BookingDAO : NHibernateRepository
             .SetParameter("id" , id)
             .SetMaxResults(1);
 
-        return await query.UniqueResultAsync<BookingVO>();
+        BookingVO booking = await query.UniqueResultAsync<BookingVO>();
+
+        if (booking?.Restaurant is not null)
+        {
+            await new RestaurantDAO().InitializeForBookingAsync(booking.Restaurant);
+        }
+
+        return booking;
     }
 
     public virtual async Task<IList<BookingVO>> GetBookingBy(BookingSH search)

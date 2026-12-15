@@ -31,12 +31,27 @@ public sealed class RestaurantDAO : NHibernateRepository
 
 		if (restaurant != null)
 		{
-			// Initialize each bag separately to avoid the "cannot simultaneously fetch multiple bags" error.
-			await NHibernateUtil.InitializeAsync(restaurant.FloorList);
-			await NHibernateUtil.InitializeAsync(restaurant.PhotoList);
+			await InitializeForBookingAsync(restaurant);
 		}
 
 		return restaurant;
+	}
+
+	public async Task InitializeForBookingAsync(RestaurantVO restaurant)
+	{
+		if (restaurant is null)
+		{
+			return;
+		}
+
+		await NHibernateUtil.InitializeAsync(restaurant.FloorList);
+		await NHibernateUtil.InitializeAsync(restaurant.CuisineList);
+		await NHibernateUtil.InitializeAsync(restaurant.PhotoList);
+
+		foreach (var floor in restaurant.FloorList)
+		{
+			await NHibernateUtil.InitializeAsync(floor.TableList);
+		}
 	}
 
     public async Task<IList> GetRestaurantListBy(RestaurantSH search)

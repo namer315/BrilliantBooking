@@ -1,6 +1,7 @@
 using BrilliantBooking.Components;
 using BrilliantBooking.Services;
 using CommonData.Session;
+using Data.Services;
 using FDM;
 
 public partial class Program
@@ -29,6 +30,7 @@ public partial class Program
 
             builder.Services.AddScoped<GlobalPreProcessor>();
             builder.Services.AddScoped<SessionService>();
+            builder.Services.AddScoped<NHibernateSessionScope>();
             builder.Services.AddScoped<SiteService>();
             builder.Services.AddScoped<BookingUiStateService>();
             builder.Services.AddScoped<LoadingService>();
