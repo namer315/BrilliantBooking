@@ -1,6 +1,7 @@
 using BrilliantBooking.Components;
 using BrilliantBooking.Services;
 using CommonData.Session;
+using FDM;
 
 public partial class Program
 {
@@ -32,6 +33,7 @@ public partial class Program
             builder.Services.AddScoped<BookingUiStateService>();
             builder.Services.AddScoped<LoadingService>();
             builder.Services.AddScoped<IMessageBoxService , MessageBoxService>();
+            builder.Services.AddScoped<IDashboardFDM , DashboardFDM>();
 
             //Connection connection = new()
             //{

@@ -26,6 +26,18 @@ window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };
 
+window.downloadOwnerBookingsCsv = function (fileName, csv) {
+    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+};
+
 window.timeZoneHelper = {
     getTimeZone: function () {
         return Intl.DateTimeFormat().resolvedOptions().timeZone;

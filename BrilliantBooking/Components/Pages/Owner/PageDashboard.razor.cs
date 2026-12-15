@@ -10,6 +10,9 @@ using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using System.Globalization;
+using System.Text;
 using static Data.VO.MenuVO;
 using static Data.VO.Operations.ArrivalVO;
 
@@ -19,7 +22,7 @@ namespace BrilliantBooking.Components.Pages.Owner;
 [RouteAccess(UserVO.UserType.Owner)]
 public partial class PageDashboard : PageBase
 {
-    private readonly DashboardFDM _fdm = new();
+    [Inject] private IDashboardFDM _fdm { get; set; } = default!;
     //private readonly DashboardSH Search = new();
     private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard , BookingStatusList = DefaultStatus };
 
@@ -31,6 +34,10 @@ public partial class PageDashboard : PageBase
     private int _selectedFloorIndex;
     private ArrivalVO? _selectedArrival;
     private bool _isArrivalDialogOpen;
+    private BookingVO? _selectedBooking;
+    private bool _isBookingDetailOpen;
+    private TableVO? _selectedTable;
+    private readonly HashSet<Guid> _selectedBookingIds = new();
 
     private static IReadOnlyList<BookingVO.BookingStatus> BookingStatuses { get; } =
         Enum.GetValues<BookingVO.BookingStatus>();
@@ -54,6 +61,15 @@ public partial class PageDashboard : PageBase
 
     private int StatusPercentage(int count) =>
         BookingSummary.TotalBookings == 0 ? 0 : count * 100 / BookingSummary.TotalBookings;
+
+    private IReadOnlyList<BookingVO> SelectedBookings =>
+        BookingList
+            .Where(booking => _selectedBookingIds.Contains(booking.Id))
+            .ToList();
+
+    private bool AreAllVisibleBookingsSelected =>
+        BookingList.Count > 0
+        && BookingList.All(booking => _selectedBookingIds.Contains(booking.Id));
 
     protected override async Task OnInitializedAsync()
     {
@@ -96,6 +112,13 @@ public partial class PageDashboard : PageBase
         }).ShowProcessing(this);
 
         _selectedFloorIndex = 0;
+        _selectedBookingIds.RemoveWhere(id => BookingList.All(booking => booking.Id != id));
+        if (_selectedBooking is not null
+            && BookingList.All(booking => booking.Id != _selectedBooking.Id))
+        {
+            _isBookingDetailOpen = false;
+            _selectedBooking = null;
+        }
         ApplyActiveBookingReservations(DateTime.Now);
     }
 
@@ -103,22 +126,51 @@ public partial class PageDashboard : PageBase
     {
         var today = DateOnly.FromDateTime(now);
         var currentTime = now.TimeOfDay;
-        var activeTableIds = BookingList
-            .Where(booking =>
-                booking.Status == BookingVO.BookingStatus.Active &&
-                booking.Date == today &&
-                booking.FromTime <= currentTime &&
-                currentTime < booking.ToTime &&
-                booking.BookingTable is not null)
-            .Select(booking => booking.BookingTable.Id)
-            .ToHashSet();
+        var activeTableIds = new HashSet<Guid>();
+        var seatedTableIds = new HashSet<Guid>();
+
+        foreach (var booking in BookingList)
+        {
+            if (booking.BookingTable is null)
+                continue;
+
+            var bookingDate = booking.Date != default
+                ? booking.Date
+                : booking.FromDateTimeUTC == default
+                    ? today
+                    : DateOnly.FromDateTime(booking.FromDateTimeUTC);
+
+            var fromTime = booking.FromTime != default
+                ? booking.FromTime
+                : booking.FromDateTimeUTC == default
+                    ? TimeSpan.Zero
+                    : booking.FromDateTimeUTC.TimeOfDay;
+
+            var toTime = booking.ToTime != default
+                ? booking.ToTime
+                : booking.ToDateTimeUTC == default
+                    ? fromTime
+                    : booking.ToDateTimeUTC.TimeOfDay;
+
+            var isInsideWindow = bookingDate == today
+                && fromTime <= currentTime
+                && currentTime < toTime;
+
+            if (!isInsideWindow)
+                continue;
+
+            if (booking.Status == BookingVO.BookingStatus.CheckedIn)
+                seatedTableIds.Add(booking.BookingTable.Id);
+            else if (booking.Status == BookingVO.BookingStatus.Active)
+                activeTableIds.Add(booking.BookingTable.Id);
+        }
 
         foreach (var table in FloorList.SelectMany(floor => floor.TableList))
         {
-            if (activeTableIds.Contains(table.Id))
-            {
+            if (seatedTableIds.Contains(table.Id))
+                table.Status = TableVO.TableStatus.Seated;
+            else if (activeTableIds.Contains(table.Id))
                 table.Status = TableVO.TableStatus.Reserved;
-            }
         }
     }
 
@@ -133,6 +185,7 @@ public partial class PageDashboard : PageBase
             NavigateToNew(MenuVO.NavigationRoutes.Resturant);
 
         Search.Resturant = ResturantList.FirstOrDefault();
+        _selectedVenueIndex = 0;
     }
 
     private async Task OnVenueChanged(ChangeEventArgs args)
@@ -140,6 +193,9 @@ public partial class PageDashboard : PageBase
         if (ResturantList is { Count: > 0 } && Guid.TryParse(args.Value?.ToString() , out Guid resturantId))
         {
             Search.Resturant = ResturantList.FirstOrDefault(x => x.Id == resturantId);
+            _selectedVenueIndex = ResturantList
+                .Select((restaurant , index) => (restaurant , index))
+                .FirstOrDefault(item => item.restaurant.Id == resturantId).index;
             await dgSearch();
         }
     }
@@ -241,6 +297,46 @@ public partial class PageDashboard : PageBase
         try
         {
             await _fdm.ChangeBookingStatus(booking , status).ShowProcessing(this);
+            ShowMessage(
+                $"{GetBookingStatusLabel(status)} status applied to {GetBookingReference(booking)}." ,
+                "Booking status");
+            await dgSearch();
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
+        }
+    }
+
+    private async Task ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus status)
+    {
+        var selectedBookings = SelectedBookings;
+        if (selectedBookings.Count == 0)
+        {
+            ShowWarning("Select at least one booking before applying a bulk status." , "Bulk booking status");
+            return;
+        }
+
+        try
+        {
+            var result = await _fdm
+                .ChangeBookingStatuses(selectedBookings.ToList() , status)
+                .ShowProcessing(this);
+
+            if (result.FailureCount == 0)
+            {
+                ShowMessage(
+                    $"{result.SuccessCount} booking{(result.SuccessCount == 1 ? string.Empty : "s")} updated to {GetBookingStatusLabel(status)}." ,
+                    "Bulk booking status");
+            }
+            else
+            {
+                ShowWarning(
+                    $"{result.SuccessCount} updated; {result.FailureCount} could not be changed.{(result.Errors.Count > 0 ? $" {result.Errors[0]}" : string.Empty)}" ,
+                    "Bulk booking status");
+            }
+
+            _selectedBookingIds.Clear();
             await dgSearch();
         }
         catch (Exception ex)
@@ -290,6 +386,9 @@ public partial class PageDashboard : PageBase
         {
             await _fdm.ChangeStatus(change.Arrival , change.Status);
             _isArrivalDialogOpen = false;
+            ShowMessage(
+                $"Arrival changed to {change.Status}." ,
+                "Arrival status");
             await dgSearch();
         }
         catch (Exception ex)
@@ -298,17 +397,143 @@ public partial class PageDashboard : PageBase
         }
     }
     #endregion Arriva
+
+    private void ToggleBookingSelection(Guid bookingId , ChangeEventArgs args)
+    {
+        var isSelected = args.Value is bool value
+            ? value
+            : bool.TryParse(args.Value?.ToString() , out var parsed) && parsed;
+
+        if (isSelected)
+            _selectedBookingIds.Add(bookingId);
+        else
+            _selectedBookingIds.Remove(bookingId);
+    }
+
+    private void ToggleAllVisibleBookings(ChangeEventArgs args)
+    {
+        var isSelected = args.Value is bool value
+            ? value
+            : bool.TryParse(args.Value?.ToString() , out var parsed) && parsed;
+
+        if (isSelected)
+        {
+            foreach (var booking in BookingList)
+                _selectedBookingIds.Add(booking.Id);
+        }
+        else
+        {
+            _selectedBookingIds.Clear();
+        }
+    }
+
+    private void ClearBookingSelection()
+        => _selectedBookingIds.Clear();
+
+    private void OpenBookingDetail(BookingVO booking)
+    {
+        _selectedBooking = booking;
+        _isBookingDetailOpen = true;
+    }
+
+    private void OnBookingDetailOpenChanged(bool isOpen)
+    {
+        _isBookingDetailOpen = isOpen;
+        if (!isOpen)
+            _selectedBooking = null;
+    }
+
+    private async Task OnBookingDetailStatusChanged((BookingVO Booking , BookingVO.BookingStatus Status) change)
+    {
+        await ChangeBookingStatusAsync(change.Booking , change.Status);
+        _isBookingDetailOpen = false;
+        _selectedBooking = null;
+    }
+
+    private async Task ExportBookingsAsync()
+    {
+        if (BookingList.Count == 0)
+        {
+            ShowWarning("There are no bookings to export." , "Booking export");
+            return;
+        }
+
+        var csv = BuildBookingCsv(BookingList);
+        var fileName = $"brilliant-booking-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv";
+
+        await JS.InvokeVoidAsync("downloadOwnerBookingsCsv" , fileName , csv);
+        ShowMessage($"{BookingList.Count} booking{(BookingList.Count == 1 ? string.Empty : "s")} exported." , "Booking export");
+    }
+
+    public static string BuildBookingCsv(IList<BookingVO> bookings)
+    {
+        ArgumentNullException.ThrowIfNull(bookings);
+
+        var csv = new StringBuilder();
+        csv.AppendLine("Reference,Guest,Phone,Email,Date,From,To,Party,Table,Occasion,Status,Notes");
+
+        foreach (var booking in bookings)
+        {
+            var values = new[]
+            {
+                booking.Reference ,
+                booking.Customer?.Name ?? string.Empty ,
+                booking.Customer?.Phone ?? string.Empty ,
+                booking.Customer?.Email ?? string.Empty ,
+                booking.FromDateTimeLocal.ToString("yyyy-MM-dd" , CultureInfo.InvariantCulture) ,
+                booking.FromDateTimeLocal.ToString("HH:mm" , CultureInfo.InvariantCulture) ,
+                booking.ToDateTimeLocal.ToString("HH:mm" , CultureInfo.InvariantCulture) ,
+                booking.GuestCount.ToString(CultureInfo.InvariantCulture) ,
+                booking.BookingTable?.Name ?? string.Empty ,
+                booking.Occasion ,
+                GetBookingStatusLabel(booking.Status) ,
+                booking.Note
+            };
+
+            csv.AppendLine(string.Join("," , values.Select(EscapeCsv)));
+        }
+
+        return csv.ToString();
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        var safe = value ?? string.Empty;
+        if (safe.IndexOfAny(['"', ',', '\r', '\n']) >= 0)
+            return $"\"{safe.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        return safe;
+    }
+
+    private static string GetBookingReference(BookingVO booking)
+        => string.IsNullOrWhiteSpace(booking.Reference)
+            ? booking.Id.ToString()
+            : booking.Reference;
+
     private async Task RefreshOperationsAsync()
     {
         try
         {
-            await dgSearch();
             var venues = await _fdm.GetOperationsVenuesAsync();
             if (venues.Count > 0)
             {
-                //ResturantList = venues;
-                _selectedVenueIndex = Math.Min(_selectedVenueIndex , ResturantList.Count - 1);
+                ResturantList = venues;
+
+                if (Search.Resturant is null
+                    || ResturantList.All(venue => venue.Id != Search.Resturant.Id))
+                {
+                    Search.Resturant = ResturantList.First();
+                    _selectedVenueIndex = 0;
+                }
+                else
+                {
+                    _selectedVenueIndex = ResturantList
+                        .Select((venue , index) => (venue , index))
+                        .First(item => item.venue.Id == Search.Resturant.Id).index;
+                }
             }
+
+            await dgSearch();
+            ShowMessage("Live operations refreshed." , "Operations");
         }
         catch (Exception ex)
         {
@@ -318,14 +543,27 @@ public partial class PageDashboard : PageBase
 
     private void ToggleTableStatus(TableVO table)
     {
-        //table.Status = table.Status switch
-        //{
-        //    TableVO.TableStatus.Available => TableVO.TableStatus.Selected,
-        //    TableVO.TableStatus.Selected => TableVO.TableStatus.Reserved,
-        //    TableVO.TableStatus.Reserved => TableVO.TableStatus.Seated,
-        //    TableVO.TableStatus.Seated => TableVO.TableStatus.Available,
-        //    _ => TableVO.TableStatus.Available
-        //};
+        _selectedTable = table;
+    }
+
+    private async Task ChangeTableStatusAsync(TableVO.TableStatus status)
+    {
+        if (_selectedTable is null)
+            return;
+
+        try
+        {
+            await _fdm.ChangeTableStatus(_selectedTable , status).ShowProcessing(this);
+            _selectedTable.Status = status;
+            ShowMessage(
+                $"{_selectedTable.Name} changed to {GetTableStatus(_selectedTable)}." ,
+                "Table status");
+            await dgSearch();
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
+        }
     }
 
 
@@ -356,6 +594,16 @@ public partial class PageDashboard : PageBase
             TableVO.TableStatus.Seated => "SEATED",
             TableVO.TableStatus.Selected => "SELECTED",
             _ => "AVAILABLE"
+        };
+
+    private static string GetTableStatusLabel(TableVO.TableStatus status)
+        => status switch
+        {
+            TableVO.TableStatus.Available => "Available",
+            TableVO.TableStatus.Reserved => "Reserved",
+            TableVO.TableStatus.Seated => "Seated",
+            TableVO.TableStatus.Selected => "Selected",
+            _ => "Available"
         };
 
     private static string GetTableLabel(TableVO table)

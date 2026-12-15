@@ -7,7 +7,7 @@ namespace Data.DAO;
 
 public class ArrivalDAO : NHibernateRepository
 {
-    public async Task<ArrivalVO> GetArrivalBy(Guid id)
+    public virtual async Task<ArrivalVO> GetArrivalBy(Guid id)
     {
         IQuery query = Session.CreateQuery(@"
             SELECT arrival
@@ -21,7 +21,7 @@ public class ArrivalDAO : NHibernateRepository
         return await query.UniqueResultAsync<ArrivalVO>();
     }
 
-    public async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
+    public virtual async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
     {
         IList<string> conditionList = new List<string>();
         IList<(string , object)> parameterList = new List<(string , object)>();

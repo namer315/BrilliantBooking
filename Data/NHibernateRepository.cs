@@ -138,7 +138,7 @@ public class NHibernateRepository
 
     #endregion Session management
 
-    public async Task Persist<T>(T entity) where T : EntityBase
+    public virtual async Task Persist<T>(T entity) where T : EntityBase
     {
         ArgumentNullException.ThrowIfNull(entity);
 
@@ -161,7 +161,7 @@ public class NHibernateRepository
         }
     }
 
-    public async Task<T> Merge<T>(T entity) where T : class
+    public virtual async Task<T> Merge<T>(T entity) where T : class
     {
         ArgumentNullException.ThrowIfNull(entity);
 
@@ -213,7 +213,7 @@ public class NHibernateRepository
     /// Updates a single field on an entity
     /// </summary>
     /// <returns>The number of entities updated or deleted.</returns>
-    public async Task<int> Update<T>(T entity , string fieldName , object newValue , CancellationToken cancellationToken = default) where T : EntityBase
+    public virtual async Task<int> Update<T>(T entity , string fieldName , object newValue , CancellationToken cancellationToken = default) where T : EntityBase
     {
         if (entity == null)
             return -1;

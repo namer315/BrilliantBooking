@@ -1,18 +1,44 @@
 using Data.DTO;
 using Data.Search;
 using Data.VO.Booking;
+using Data.VO.Operations;
 using Data.VO.Restaurant;
 
 namespace Business;
 
 public class DashboardBE
 {
-    public Task<IList<RestaurantVO>> GetOperationsVenuesAsync()
-        => Task.FromResult<IList<RestaurantVO>>(new List<RestaurantVO>());
+    private readonly BookingBE _bookingBE;
+    private readonly TimeProvider _timeProvider;
+
+    public DashboardBE()
+        : this(new BookingBE() , TimeProvider.System)
+    {
+    }
+
+    public DashboardBE(BookingBE bookingBE , TimeProvider? timeProvider = null)
+    {
+        _bookingBE = bookingBE ?? throw new ArgumentNullException(nameof(bookingBE));
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    public virtual async Task<IList<RestaurantVO>> GetOperationsVenuesAsync()
+        => await new RestaurantBE().GetResturantList();
+
+    public virtual async Task<IList<TableVO>> GetTableListBy(RestaurantVO? restaurant)
+    {
+        if (restaurant is null)
+            return new List<TableVO>();
+
+        IList<FloorVO> floors = await new FloorBE().GetFloorListBy(restaurant);
+        return floors
+            .SelectMany(floor => floor.TableList)
+            .ToList();
+    }
 
     public async Task<BookingDashboardSummaryDTO> BuildBookingSummary(IList<BookingVO> bookingList , BookingSH search)
     {
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         DateTime nowPlusTwoHours = now.AddHours(2);
         DateOnly today = DateOnly.FromDateTime(now);
         TimeSpan nowTime = now.TimeOfDay;
@@ -23,7 +49,7 @@ public class DashboardBE
             .ToList();
         var cancelledList = bookingList.Count(b => b.Status == BookingVO.BookingStatus.Cancelled);
 
-        IList<BookingVO> Next2Hours = (await new BookingBE().GetBookingBy(new BookingSH
+        IList<BookingVO> Next2Hours = (await _bookingBE.GetBookingBy(new BookingSH
         {
             Resturant = search.Resturant ,
             //FromDateTimeUTC = now ,

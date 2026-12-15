@@ -8,7 +8,7 @@ namespace Data.DAO;
 
 public class BookingDAO : NHibernateRepository
 {
-    public async Task<BookingVO> GetBookingBy(Guid id)
+    public virtual async Task<BookingVO> GetBookingBy(Guid id)
     {
         IQuery query = Session.CreateQuery(@"
             SELECT booking
@@ -24,7 +24,7 @@ public class BookingDAO : NHibernateRepository
         return await query.UniqueResultAsync<BookingVO>();
     }
 
-    public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
+    public virtual async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
     {
         string order = string.Empty;
         IList<string> conditions = new List<string>();

@@ -1,0 +1,130 @@
+@using Data.VO.Booking
+@using Microsoft.AspNetCore.Components.Web
+
+@if (IsOpen && Booking is not null)
+{
+    <div class="booking-detail-overlay"
+         @onclick="CloseAsync"
+         @onkeydown="HandleKeyDownAsync"
+         tabindex="-1">
+        <div class="booking-detail-dialog apple-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="booking-detail-title"
+             @onclick:stopPropagation>
+            <header class="booking-detail-header">
+                <div>
+                    <p class="booking-detail-eyebrow">@RestaurantName</p>
+                    <h2 id="booking-detail-title" class="booking-detail-title">@Reference</h2>
+                </div>
+                <button type="button"
+                        class="icon-button"
+                        aria-label="Close booking details"
+                        @onclick="CloseAsync">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="booking-detail-status-row">
+                <span class="booking-status-label status-@StatusClass">@StatusLabel</span>
+                <span class="booking-detail-time">@DateText</span>
+            </div>
+
+            <dl class="booking-detail-grid">
+                <div><dt>Guest</dt><dd>@GuestName</dd></div>
+                <div><dt>Party size</dt><dd>@Booking.GuestCount guests</dd></div>
+                <div><dt>Table</dt><dd>@TableName</dd></div>
+                <div><dt>Occasion</dt><dd>@Occasion</dd></div>
+                <div><dt>Phone</dt><dd>@Phone</dd></div>
+                <div><dt>Email</dt><dd>@Email</dd></div>
+                <div class="booking-detail-wide"><dt>Booking reference</dt><dd>@Reference</dd></div>
+                <div class="booking-detail-wide"><dt>Guest notes</dt><dd>@Notes</dd></div>
+            </dl>
+
+            @if (AvailableActions.Count > 0)
+            {
+                <footer class="booking-detail-actions">
+                    @foreach (var action in AvailableActions)
+                    {
+                        var selectedAction = action;
+                        <button type="button"
+                                class="@GetActionClass(selectedAction)"
+                                @onclick="() => ApplyStatusAsync(selectedAction)">
+                            @GetActionLabel(selectedAction)
+                        </button>
+                    }
+                </footer>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public BookingVO? Booking { get; set; }
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public EventCallback<(BookingVO Booking, BookingVO.BookingStatus Status)> OnStatusChanged { get; set; }
+
+    private string RestaurantName => Booking?.Restaurant?.Name ?? "—";
+    private string GuestName => Booking?.Customer?.Name ?? "Unknown guest";
+    private string TableName => Booking?.BookingTable?.Name ?? "Unassigned";
+    private string Occasion => string.IsNullOrWhiteSpace(Booking?.Occasion) ? "—" : Booking.Occasion;
+    private string Phone => string.IsNullOrWhiteSpace(Booking?.Customer?.Phone) ? "—" : Booking.Customer.Phone;
+    private string Email => string.IsNullOrWhiteSpace(Booking?.Customer?.Email) ? "—" : Booking.Customer.Email;
+    private string Notes => string.IsNullOrWhiteSpace(Booking?.Note) ? "—" : Booking.Note;
+    private string Reference => string.IsNullOrWhiteSpace(Booking?.Reference)
+        ? Booking?.Id.ToString() ?? "—"
+        : Booking.Reference;
+    private string DateText => Booking is null
+        ? "—"
+        : $"{Booking.FromDateTimeLocal:dd MMM yyyy} · {Booking.FromDateTimeLocal:HH:mm}–{Booking.ToDateTimeLocal:HH:mm}";
+    private string StatusLabel => Booking?.Status switch
+    {
+        BookingVO.BookingStatus.Active => "Active",
+        BookingVO.BookingStatus.CheckedIn => "Checked in",
+        BookingVO.BookingStatus.Completed => "Completed",
+        BookingVO.BookingStatus.Past => "Past",
+        BookingVO.BookingStatus.Cancelled => "Cancelled",
+        _ => "Unknown"
+    };
+    private string StatusClass => Booking?.Status.ToString().ToLowerInvariant() ?? "active";
+
+    private IReadOnlyList<BookingVO.BookingStatus> AvailableActions => Booking?.Status switch
+    {
+        BookingVO.BookingStatus.Active => [BookingVO.BookingStatus.CheckedIn, BookingVO.BookingStatus.Cancelled],
+        BookingVO.BookingStatus.CheckedIn => [BookingVO.BookingStatus.Completed, BookingVO.BookingStatus.Cancelled],
+        BookingVO.BookingStatus.Cancelled when Booking.ToDateTimeUTC > DateTime.UtcNow =>
+            [BookingVO.BookingStatus.CheckedIn],
+        _ => []
+    };
+
+    private static string GetActionLabel(BookingVO.BookingStatus status) => status switch
+    {
+        BookingVO.BookingStatus.CheckedIn => "Check in",
+        BookingVO.BookingStatus.Completed => "Complete",
+        BookingVO.BookingStatus.Cancelled => "Cancel",
+        _ => status.ToString()
+    };
+
+    private static string GetActionClass(BookingVO.BookingStatus status) => status switch
+    {
+        BookingVO.BookingStatus.Cancelled => "booking-detail-action danger",
+        BookingVO.BookingStatus.Completed => "booking-detail-action success",
+        _ => "booking-detail-action primary"
+    };
+
+    private async Task CloseAsync()
+        => await IsOpenChanged.InvokeAsync(false);
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            await CloseAsync();
+    }
+
+    private async Task ApplyStatusAsync(BookingVO.BookingStatus status)
+    {
+        if (Booking is not null)
+            await OnStatusChanged.InvokeAsync((Booking, status));
+    }
+}

@@ -13,11 +13,28 @@ namespace Business;
 
 public class ArrivalBE
 {
-    private ArrivalDAO _dao = new ArrivalDAO();
-    private BookingBE _bookingBE = new();
-    public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
+    private readonly ArrivalDAO _dao;
+    private readonly BookingBE _bookingBE;
+
+    public ArrivalBE()
+        : this(new ArrivalDAO() , new BookingBE())
     {
+    }
+
+    public ArrivalBE(ArrivalDAO dao , BookingBE bookingBE)
+    {
+        _dao = dao ?? throw new ArgumentNullException(nameof(dao));
+        _bookingBE = bookingBE ?? throw new ArgumentNullException(nameof(bookingBE));
+    }
+
+    public virtual async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
+    {
+        if (arrival is null || arrival.Id == Guid.Empty)
+            throw new AppException(ErrorCode.ObjectNotFound , nameof(ArrivalVO));
+
         arrival = await _dao.GetArrivalBy(arrival.Id);
+        if (arrival is null)
+            throw new AppException(ErrorCode.ObjectNotFound , nameof(ArrivalVO));
 
         switch (arrival.Status)
         {
@@ -27,6 +44,9 @@ public class ArrivalBE
                 {
                     case ArrivalVO.ArrivalStatus.Seated:
                     {
+                        if (arrival.ArrivalTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
+
                         arrival.Status = ArrivalVO.ArrivalStatus.Seated;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Seated;
                         await Persist(arrival);
@@ -34,19 +54,34 @@ public class ArrivalBE
                     break;
                     case ArrivalVO.ArrivalStatus.Cancelled:
                     {
+                        if (arrival.ArrivalTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
+
                         arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
 
                         await Persist(arrival);
-                        arrival.Booking.Arrival = null;
-                        await _bookingBE.Persist(arrival.Booking);
+                        if (arrival.Booking is not null)
+                        {
+                            arrival.Booking.Status = BookingVO.BookingStatus.Cancelled;
+                            arrival.Booking.Arrival = null;
+                            await _bookingBE.Persist(arrival.Booking);
+                        }
                     }
                     break;
                     case ArrivalVO.ArrivalStatus.Completed:
                     {
+                        if (arrival.ArrivalTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
+
                         arrival.Status = ArrivalVO.ArrivalStatus.Completed;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
                         await Persist(arrival);
+                        if (arrival.Booking is not null)
+                        {
+                            arrival.Booking.Status = BookingVO.BookingStatus.Completed;
+                            await _bookingBE.Persist(arrival.Booking);
+                        }
                     }
                     break;
                     default:
@@ -66,21 +101,33 @@ public class ArrivalBE
                 {
                     case ArrivalVO.ArrivalStatus.Completed:
                     {
+                        if (arrival.ArrivalTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
+
                         arrival.Status = ArrivalVO.ArrivalStatus.Completed;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
                         await Persist(arrival);
+                        if (arrival.Booking is not null)
+                        {
+                            arrival.Booking.Status = BookingVO.BookingStatus.Completed;
+                            await _bookingBE.Persist(arrival.Booking);
+                        }
                     }
                     break;
                     case ArrivalVO.ArrivalStatus.Cancelled:
                     {
+                        if (arrival.ArrivalTable is null)
+                            throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
+
                         arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
                         arrival.ArrivalTable.Status = TableVO.TableStatus.Available;
-                        arrival.Booking.Status= BookingVO.BookingStatus.Cancelled;
+                        if (arrival.Booking is not null)
+                            arrival.Booking.Status = BookingVO.BookingStatus.Cancelled;
 
                         await Persist(arrival);
-                        await _bookingBE.Persist(arrival.Booking);
+                        if (arrival.Booking is not null)
+                            await _bookingBE.Persist(arrival.Booking);
                     }
-                    break;
                     break;
                     default:
                         throw new AppException(
@@ -94,15 +141,11 @@ public class ArrivalBE
             break;
             case ArrivalVO.ArrivalStatus.Cancelled:
             {
-                switch (status)
-                {
-                    case ArrivalVO.ArrivalStatus.Completed:
-                        arrival.Booking.Status = BookingVO.BookingStatus.Cancelled;
-                        await Persist(arrival);
-                        break;
-                }
+                throw new AppException(
+                    ErrorCode.ArrivalStatusChangeNotAllowed ,
+                    arrival.Status ,
+                    status);
             }
-            break;
             default:
                 throw new AppException(
                     ErrorCode.ArrivalStatusChangeNotAllowed ,
@@ -111,7 +154,7 @@ public class ArrivalBE
         }
     }
 
-    private async Task<ArrivalVO> Persist(ArrivalVO arrival)
+    protected virtual async Task<ArrivalVO> Persist(ArrivalVO arrival)
     {
         await Validation(arrival);
         arrival = await _dao.Merge(arrival);
@@ -124,7 +167,7 @@ public class ArrivalBE
             throw new AppException(ErrorCode.FieldIsRequired , Resources.Table);
     }
 
-    public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
+    public virtual async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
     {
         ArrivalSH search = new ArrivalSH();
         search.StatusList = new List<ArrivalVO.ArrivalStatus>()
@@ -136,7 +179,7 @@ public class ArrivalBE
         search.Restaurant = resturant;
         return await _dao.GetArrivalList(search);
     }
-    public async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
+    public virtual async Task<IList<ArrivalVO>> GetArrivalList(ArrivalSH search)
     {
         return await _dao.GetArrivalList(search);
     }

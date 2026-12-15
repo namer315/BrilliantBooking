@@ -7,7 +7,23 @@ using Data.VO.Restaurant;
 
 namespace FDM;
 
-public class DashboardFDM
+public interface IDashboardFDM
+{
+    Task<IList<RestaurantVO>> GetOperationsVenuesAsync();
+    Task<IList<RestaurantVO>> GetResturantList();
+    Task<IList<BookingVO>> GetBookingList(BookingSH search);
+    Task<BookingDashboardSummaryDTO> GetBookingSummary(IList<BookingVO> bookingList , BookingSH search);
+    Task<IList<TableVO>> GetTableListBy(RestaurantVO? resturant);
+    Task<IList<FloorVO>> GetFloorListBy(RestaurantVO resturant);
+    Task ChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
+    Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status);
+    Task ChangeTableStatus(TableVO table , TableVO.TableStatus status);
+    Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant);
+    Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status);
+    Task ProcessSite();
+}
+
+public class DashboardFDM : IDashboardFDM
 {
     private readonly DashboardBE _be = new();
 
@@ -27,15 +43,19 @@ public class DashboardFDM
         => await _be.BuildBookingSummary(bookingList, search);
 
     public async Task<IList<TableVO>> GetTableListBy(RestaurantVO? resturant)
-    {
-        throw new NotImplementedException();
-    }
+        => await _be.GetTableListBy(resturant);
 
     public async Task<IList<FloorVO>> GetFloorListBy(RestaurantVO resturant)
         => await new FloorBE().GetFloorListBy(resturant);
 
     public async Task ChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status)
         => await new BookingBE().ChangeBookingStatus(booking , status);
+
+    public async Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status)
+        => await new BookingBE().ChangeBookingStatuses(bookings , status);
+
+    public async Task ChangeTableStatus(TableVO table , TableVO.TableStatus status)
+        => await new TableBE().ChangeStatus(table , status);
 
     public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
         => await new ArrivalBE().GetArrivalList(resturant);

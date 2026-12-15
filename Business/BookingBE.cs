@@ -1,6 +1,7 @@
 ﻿using Business.Common;
 using Business.Extensions;
 using Data.DAO;
+using Data.DTO;
 using Data.DTO.Common;
 using Data.Exceptions;
 using Data.Extensions;
@@ -16,11 +17,27 @@ namespace Business;
 
 public class BookingBE
 {
-    private BookingDAO _dao = new BookingDAO();
+    private readonly BookingDAO _dao;
 
-    public async Task ChangeBookingStatus(BookingVO booking , BookingStatus status)
+    public BookingBE()
+        : this(new BookingDAO())
     {
+    }
+
+    public BookingBE(BookingDAO dao)
+    {
+        _dao = dao ?? throw new ArgumentNullException(nameof(dao));
+    }
+
+    public virtual async Task ChangeBookingStatus(BookingVO booking , BookingStatus status)
+    {
+        if (booking is null || booking.Id == Guid.Empty)
+            throw new AppException(ErrorCode.ObjectNotFound , nameof(BookingVO));
+
         booking = await _dao.GetBookingBy(booking.Id);
+        if (booking is null)
+            throw new AppException(ErrorCode.ObjectNotFound , nameof(BookingVO));
+
         switch (booking.Status)
         {
             case BookingStatus.Active:
@@ -29,11 +46,10 @@ public class BookingBE
                 {
                     case BookingStatus.CheckedIn:
                         booking.Status = status;
-                        //booking.BookingTable.Status = TableVO.TableStatus.Seated;
-
                         if (booking.BookingTable is null)
                             throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.BookingTable));
 
+                        await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Seated);
                         booking.Arrival = new ArrivalBE().GetNew();
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
@@ -45,15 +61,17 @@ public class BookingBE
                         booking.Arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
 
                         booking = await Persist(booking);
-                        //await _dao.Update(booking.BookingTable , nameof(TableVO.Status) , booking.BookingTable.Status);
                         break;
                     case BookingStatus.Cancelled:
-                        //booking = await _dao.GetBookingBy(booking.Id);
-                        //if (booking.Arrival is not null)
-                        //    booking.Arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
-                        //await Persist(booking);
                         booking.Status = status;
                         await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status);
+                        if (booking.Arrival is not null)
+                        {
+                            booking.Arrival.Status = ArrivalVO.ArrivalStatus.Cancelled;
+                            await _dao.Update(booking.Arrival , nameof(ArrivalVO.Status) , booking.Arrival.Status);
+                        }
+                        if (booking.BookingTable is not null)
+                            await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Available);
                         break;
                     default:
                         throw new AppException(
@@ -71,9 +89,16 @@ public class BookingBE
                     case BookingStatus.Cancelled:
                     {
                         booking.Status = status;
-                        //booking.BookingTable.Status = TableVO.TableStatus.Available;
                         await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status);
-                        //await _dao.Update(booking.BookingTable , nameof(TableVO.Status) , booking.BookingTable.Status);
+                        if (booking.Arrival is not null)
+                        {
+                            booking.Arrival.Status = status == BookingStatus.Completed
+                                ? ArrivalVO.ArrivalStatus.Completed
+                                : ArrivalVO.ArrivalStatus.Cancelled;
+                            await _dao.Update(booking.Arrival , nameof(ArrivalVO.Status) , booking.Arrival.Status);
+                        }
+                        if (booking.BookingTable is not null)
+                            await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Available);
                     }
                         break;
                     default:
@@ -101,9 +126,7 @@ public class BookingBE
                                 status);
 
                         booking.Status = BookingStatus.Active;
-                        //booking.BookingTable.Status = TableVO.TableStatus.Available;
                         await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status);
-                        //await _dao.Update(booking.BookingTable , nameof(TableVO.Status) , booking.BookingTable.Status);
                         await ChangeBookingStatus(booking , BookingStatus.CheckedIn);
                     }
                     break;
@@ -125,7 +148,42 @@ public class BookingBE
         }
     }
 
-    public async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
+    public virtual async Task<BulkStatusChangeResult> ChangeBookingStatuses(
+        IList<BookingVO> bookings ,
+        BookingStatus status)
+    {
+        if (bookings is null || bookings.Count == 0)
+            return new BulkStatusChangeResult(0 , 0 , Array.Empty<string>());
+
+        var errors = new List<string>();
+        var successCount = 0;
+
+        foreach (BookingVO booking in bookings)
+        {
+            try
+            {
+                await ChangeBookingStatus(booking , status);
+                successCount++;
+            }
+            catch (Exception ex)
+            {
+                var reference = string.IsNullOrWhiteSpace(booking.Reference)
+                    ? booking.Id.ToString()
+                    : booking.Reference;
+                errors.Add($"{reference}: {ex.Message}");
+            }
+        }
+
+        return new BulkStatusChangeResult(successCount , errors.Count , errors);
+    }
+
+    private async Task SetTableStatusAsync(TableVO table , TableVO.TableStatus status)
+    {
+        table.Status = status;
+        await _dao.Update(table , nameof(TableVO.Status) , status);
+    }
+
+    public virtual async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
     {
         DateTime now = DateTime.UtcNow;
         DateTime nowPlusTwoHours = now.AddHours(2);
@@ -163,7 +221,7 @@ public class BookingBE
         }
     }
 
-    public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
+    public virtual async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
     {
         //if(!UserSessionManager.IskeyExist
         //    || (UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client && UserSessionManager.CurrentUser.Customer is null)
@@ -209,7 +267,7 @@ public class BookingBE
         return booking;
     }
 
-    public async Task<BookingVO> Persist(BookingVO booking)
+    public virtual async Task<BookingVO> Persist(BookingVO booking)
     {
         await Validation(booking);
         bool isNew = booking.Id == Guid.Empty;

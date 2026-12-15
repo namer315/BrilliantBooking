@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="BrilliantBooking.Tests/BrilliantBooking.Tests.csproj" />
   <Project Path="BrilliantBooking/BrilliantBooking.csproj" />
   <Project Path="Business/Business.csproj" Id="427761a4-f9a6-4ebc-b3fe-cd01a56359e3" />
   <Project Path="Data/Data.csproj" />

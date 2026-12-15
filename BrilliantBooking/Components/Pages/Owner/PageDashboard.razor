@@ -5,6 +5,7 @@
 
 @using Data.VO.Booking;
 @using Data.VO.Operations
+@using BrilliantBooking.Components.Dialog
 
 
 <main class="dashboard-shell">
@@ -191,6 +192,50 @@
                 </div>
             </div>
 
+            @if (BookingList.Count > 0)
+            {
+                <div class="booking-bulk-toolbar" role="toolbar" aria-label="Selected booking actions">
+                    <label class="booking-select-all">
+                        <input type="checkbox"
+                               checked="@AreAllVisibleBookingsSelected"
+                               @onchange="ToggleAllVisibleBookings"
+                               aria-label="Select all visible bookings" />
+                        <span>@SelectedBookings.Count selected</span>
+                    </label>
+                    <div class="booking-bulk-actions">
+                        <button type="button"
+                                class="secondary-button"
+                                disabled="@(SelectedBookings.Count == 0)"
+                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.CheckedIn)">
+                            Check in selected
+                        </button>
+                        <button type="button"
+                                class="secondary-button"
+                                disabled="@(SelectedBookings.Count == 0)"
+                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.Completed)">
+                            Complete selected
+                        </button>
+                        <button type="button"
+                                class="secondary-button danger"
+                                disabled="@(SelectedBookings.Count == 0)"
+                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.Cancelled)">
+                            Cancel selected
+                        </button>
+                        <button type="button"
+                                class="secondary-button"
+                                disabled="@(SelectedBookings.Count == 0)"
+                                @onclick="ClearBookingSelection">
+                            Clear
+                        </button>
+                        <button type="button"
+                                class="secondary-button"
+                                @onclick="ExportBookingsAsync">
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+            }
+
             @if (BookingList.Count == 0)
             {
                 <div class="booking-empty-state" role="status">
@@ -206,6 +251,9 @@
                         <caption class="sr-only">Bookings for the selected restaurant</caption>
                         <thead>
                             <tr>
+                                <th scope="col" class="booking-select-heading">
+                                    <span class="sr-only">Select booking</span>
+                                </th>
                                 <th scope="col">Booking</th>
                                 <th scope="col">Guest</th>
                                 <th scope="col">Date &amp; time</th>
@@ -218,9 +266,20 @@
                             @foreach (var booking in BookingList)
                             {
                                 <tr>
+                                    <td class="booking-select-cell">
+                                        <input type="checkbox"
+                                               checked="@_selectedBookingIds.Contains(booking.Id)"
+                                               @onchange="args => ToggleBookingSelection(booking.Id , args)"
+                                               aria-label="Select booking @GetBookingReference(booking)" />
+                                    </td>
                                     <td>
                                         <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? "" : booking.Reference)</strong>
                                         <span class="booking-secondary-text">@booking.Occasion</span>
+                                        <button type="button"
+                                                class="booking-detail-button"
+                                                @onclick="() => OpenBookingDetail(booking)">
+                                            Details
+                                        </button>
                                     </td>
                                     <td>
                                         <strong>@(booking.Customer?.Name ?? "Unknown guest")</strong>
@@ -241,6 +300,11 @@
                                                     case BookingVO.BookingStatus.Active:
                                                     {
                                                         <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                    }
+                                                    break;
+                                                    case BookingVO.BookingStatus.CheckedIn:
+                                                    {
+                                                        <button type="button" class="booking-action-button complete" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.Completed)">Complete</button>
                                                     }
                                                     break;
                                                 }
@@ -321,9 +385,28 @@
                         <span><i class="status-dot seated"></i>Seated</span>
                         <span><i class="status-dot selected"></i>Selected</span>
                     </div>
-                    @* TODO: TableVO has no Blocked/Cleaning status or persistence command yet. Keep this action deferred until that VO contract exists. *@
-                    @* <button class="secondary-button" type="button">+ Manual Table Block</button> *@
                 </div>
+
+                @if (_selectedTable is not null)
+                {
+                    <div class="table-status-panel" role="group" aria-label="Change table status">
+                        <div>
+                            <span class="table-status-panel-label">Selected table</span>
+                            <strong>@_selectedTable.Name</strong>
+                        </div>
+                        <div class="table-status-actions">
+                            @foreach (var status in Enum.GetValues<TableVO.TableStatus>())
+                            {
+                                <button type="button"
+                                        class="table-status-option @(status == _selectedTable.Status ? "active" : string.Empty)"
+                                        aria-pressed="@(status == _selectedTable.Status)"
+                                        @onclick="() => ChangeTableStatusAsync(status)">
+                                    @GetTableStatusLabel(status)
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
             </section>
 
             <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
@@ -361,4 +444,9 @@
                      IsOpen="_isArrivalDialogOpen"
                      IsOpenChanged="OnArrivalDialogOpenChanged"
                      OnStatusChanged="OnArrivalStatusChanged" />
+
+<BookingDetailDialog Booking="_selectedBooking"
+                     IsOpen="_isBookingDetailOpen"
+                     IsOpenChanged="OnBookingDetailOpenChanged"
+                     OnStatusChanged="OnBookingDetailStatusChanged" />
 

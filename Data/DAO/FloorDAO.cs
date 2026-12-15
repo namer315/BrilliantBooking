@@ -6,7 +6,7 @@ namespace Data.DAO;
 
 public class FloorDAO : NHibernateRepository
 {
-    public async Task<IList<FloorVO>> GetFloorListBy(RestaurantVO restaurant)
+    public virtual async Task<IList<FloorVO>> GetFloorListBy(RestaurantVO restaurant)
     {
         IQuery q = Session.CreateQuery(@"    
             SELECT DISTINCT floor
