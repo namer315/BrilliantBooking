@@ -105,6 +105,7 @@
                             <input id="booking-from-time"
                                    name="from-time"
                                    type="time"
+                                   step="60"
                                    value="@Booking.FromDateTimeLocal.ToString("HH:mm")"
                                    @onchange="OnFromTimeChanged" />
                         </div>
@@ -113,6 +114,7 @@
                             <input id="booking-to-time"
                                    name="to-time"
                                    type="time"
+                                   step="60"
                                    value="@Booking.ToDateTimeLocal.ToString("HH:mm")"
                                    @onchange="OnToTimeChanged" />
                         </div>

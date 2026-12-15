@@ -98,37 +98,27 @@ public partial class PageBooking
     #region Date Time UTC/Local Handle
     private void OnFromDateChanged(DateTime selectedDate)
     {
-        Booking.FromDateTimeLocal = selectedDate;
-
-        Booking.ToDateTimeLocal = selectedDate.Date + Booking.ToDateTimeLocal.TimeOfDay;
-        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
-        {
-            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
-        }
+        Booking.SetFromDateTimeLocalWithOneHourDuration(selectedDate);
     }
 
     private void OnFromTimeChanged(ChangeEventArgs e)
     {
-        if (!TimeOnly.TryParseExact(e.Value?.ToString() , "HH:mm" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))
+        if (!TimeOnly.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))
             return;
 
-        Booking.FromDateTimeLocal = Booking.FromDateTimeLocal.Date + from.ToTimeSpan();
-        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
-        {
-            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
-        }
+        Booking.SetFromDateTimeLocalWithOneHourDuration(
+            Booking.FromDateTimeLocal.Date + from.ToTimeSpan());
+        StateHasChanged();
     }
 
     private void OnToTimeChanged(ChangeEventArgs e)
     {
-        if (!TimeOnly.TryParseExact(e.Value?.ToString() , "HH:mm" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))
+        if (!TimeOnly.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))
             return;
 
-        Booking.ToDateTimeLocal = Booking.ToDateTimeLocal.Date + to.ToTimeSpan();
-        if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
-        {
-            Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
-        }
+        Booking.SetToDateTimeLocalAndEnsureAfterFrom(
+            Booking.FromDateTimeLocal.Date + to.ToTimeSpan());
+        StateHasChanged();
     }
 
     private void OnMobileDateChanged(ChangeEventArgs e)

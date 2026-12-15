@@ -26,7 +26,6 @@ public partial class PageBase : IDisposable
         set
         {
             _js = value;
-            initJS();
         }
     }
 
@@ -57,7 +56,8 @@ public partial class PageBase : IDisposable
     [Parameter] public string? Id { get; set; }
     public bool IsNew => Id is not null && string.Equals(Id , RouteUrlService.New , StringComparison.OrdinalIgnoreCase);
 
-    public TimeZoneInfo TimeZoneInfo;
+    public System.TimeZoneInfo TimeZoneInfo { get; set; } = System.TimeZoneInfo.Local;
+    private bool _timeZoneInitialized;
 
     #endregion
 
@@ -82,10 +82,34 @@ public partial class PageBase : IDisposable
 
     #region Initialize
 
-
-    public async void initJS()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        TimeZoneInfo = await JS.GetUserTimeZoneInfoAsync();
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (!firstRender || _timeZoneInitialized)
+        {
+            return;
+        }
+
+        _timeZoneInitialized = true;
+        try
+        {
+            TimeZoneInfo = await JS.GetUserTimeZoneInfoAsync();
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Unable to resolve the browser time zone.");
+        }
+        catch (TimeZoneNotFoundException ex)
+        {
+            Logger.LogWarning(ex, "The browser time zone is not available on this server.");
+        }
+        catch (InvalidTimeZoneException ex)
+        {
+            Logger.LogWarning(ex, "The browser time zone could not be applied.");
+        }
+
+        StateHasChanged();
     }
     #endregion
 

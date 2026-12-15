@@ -28,7 +28,16 @@ public class BookingVO : EntityBaseWithCode
     /// <summary>
     /// Time zone used to interpret Date, FromTime and ToTime. Falls back to the server zone when not set.
     /// </summary>
-    public virtual TimeZoneInfo TimeZoneInfo { get; set; }
+    private TimeZoneInfo _timeZoneInfo = TimeZoneInfo.Local;
+    public virtual TimeZoneInfo TimeZoneInfo
+    {
+        get => _timeZoneInfo;
+        set
+        {
+            _timeZoneInfo = value ?? TimeZoneInfo.Local;
+            SyncLegacyTimeFields();
+        }
+    }
 
     private DateTime? _fromDateTime = null;
     /// <summary>
@@ -37,10 +46,15 @@ public class BookingVO : EntityBaseWithCode
     public virtual DateTime FromDateTimeLocal
     {
         //get => _fromDateTime ?? Date.UTCToLocal(FromTime , TimeZoneInfo); //  BuildDateTime(ToTime);
-        get => TimeZoneInfo.ConvertTimeFromUtc(FromDateTimeUTC, TimeZoneInfo ?? TimeZoneInfo.Local);
+        get => TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(FromDateTimeUTC, DateTimeKind.Utc),
+            TimeZoneInfo);
         set
         {
-            FromDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+            FromDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(value, DateTimeKind.Unspecified),
+                TimeZoneInfo);
+            SyncLegacyTimeFields();
             /*_fromDateTime = value;
             var converted = value.LocalToUTC(TimeZoneInfo);
             Date = value.ToUtcDateOnly();// ?? converted.Date;
@@ -57,14 +71,58 @@ public class BookingVO : EntityBaseWithCode
     public virtual DateTime ToDateTimeLocal
     {
         //get => Date.UTCToLocal(ToTime, TimeZoneInfo);//  BuildDateTime(ToTime);
-        get => TimeZoneInfo.ConvertTimeFromUtc(ToDateTimeUTC , TimeZoneInfo ?? TimeZoneInfo.Local);
+        get => TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(ToDateTimeUTC, DateTimeKind.Utc),
+            TimeZoneInfo);
         set
         {
-            ToDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(value , TimeZoneInfo ?? TimeZoneInfo.Local);
+            ToDateTimeUTC = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(value, DateTimeKind.Unspecified),
+                TimeZoneInfo);
+            SyncLegacyTimeFields();
             /*var converted = value.LocalToUTC(TimeZoneInfo);
             ToTime = converted.Time;*/
             //var converted = ConvertToBookingZone(value);
             //ToTime = converted.TimeOfDay;
+        }
+    }
+
+    public virtual void SetFromDateTimeLocalWithOneHourDuration(DateTime fromDateTimeLocal)
+    {
+        FromDateTimeLocal = DateTime.SpecifyKind(fromDateTimeLocal, DateTimeKind.Unspecified);
+        ToDateTimeUTC = FromDateTimeUTC.AddHours(1);
+        SyncLegacyTimeFields();
+    }
+
+    public virtual void SetToDateTimeLocalAndEnsureAfterFrom(DateTime toDateTimeLocal)
+    {
+        ToDateTimeLocal = DateTime.SpecifyKind(toDateTimeLocal, DateTimeKind.Unspecified);
+        if (ToDateTimeUTC <= FromDateTimeUTC)
+        {
+            ToDateTimeUTC = FromDateTimeUTC.AddHours(1);
+        }
+
+        SyncLegacyTimeFields();
+    }
+
+    private void SyncLegacyTimeFields()
+    {
+        if (FromDateTimeUTC != default)
+        {
+            DateTime fromLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(FromDateTimeUTC, DateTimeKind.Utc),
+                TimeZoneInfo);
+            Date = DateOnly.FromDateTime(fromLocal);
+            FromTime = fromLocal.TimeOfDay;
+            Time = fromLocal.TimeOfDay;
+        }
+
+        if (ToDateTimeUTC != default)
+        {
+            DateTime toLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(ToDateTimeUTC, DateTimeKind.Utc),
+                TimeZoneInfo);
+            ToTime = toLocal.TimeOfDay;
         }
     }
     #endregion UTC - Local
