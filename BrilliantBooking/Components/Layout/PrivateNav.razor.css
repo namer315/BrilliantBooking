@@ -237,7 +237,7 @@
 
     .side-nav-mobile-toggle {
         position: fixed;
-        top: 0.75rem;
+        top: max(0.75rem, env(safe-area-inset-top));
         left: 0.75rem;
         z-index: 50;
         display: inline-flex;

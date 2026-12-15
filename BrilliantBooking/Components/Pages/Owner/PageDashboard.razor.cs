@@ -92,6 +92,8 @@ public partial class PageDashboard : PageBase
                 ShowException(ex);
             }
         }
+
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     private async Task dgSearch()
@@ -544,6 +546,14 @@ public partial class PageDashboard : PageBase
     private void ToggleTableStatus(TableVO table)
     {
         _selectedTable = table;
+    }
+
+    private void HandleTableKeyDown(KeyboardEventArgs args , TableVO table)
+    {
+        if (args.Key is "Enter" or " ")
+        {
+            ToggleTableStatus(table);
+        }
     }
 
     private async Task ChangeTableStatusAsync(TableVO.TableStatus status)

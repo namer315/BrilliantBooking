@@ -266,13 +266,13 @@
                             @foreach (var booking in BookingList)
                             {
                                 <tr>
-                                    <td class="booking-select-cell">
+                                    <td class="booking-select-cell" data-label="Select">
                                         <input type="checkbox"
                                                checked="@_selectedBookingIds.Contains(booking.Id)"
                                                @onchange="args => ToggleBookingSelection(booking.Id , args)"
                                                aria-label="Select booking @GetBookingReference(booking)" />
                                     </td>
-                                    <td>
+                                    <td data-label="Booking">
                                         <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? "" : booking.Reference)</strong>
                                         <span class="booking-secondary-text">@booking.Occasion</span>
                                         <button type="button"
@@ -281,17 +281,17 @@
                                             Details
                                         </button>
                                     </td>
-                                    <td>
+                                    <td data-label="Guest">
                                         <strong>@(booking.Customer?.Name ?? "Unknown guest")</strong>
                                         <span class="booking-secondary-text">@(booking.Customer?.Phone ?? booking.Customer?.Email ?? "No contact details")</span>
                                     </td>
-                                    <td>
+                                    <td data-label="Date and time">
                                         <strong>@booking.FromDateTimeLocal.ToString("dd MMM yyyy")</strong>
                                         <span class="booking-secondary-text">@booking.FromDateTimeLocal.ToString(@"hh\:mm") – @booking.ToDateTimeLocal.ToString(@"hh\:mm")</span>
                                     </td>
-                                    <td>@booking.GuestCount guests</td>
-                                    <td>@(booking.BookingTable?.Name ?? "Unassigned")</td>
-                                    <td>
+                                    <td data-label="Party">@booking.GuestCount guests</td>
+                                    <td data-label="Table">@(booking.BookingTable?.Name ?? "Unassigned")</td>
+                                    <td data-label="Status">
                                         @if (booking.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
                                         {
                                             <div class="booking-actions" role="group" aria-label="Actions for @booking.Reference">
@@ -364,7 +364,7 @@
                             {
                                 var tableIndex = index;
                                 var table = TableList[tableIndex];
-                                <g class="table-node @(GetTableClass(table))" tabindex="0" role="button" aria-label="@GetTableLabel(table)" @onclick="() => ToggleTableStatus(table)">
+                                <g class="table-node @(GetTableClass(table))" tabindex="0" role="button" aria-label="@GetTableLabel(table)" @onclick="() => ToggleTableStatus(table)" @onkeydown="args => HandleTableKeyDown(args , table)">
                                     <circle cx="@GetTableX(tableIndex)" cy="@GetTableY(tableIndex)" r="35" />
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 4)" class="table-name">@table.Name</tspan></text>
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 50)" class="table-status">@GetTableStatus(table)</tspan></text>
@@ -377,6 +377,28 @@
                         <div class="floor-empty-state">No tables on this floor</div>
                     }
                 </div>
+
+                @if (TableList.Count > 0)
+                {
+                    <div class="mobile-floor-grid" role="group" aria-label="Tables on @(SelectedFloor?.Name ?? "the selected floor")">
+                        @foreach (var table in TableList)
+                        {
+                            <button type="button"
+                                    class="mobile-floor-table @GetTableClass(table) @(_selectedTable?.Id == table.Id ? "selected" : string.Empty)"
+                                    aria-label="@GetTableLabel(table)"
+                                    aria-pressed="@(_selectedTable?.Id == table.Id)"
+                                    @onclick="() => ToggleTableStatus(table)">
+                                <strong>@table.Name</strong>
+                                <span>@GetTableStatus(table)</span>
+                                <small>@table.Capacity seats</small>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="floor-empty-state mobile-floor-empty-state">No tables on this floor</div>
+                }
 
                 <div class="floor-footer">
                     <div class="status-legend" aria-label="Table status legend">

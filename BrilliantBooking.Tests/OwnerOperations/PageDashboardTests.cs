@@ -10,6 +10,7 @@ using Data.VO.Operations;
 using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
@@ -514,6 +515,70 @@ public sealed class PageDashboardTests : TestContext
             Assert.Equal(TableVO.TableStatus.Seated, changedStatus);
             Assert.Equal(TableVO.TableStatus.Seated, table.Status);
         });
+    }
+
+    [Fact]
+    public void MobileMarkup_ExposesBookingDataLabelsAndFloorTableCards()
+    {
+        var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
+        var table = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Mobile Table",
+            Capacity = 4,
+            Status = TableVO.TableStatus.Available
+        };
+        var floor = new FloorVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Main",
+            Restaurant = venue,
+            TableList = new List<TableVO> { table }
+        };
+        var booking = CreateBooking(
+            "BB-MOBILE",
+            "Mobile Guest",
+            BookingVO.BookingStatus.Active,
+            table,
+            DateTime.UtcNow.AddHours(1));
+
+        ConfigureInitialPageData(
+            venue,
+            floor,
+            new List<BookingVO> { booking },
+            new List<ArrivalVO>());
+
+        var cut = RenderComponent<PageDashboard>();
+        cut.WaitForAssertion(() => Assert.Contains("BB-MOBILE", cut.Markup));
+
+        var labeledCells = cut.FindAll(".booking-table tbody td[data-label]");
+        Assert.Equal(7, labeledCells.Count);
+        Assert.Equal(
+            new[]
+            {
+                "Select",
+                "Booking",
+                "Guest",
+                "Date and time",
+                "Party",
+                "Table",
+                "Status"
+            },
+            labeledCells.Select(cell => cell.GetAttribute("data-label")));
+
+        Assert.Contains(
+            cut.FindAll(".mobile-floor-table"),
+            mobileTable => mobileTable.TextContent.Contains("Mobile Table"));
+
+        cut.Find(".mobile-floor-table").Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("table-status-panel", cut.Markup);
+            Assert.Contains("Mobile Table", cut.Markup);
+        });
+
+        cut.Find("g.table-node").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        cut.WaitForAssertion(() => Assert.Contains("table-status-panel", cut.Markup));
     }
 
     [Fact]
