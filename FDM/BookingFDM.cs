@@ -18,7 +18,7 @@ public class BookingFDM
         => await _be.GetBookingBy(search);
 
     public async Task<BookingVO> GetBookingBy(Guid id)
-        => await new BookingDAO().GetBookingBy(id);
+        => await _be.GetBookingBy(id);
 
     public async Task<BookingVO> GetNew(Guid restaurantId)
         => await _be.GetNew(restaurantId);

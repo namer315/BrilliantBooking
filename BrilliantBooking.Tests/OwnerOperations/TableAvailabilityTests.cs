@@ -48,6 +48,41 @@ public sealed class TableAvailabilityTests
         Assert.Equal(requestedBooking.FromDateTimeUTC, dao.CapturedSearch.FromDateTimeUTC);
         Assert.Equal(requestedBooking.ToDateTimeUTC, dao.CapturedSearch.ToDateTimeUTC);
         Assert.Same(requestedBooking, dao.CapturedSearch.IgnoreBooking);
+        Assert.Contains(BookingVO.BookingStatus.Active, dao.CapturedSearch.BookingStatusList);
+        Assert.Contains(BookingVO.BookingStatus.CheckedIn, dao.CapturedSearch.BookingStatusList);
+    }
+
+    [Fact]
+    public async Task CheckAvilableTables_RequestWindowEnclosesExistingBooking_ReservesMatchingTable()
+    {
+        var table = new TableVO { Id = Guid.NewGuid(), Name = "T1", Status = TableVO.TableStatus.Available };
+        var floor = new FloorVO
+        {
+            TableList = new List<TableVO> { table }
+        };
+        var existingBooking = new BookingVO
+        {
+            Id = Guid.NewGuid(),
+            BookingTable = table,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 0, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 19, 0, 0, DateTimeKind.Utc)
+        };
+        var requestedBooking = new BookingVO
+        {
+            Id = Guid.NewGuid(),
+            Restaurant = new RestaurantVO { Id = Guid.NewGuid() },
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 17, 0, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 20, 0, 0, DateTimeKind.Utc)
+        };
+        var dao = new TableRecordingBookingDao
+        {
+            SearchResults = new List<BookingVO> { existingBooking }
+        };
+        var sut = new BookingBE(dao);
+
+        await sut.CheckAvilableTables(requestedBooking, new List<FloorVO> { floor });
+
+        Assert.Equal(TableVO.TableStatus.Reserved, table.Status);
     }
 
     [Fact]

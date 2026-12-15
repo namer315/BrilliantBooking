@@ -185,15 +185,18 @@ public class BookingBE
 
     public virtual async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
     {
-        DateTime now = DateTime.UtcNow;
-        DateTime nowPlusTwoHours = now.AddHours(2);
         IList<TableVO> tableList = floorList.SelectMany(x => x.TableList).ToList();
         IList<BookingVO> bookingList = await _dao.GetBookingBy(new BookingSH()
         {
             Resturant = booking.Restaurant ,
             FromDateTimeUTC = booking.FromDateTimeUTC ,
             ToDateTimeUTC = booking.ToDateTimeUTC ,
-            IgnoreBooking = booking
+            IgnoreBooking = booking ,
+            BookingStatusList = new List<BookingVO.BookingStatus>
+            {
+                BookingVO.BookingStatus.Active ,
+                BookingVO.BookingStatus.CheckedIn
+            }
             //Date = booking.Date ,
             //FromTime = booking.FromTime ,
             //ToTime = booking.ToTime
@@ -231,8 +234,19 @@ public class BookingBE
         foreach (BookingVO booking in bookingList)
         {
             booking.TimeZoneInfo = search.TimeZoneInfo;
+            RestoreDietaryRequirements(booking);
         }
         return bookingList;
+    }
+
+    public virtual async Task<BookingVO> GetBookingBy(Guid id)
+    {
+        BookingVO booking = await _dao.GetBookingBy(id);
+        if (booking is not null)
+        {
+            RestoreDietaryRequirements(booking);
+        }
+        return booking;
     }
 
     public async Task<BookingVO> GetNew(Guid restaurantId)
@@ -271,6 +285,12 @@ public class BookingBE
     {
         await Validation(booking);
         bool isNew = booking.Id == Guid.Empty;
+        booking.BookingConfirmed = true;
+        if (isNew && string.IsNullOrWhiteSpace(booking.ConfirmationCode))
+        {
+            booking.ConfirmationCode = $"#TBL-{booking.Number:D4}-CPT";
+        }
+        SyncDietaryRequirements(booking);
         booking = await _dao.Merge(booking);
 
         if(isNew)
@@ -301,6 +321,28 @@ public class BookingBE
             throw new AppException(ErrorCode.FieldIsRequired, nameof(booking.BookingTable));
 
         Validation1Tap(booking);
+
+        IList<BookingVO> conflictingBookings = await _dao.GetBookingBy(new BookingSH
+        {
+            Resturant = booking.Restaurant ,
+            FromDateTimeUTC = booking.FromDateTimeUTC ,
+            ToDateTimeUTC = booking.ToDateTimeUTC ,
+            IgnoreBooking = booking ,
+            BookingStatusList = new List<BookingVO.BookingStatus>
+            {
+                BookingVO.BookingStatus.Active ,
+                BookingVO.BookingStatus.CheckedIn
+            }
+        });
+
+        if (conflictingBookings.Any(conflict =>
+                conflict.BookingTable?.Id == booking.BookingTable.Id))
+        {
+            throw new AppException(
+                ErrorCode.InvalidValue ,
+                nameof(booking.BookingTable) ,
+                "the selected table is no longer available for this time");
+        }
     }
 
     private void Validation1Tap(BookingVO booking)
@@ -318,7 +360,20 @@ public class BookingBE
 
     public async Task<BookingVO> ReBook(Guid bookingId)
     {
-        BookingVO booking = (await _dao.GetBookingBy(bookingId)).EntityClone();
+        BookingVO source = await _dao.GetBookingBy(bookingId);
+        if (source is null)
+        {
+            throw new AppException(ErrorCode.ObjectNotFound , nameof(BookingVO));
+        }
+
+        RestoreDietaryRequirements(source);
+        string[] dietary = source.Dietary.ToArray();
+        BookingVO booking = source.EntityClone();
+        booking.Dietary.Clear();
+        foreach (string item in dietary)
+        {
+            booking.Dietary.Add(item);
+        }
 
         booking.Id = Guid.Empty;
         booking.Code = string.Empty;
@@ -326,6 +381,8 @@ public class BookingBE
 
         booking.Reference = string.Empty;
         booking.Status = BookingVO.BookingStatus.Active;
+        booking.BookingConfirmed = false;
+        booking.ConfirmationCode = string.Empty;
 
         DateTime utcNow = DateTime.UtcNow.AddHours(1);
         booking.FromDateTimeUTC = utcNow;
@@ -335,5 +392,29 @@ public class BookingBE
         await _dao.GetNextUniqueNumber(booking);
 
         return booking;
+    }
+
+    private static void SyncDietaryRequirements(BookingVO booking)
+    {
+        booking.DietaryRequirements = string.Join(
+            "\n" ,
+            booking.Dietary
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Select(item => item.Trim()));
+    }
+
+    private static void RestoreDietaryRequirements(BookingVO booking)
+    {
+        booking.Dietary.Clear();
+        if (string.IsNullOrWhiteSpace(booking.DietaryRequirements))
+        {
+            return;
+        }
+
+        foreach (string item in booking.DietaryRequirements
+                     .Split(['\r', '\n', '|'] , StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            booking.Dietary.Add(item);
+        }
     }
 }

@@ -4,6 +4,7 @@ using Data.VO.Booking;
 using Data.VO.Operations;
 using FDM;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using System.Globalization;
 using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
@@ -16,6 +17,7 @@ public partial class PageBooking
 {
     private BookingVO Booking = new();
     private BookingFDM _fdm = new();
+    private bool _isSubmitting;
 
     #region SupplyParameterFromQuery
     private Guid? _restaurantId;
@@ -23,7 +25,7 @@ public partial class PageBooking
     public string? qR { set => value.ValidateQueryGuidParameter(NavigationManager , "Restaurant" , guid => _restaurantId = guid); }
     private Guid? _reBookingId;
     [SupplyParameterFromQuery]
-    public string? qRB { set => value.ValidateQueryGuidParameter(NavigationManager , "Restaurant" , guid => _reBookingId = guid); }
+    public string? qRB { set => value.ValidateQueryGuidParameter(NavigationManager , "Rebooking" , guid => _reBookingId = guid); }
 
     #endregion
 
@@ -41,6 +43,14 @@ public partial class PageBooking
         "🌱 Vegan / Plant", "🌾 Gluten-Free", "🌙 Halal", "🥜 Nut Allergy", "🥛 Dairy Free"
     };
 
+    private string CurrentStepTitle => Booking.Step switch
+    {
+        1 => "Time & Guests",
+        2 => "Select Table",
+        3 => "Guest Details",
+        _ => "Confirmation"
+    };
+
     protected override async Task OnInitializedAsync()
     {
         
@@ -49,6 +59,8 @@ public partial class PageBooking
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await base.OnAfterRenderAsync(firstRender);
+
         if (firstRender)
         {
             try
@@ -97,11 +109,10 @@ public partial class PageBooking
 
     private void OnFromTimeChanged(ChangeEventArgs e)
     {
-        if (!DateTime.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))        
+        if (!TimeOnly.TryParseExact(e.Value?.ToString() , "HH:mm" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))
             return;
-        
 
-        Booking.FromDateTimeLocal = Booking.FromDateTimeLocal.Date + from.TimeOfDay;
+        Booking.FromDateTimeLocal = Booking.FromDateTimeLocal.Date + from.ToTimeSpan();
         if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
         {
             Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
@@ -110,15 +121,30 @@ public partial class PageBooking
 
     private void OnToTimeChanged(ChangeEventArgs e)
     {
-        if (!DateTime.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))       
+        if (!TimeOnly.TryParseExact(e.Value?.ToString() , "HH:mm" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))
             return;
-        
 
-        Booking.ToDateTimeLocal = Booking.ToDateTimeLocal.Date + to.TimeOfDay;
+        Booking.ToDateTimeLocal = Booking.ToDateTimeLocal.Date + to.ToTimeSpan();
         if (Booking.ToDateTimeLocal <= Booking.FromDateTimeLocal)
         {
             Booking.ToDateTimeLocal = Booking.FromDateTimeLocal.AddHours(1);
         }
+    }
+
+    private void OnMobileDateChanged(ChangeEventArgs e)
+    {
+        if (!DateOnly.TryParseExact(
+                e.Value?.ToString(),
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var date))
+        {
+            return;
+        }
+
+        TimeSpan time = Booking.FromDateTimeLocal.TimeOfDay;
+        OnFromDateChanged(date.ToDateTime(TimeOnly.FromTimeSpan(time)));
     }
     #endregion Time UTC/Local Handle
 
@@ -150,7 +176,8 @@ public partial class PageBooking
 
     private void SelectDateShortcut(int offset)
     {
-        Booking.FromDateTimeUTC = GetShortcutDate(offset);
+        DateTime shortcut = GetShortcutDate(offset);
+        OnFromDateChanged(shortcut.Date + Booking.FromDateTimeLocal.TimeOfDay);
     }
 
     //private void OnDateChanged(ChangeEventArgs e)
@@ -163,16 +190,21 @@ public partial class PageBooking
 
     private DateTime GetShortcutDate(int offset)
     {
-        var today = DateTime.UtcNow;
+        DateTime today = TimeZoneInfo is not null
+            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo)
+            : DateTime.Now;
 
         return offset switch
         {
-            0 => today,
-            1 => today.AddDays(1),
-            2 => today.AddDays(((int)DayOfWeek.Friday - (int)today.DayOfWeek + 7) % 7),
-            _ => today.AddDays(offset)
+            0 => today.Date,
+            1 => today.Date.AddDays(1),
+            2 => today.Date.AddDays(((int)DayOfWeek.Friday - (int)today.DayOfWeek + 7) % 7),
+            _ => today.Date.AddDays(offset)
         };
     }
+
+    private bool IsDateShortcutSelected(int offset) =>
+        Booking.FromDateTimeLocal.Date == GetShortcutDate(offset).Date;
 
     private async Task SubmitGuestDetails()
     {
@@ -225,8 +257,15 @@ public partial class PageBooking
         SelectedFloorIndex = index;
     }
 
-    protected bool CanSelectTable(TableVO table) =>
-        table.Status != TableVO.TableStatus.Reserved && table.GuestCount >= Booking.GuestCount;
+    protected bool CanSelectTable(TableVO table)
+    {
+        bool isSelected = Booking.BookingTable?.Id == table.Id;
+        bool isSelectableStatus =
+            table.Status == TableVO.TableStatus.Available ||
+            (isSelected && table.Status == TableVO.TableStatus.Selected);
+
+        return isSelectableStatus && table.GuestCount >= Booking.GuestCount;
+    }
 
     public static string StatusColor(TableVO.TableStatus status) => status switch
     {
@@ -261,26 +300,55 @@ public partial class PageBooking
         StateHasChanged();
     }
 
+    private void OnTableKeyDown(KeyboardEventArgs e, TableVO table)
+    {
+        if (e.Key is "Enter" or " " )
+        {
+            SelectTable(table);
+        }
+    }
+
     private async Task ConfirmBooking()
     {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        if (Booking.BookingTable is null)
+        {
+            ShowWarning("Please select a table before confirming.");
+            return;
+        }
+
+        _isSubmitting = true;
+
         try
         {
+            await CheckAvilableTables();
+            if (Booking.BookingTable is null)
+            {
+                return;
+            }
+
             Booking = await _fdm.Persist(Booking).ShowProcessing(this);
-            NavigateTo(NavigationRoutes.Booking);
+            Booking.TimeZoneInfo = TimeZoneInfo;
+            StateHasChanged();
         }
         catch(Exception ex)
         {
             ShowException(ex);
         }
-    }
-    private void Save()
-    {
-
+        finally
+        {
+            _isSubmitting = false;
+            StateHasChanged();
+        }
     }
 
     private void ViewMyBookings()
     {
-
+        NavigateTo(NavigationRoutes.Booking);
     }
 
 

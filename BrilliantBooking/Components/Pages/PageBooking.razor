@@ -1,309 +1,396 @@
-﻿@* @page "/Booking" *@
 @page "/Booking/{Id}"
-@* @page "/Booking/{Restaurant}" *@
 
 @inherits PageBase
 @rendermode @(new InteractiveServerRenderMode(false))
 @using Data.VO.Operations
 
+<PageTitle>@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "Reserve a Table" : $"Reserve at {Booking.Restaurant.Name}") - Tableau Reserve</PageTitle>
+
 @if (IsCustomer)
 {
-    @* <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6"> *@
-    <section class="space-y-6">
-        <div class="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-4">
-            <a href="/Explore" class="flex items-center space-x-1.5 text-xs font-semibold text-apple-blue hover:underline">
-                <i class="fa-solid fa-chevron-left w-4 h-4"></i>
+    <section class="booking-wizard space-y-6">
+        <div class="booking-wizard-header">
+            <a href="/Explore" class="booking-back-link">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                 <span>Back to Restaurants</span>
             </a>
-            <div class="text-center">
-                <h2 class="text-lg font-bold">@Booking.Restaurant?.Name</h2>
-                <p class="text-xs text-stone-500 dark:text-stone-400">@Booking.Restaurant?.Location • @Booking.Restaurant?.CuisineNames</p>
+            <div class="booking-restaurant-heading">
+                <h1>@(Booking.Restaurant?.Name ?? "Reserve a Table")</h1>
+                <p>@Booking.Restaurant?.Location &middot; @Booking.Restaurant?.CuisineNames</p>
             </div>
-            <div class="w-20"></div>
+            <div class="booking-header-spacer" aria-hidden="true"></div>
         </div>
 
-        <div class="max-w-xl mx-auto">
-            <div class="flex items-center justify-between text-xs font-medium text-stone-500 mb-2">
-                <span class="@(Booking.Step == 1 ? "text-apple-blue font-bold" : "")">1. Time &amp; Guests</span>
-                <span class="@(Booking.Step == 2 ? "text-apple-blue font-bold" : "")">2. Select Table</span>
-                <span class="@(Booking.Step == 3 ? "text-apple-blue font-bold" : "")">3. Guest Details</span>
-                <span class="@(Booking.Step == 4 ? "text-apple-blue font-bold" : "")">4. Confirmation</span>
+        <div class="booking-progress" aria-label="Booking progress">
+            <div class="booking-progress-copy">
+                <span>Step @Booking.Step of 4</span>
+                <strong>@CurrentStepTitle</strong>
             </div>
-            <div class="w-full bg-stone-200 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
-                <div class="bg-apple-blue h-full transition-all duration-300" style="width: @(Booking.Step * 25)%"></div>
+            <div class="booking-progress-labels" aria-hidden="true">
+                <span class="@(Booking.Step == 1 ? "active" : Booking.Step > 1 ? "complete" : "")">Time &amp; Guests</span>
+                <span class="@(Booking.Step == 2 ? "active" : Booking.Step > 2 ? "complete" : "")">Select Table</span>
+                <span class="@(Booking.Step == 3 ? "active" : Booking.Step > 3 ? "complete" : "")">Guest Details</span>
+                <span class="@(Booking.Step == 4 ? "active" : "")">Confirmation</span>
+            </div>
+            <div class="booking-progress-track"
+                 role="progressbar"
+                 aria-valuemin="1"
+                 aria-valuemax="4"
+                 aria-valuenow="@Booking.Step"
+                 aria-valuetext="@($"Step {Booking.Step} of 4: {CurrentStepTitle}")">
+                <span style="width: @(Booking.Step * 25)%"></span>
             </div>
         </div>
 
         @if (Booking.Step == 1)
         {
-            <div class="max-w-2xl mx-auto bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-6">
-                <h3 class="text-base font-bold flex items-center space-x-2">
-                    <i class="fa-solid fa-users w-5 h-5 text-apple-blue"></i>
+            <div class="booking-card booking-step-card booking-time-card">
+                <h2 class="booking-step-heading">
+                    <i class="fa-solid fa-users" aria-hidden="true"></i>
                     <span>Select Party Size &amp; Date</span>
-                </h3>
+                </h2>
 
-                <div>
-                    <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Party Size</label>
-                    <div class="flex items-center space-x-2 overflow-x-auto pb-2">
-                        @for (var i = 1 ; i <= 8 ; i++)
+                <fieldset class="booking-fieldset">
+                    <legend>Party Size</legend>
+                    <div class="booking-party-grid" aria-label="Party size">
+                        @for (var i = 1; i <= 8; i++)
                         {
                             var guests = i;
-                            <button @onclick='() => Booking.GuestCount = guests' class="px-4 py-2.5 rounded-xl border text-sm font-semibold transition @(Booking.GuestCount == guests ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/80 dark:border-stone-700 hover:border-apple-blue")">@guests @(guests == 1 ? "Guest" : "Guests")</button>
+                            <button type="button"
+                                    @onclick="() => Booking.GuestCount = guests"
+                                    aria-pressed="@(Booking.GuestCount == guests)"
+                                    class="booking-party-option @(Booking.GuestCount == guests ? "selected" : "")">
+                                <strong>@guests</strong>
+                                <span>@(guests == 1 ? "Guest" : "Guests")</span>
+                            </button>
                         }
                     </div>
-                </div>
+                </fieldset>
 
-                <div>
-                    <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Select Date</label>
-                    <div class="grid grid-cols-3 gap-2 mb-3">
+                <fieldset class="booking-fieldset">
+                    <legend>Select Date</legend>
+                    <div class="booking-date-shortcuts">
                         @foreach (var shortcut in DateShortcuts)
                         {
-                            <button type="button" @onclick="() => SelectDateShortcut(shortcut.Offset)" class="py-2.5 px-3 rounded-xl text-xs font-semibold text-center border @(Booking.FromDateTimeUTC == GetShortcutDate(shortcut.Offset) ? "border-apple-blue bg-apple-blue/10 text-apple-blue" : "border-stone-300/80 dark:border-stone-700 hover:border-apple-blue")">@shortcut.Label</button>
+                            <button type="button"
+                                    @onclick="() => SelectDateShortcut(shortcut.Offset)"
+                                    aria-pressed="@IsDateShortcutSelected(shortcut.Offset)"
+                                    class="booking-date-shortcut @(IsDateShortcutSelected(shortcut.Offset) ? "selected" : "")">
+                                @shortcut.Label
+                            </button>
                         }
                     </div>
-                    @* <input type="date" value="@Booking.Date.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" /> *@
-                    <DateCalendar SelectedDateTime="Booking.FromDateTimeLocal" SelectedDateTimeChanged="OnFromDateChanged" />
-                </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Dining Window</label>
-                        <span class="text-xs text-apple-green font-medium flex items-center space-x-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-apple-green"></span>
-                            <span>Choose your dining window</span>
-                        </span>
+                    <div class="booking-desktop-date">
+                        <DateCalendar SelectedDateTime="Booking.FromDateTimeLocal"
+                                      SelectedDateTimeChanged="OnFromDateChanged"
+                                      TimeZoneInfo="TimeZoneInfo" />
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="booking-native-date">
+                        <label for="booking-mobile-date">Reservation Date</label>
+                        <input id="booking-mobile-date"
+                               name="reservation-date"
+                               type="date"
+                               value="@Booking.FromDateTimeLocal.ToString("yyyy-MM-dd")"
+                               min="@GetShortcutDate(0).ToString("yyyy-MM-dd")"
+                               @onchange="OnMobileDateChanged" />
+                    </div>
+                </fieldset>
+
+                <fieldset class="booking-fieldset">
+                    <legend>Dining Window</legend>
+                    <div class="booking-time-grid">
                         <div>
-                            <label for="booking-from-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">From Time</label>
-                            <input id="booking-from-time" type="time" value="@Booking.FromDateTimeLocal.ToString("HH:mm")" @onchange="OnFromTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            <label for="booking-from-time">From Time</label>
+                            <input id="booking-from-time"
+                                   name="from-time"
+                                   type="time"
+                                   value="@Booking.FromDateTimeLocal.ToString("HH:mm")"
+                                   @onchange="OnFromTimeChanged" />
                         </div>
                         <div>
-                            <label for="booking-to-time" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">To Time</label>
-                            <input id="booking-to-time" type="time" value="@Booking.ToDateTimeLocal.ToString("HH:mm")" @onchange="OnToTimeChanged" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                            <label for="booking-to-time">To Time</label>
+                            <input id="booking-to-time"
+                                   name="to-time"
+                                   type="time"
+                                   value="@Booking.ToDateTimeLocal.ToString("HH:mm")"
+                                   @onchange="OnToTimeChanged" />
                         </div>
                     </div>
-                    @*<div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                         @for (var idx = 0 ; idx < Booking.Restaurant.Slots.Length ; idx++)
-                        {
-                            var slot = Page.BookingRestaurant.Slots[idx];
-                            <button @onclick='() => Page.TimeSlot = slot' class="py-3 px-3 rounded-xl border text-xs font-bold text-center transition @(Page.TimeSlot == slot ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/80 dark:border-stone-700 hover:border-apple-blue")">
-                                <div>@slot</div>
-                                <div class="text-[9px] font-normal opacity-80">@(idx % 2 == 0 ? "High Demand" : "3 Tables Left")</div>
-                            </button>
-                        } 
-                    </div>*@
+                </fieldset>
+
+                <div class="booking-actionbar">
+                    <button type="button"
+                            @onclick="() => GoToBookingStep(2)"
+                            class="booking-primary-action">
+                        <span>Continue to Table Selection</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
                 </div>
-                @*disabled="(Page.TimeSlot is null)"*@
-                <button @onclick='() => GoToBookingStep(2)' class="w-full py-3.5 bg-apple-blue hover:bg-apple-blue-hover text-white font-semibold rounded-2xl shadow-lg shadow-apple-blue/20 transition flex items-center justify-center space-x-2 text-sm" >
-                    <span>Continue to Table Selection</span>
-                    <i class="fa-solid fa-arrow-right w-4 h-4"></i>
-                </button>
             </div>
         }
 
         @if (Booking.Step == 2)
         {
-            <div class="max-w-4xl mx-auto space-y-4">
-                <div class="bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-base font-bold flex items-center space-x-2">
-                                <i class="fa-solid fa-table-cells-large w-5 h-5 text-apple-blue"></i>
-                                <span>Choose Your Table &amp; Dining Zone</span>
-                            </h3>
-                            <p class="text-xs text-stone-500 dark:text-stone-400">Tap an available table on the floorplan map below</p>
-                        </div>
-                        <div class="flex items-center space-x-3 text-xs" aria-label="Table status legend">
-                            @foreach (var status in new[] { TableVO.TableStatus.Available , TableVO.TableStatus.Selected , TableVO.TableStatus.Reserved })
-                            {
-                                <span class="flex items-center space-x-1"><span class="w-3 h-3 rounded-full" style="background-color: @StatusColor(status)"></span> <span>@StatusLabel(status)</span></span>
-                            }
-                        </div>
+            <div class="booking-step-card booking-table-card">
+                <div class="booking-card booking-table-header">
+                    <div>
+                        <h2 class="booking-step-heading">
+                            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                            <span>Choose Your Table &amp; Dining Zone</span>
+                        </h2>
+                        <p>Tap an available table for this reservation.</p>
                     </div>
+                    <div class="booking-table-legend" aria-label="Table status legend">
+                        @foreach (var status in new[] { TableVO.TableStatus.Available, TableVO.TableStatus.Selected, TableVO.TableStatus.Reserved })
+                        {
+                            <span>
+                                <span class="booking-status-dot" style="background-color: @StatusColor(status)"></span>
+                                <span>@StatusLabel(status)</span>
+                            </span>
+                        }
+                    </div>
+                </div>
 
-                    <div role="tablist" aria-label="Restaurant floors" class="flex flex-wrap gap-2">
-                        @for (var i = 0 ; i < Floors.Count ; i++)
+                <div class="booking-card booking-floor-card">
+                    <div role="tablist" aria-label="Restaurant floors" class="booking-floor-tabs">
+                        @for (var i = 0; i < Floors.Count; i++)
                         {
                             var index = i;
                             var isActiveFloor = index == SelectedFloorIndex;
                             <button type="button"
-                            role="tab"
-                            aria-selected="@isActiveFloor.ToString().ToLower()"
-                            @onclick="() => SelectFloor(index)"
-                            class="min-h-[44px] px-4 rounded-full text-sm font-medium transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue @(isActiveFloor ? "bg-apple-blue text-white" : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200")">
+                                    role="tab"
+                                    aria-selected="@isActiveFloor.ToString().ToLowerInvariant()"
+                                    aria-controls="booking-floor-panel"
+                                    @onclick="() => SelectFloor(index)"
+                                    class="booking-floor-tab @(isActiveFloor ? "active" : "")">
                                 @Floors[index].Name
                             </button>
                         }
                     </div>
 
-                    <div class="relative w-full border border-stone-300/70 dark:border-stone-800 rounded-2xl bg-[#EFECE6] dark:bg-stone-950 p-4 overflow-auto h-[420px]">
+                    <div id="booking-floor-panel" role="tabpanel" class="booking-floor-panel">
                         @if (SelectedFloorTables.Count > 0)
                         {
-                            var (layout , canvasHeight) = BuildFloorLayout(SelectedFloorTables);
-                            <svg viewBox="0 0 800 @canvasHeight" class="w-full h-auto select-none" role="group" aria-label="Floor plan">
-                                @foreach (var (table , cx , cy , _) in layout)
+                            var (layout, canvasHeight) = BuildFloorLayout(SelectedFloorTables);
+                            <div class="booking-floor-map">
+                                <svg viewBox="0 0 800 @canvasHeight"
+                                     class="booking-floor-svg"
+                                     role="group"
+                                     aria-label="Floor plan">
+                                    @foreach (var (table, cx, cy, _) in layout)
+                                    {
+                                        var seats = Math.Max(table.GuestCount, 1);
+                                        var isSelected = Booking.BookingTable?.Id == table.Id;
+                                        var tooSmall = seats < Booking.GuestCount;
+                                        var canSelect = CanSelectTable(table);
+                                        var color = isSelected ? StatusColor(TableVO.TableStatus.Selected) : StatusColor(table.Status);
+                                        var fillOpacity = isSelected ? "1" : "0.2";
+                                        var textColor = isSelected ? "#FFFFFF" : "#1F2937";
+                                        var subColor = isSelected ? "#FFFFFF" : "#6B7280";
+                                        var width = 60 + seats * 10;
+                                        var radius = 22 + seats * 3;
+
+                                        <g @onclick="() => SelectTable(table)"
+                                           @onkeydown="e => OnTableKeyDown(e, table)"
+                                           class="booking-floor-table @(canSelect ? "selectable" : "unavailable")"
+                                           opacity="@(tooSmall ? "0.5" : "1")"
+                                           role="button"
+                                           tabindex="@(canSelect ? "0" : "-1")"
+                                           aria-disabled="@(!canSelect).ToString().ToLowerInvariant()"
+                                           aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                           aria-label="@($"{table.Name}, {table.GuestCount} seats, {(tooSmall ? "too small" : StatusLabel(table.Status))}")">
+                                            @if (seats <= 2)
+                                            {
+                                                <circle cx="@cx"
+                                                        cy="@cy"
+                                                        r="@radius"
+                                                        fill="@color"
+                                                        fill-opacity="@fillOpacity"
+                                                        stroke="@color"
+                                                        stroke-width="3"
+                                                        stroke-dasharray="@(tooSmall ? "6 4" : null)" />
+                                            }
+                                            else
+                                            {
+                                                <rect x="@(cx - width / 2)"
+                                                      y="@(cy - 35)"
+                                                      width="@width"
+                                                      height="70"
+                                                      rx="14"
+                                                      fill="@color"
+                                                      fill-opacity="@fillOpacity"
+                                                      stroke="@color"
+                                                      stroke-width="3"
+                                                      stroke-dasharray="@(tooSmall ? "6 4" : null)" />
+                                            }
+                                            <text x="@cx" y="@(cy - 2)" text-anchor="middle" font-size="13" font-weight="bold" fill="@textColor">@table.Name</text>
+                                            <text x="@cx" y="@(cy + 16)" text-anchor="middle" font-size="11" fill="@subColor">@table.GuestCount seats</text>
+                                        </g>
+                                    }
+                                </svg>
+                            </div>
+
+                            <div class="booking-table-list" aria-label="Available tables">
+                                @foreach (var table in SelectedFloorTables)
                                 {
-                                    var seats = Math.Max(table.GuestCount , 1);
+                                    var seats = Math.Max(table.GuestCount, 1);
                                     var isSelected = Booking.BookingTable?.Id == table.Id;
                                     var tooSmall = seats < Booking.GuestCount;
                                     var canSelect = CanSelectTable(table);
-                                    var color = StatusColor(table.Status);
-                                    var fillOpacity = isSelected ? "1" : "0.2";
-                                    var textColor = isSelected ? "#FFFFFF" : "#1F2937";
-                                    var subColor = isSelected ? "#FFFFFF" : "#6B7280";
-                                    var width = 60 + seats * 10;
-                                    var radius = 22 + seats * 3;
+                                    var statusText = tooSmall
+                                        ? "Too small"
+                                        : StatusLabel(table.Status);
 
-                                    <g @onclick="() => SelectTable(table)"
-                                    class="@(canSelect ? "cursor-pointer" : "cursor-not-allowed") transition motion-reduce:transition-none"
-                                    opacity="@(tooSmall ? "0.5" : "1")"
-                                    role="button"
-                                    tabindex="@(canSelect ? "0" : "-1")"
-                                    aria-disabled="@(!canSelect).ToString().ToLower()"
-                                    aria-label="@($"{table.Name}, {table.GuestCount} seats, {StatusLabel(table.Status)}")">
-                                        @if (seats <= 2)
-                                        {
-                                            <circle cx="@cx" cy="@cy" r="@radius" fill="@color" fill-opacity="@fillOpacity" stroke="@color" stroke-width="3" stroke-dasharray="@(tooSmall ? "6 4" : null)" />
-                                        }
-                                        else
-                                        {
-                                            <rect x="@(cx - width / 2)" y="@(cy - 35)" width="@width" height="70" rx="14" fill="@color" fill-opacity="@fillOpacity" stroke="@color" stroke-width="3" stroke-dasharray="@(tooSmall ? "6 4" : null)" />
-                                        }
-                                        <text x="@cx" y="@(cy - 2)" text-anchor="middle" font-size="13" font-weight="bold" fill="@textColor">@table.Name</text>
-                                        <text x="@cx" y="@(cy + 16)" text-anchor="middle" font-size="11" fill="@subColor">@table.GuestCount seats</text>
-                                    </g>
+                                    <button type="button"
+                                            @onclick="() => SelectTable(table)"
+                                            aria-pressed="@isSelected"
+                                            aria-disabled="@(!canSelect)"
+                                            class="booking-table-option @(isSelected ? "selected" : "") @(canSelect ? "" : "unavailable")">
+                                        <span class="booking-table-option-icon">
+                                            <i class="fa-solid fa-chair" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="booking-table-option-copy">
+                                            <strong>@table.Name</strong>
+                                            <span>@(string.IsNullOrWhiteSpace(table.Description) ? $"{table.GuestCount} seats" : table.Description)</span>
+                                        </span>
+                                        <span class="booking-table-option-status">
+                                            @table.GuestCount seats
+                                            <small>@statusText</small>
+                                        </span>
+                                    </button>
                                 }
-                            </svg>
+                            </div>
                         }
                         else if (Floors.Count == 0)
                         {
-                            <p class="text-center text-xs text-stone-500">No tables are available for this restaurant.</p>
+                            <p class="booking-empty-state">No tables are available for this restaurant.</p>
                         }
                         else
                         {
-                            <p class="text-center text-xs text-stone-500">No tables on this floor yet.</p>
+                            <p class="booking-empty-state">No tables on this floor yet.</p>
                         }
-                        @*<svg viewBox="0 0 800 450" class="w-full h-auto max-h-[420px] select-none">
-                             <rect x="20" y="20" width="460" height="410" rx="20" fill="none" stroke="#E5E7EB" stroke-dasharray="4" stroke-width="2" />
-                            <text x="40" y="45" font-size="12" font-weight="bold" fill="#9CA3AF">MAIN DINING ROOM</text>
-
-                            <rect x="510" y="20" width="270" height="410" rx="20" fill="none" stroke="#E5E7EB" stroke-dasharray="4" stroke-width="2" />
-                            <text x="530" y="45" font-size="12" font-weight="bold" fill="#9CA3AF">OCEAN TERRACE PATIO</text>
-
-                            <g class="table-node @(Page.IsSelectedTable("Table 01") ? "selected" : "")" @onclick='() => Page.SelectFloorTable(Page.FloorTables[0])'>
-                                <circle cx="100" cy="120" r="35" fill="#34C759" fill-opacity="0.2" stroke="#34C759" stroke-width="3" />
-                                <text x="100" y="124" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F2937">T-01</text>
-                                <text x="100" y="170" text-anchor="middle" font-size="10" fill="#6B7280">4 Seats</text>
-                            </g>
-
-                            <g class="table-node occupied">
-                                <circle cx="240" cy="120" r="35" fill="#9CA3AF" fill-opacity="0.3" stroke="#9CA3AF" stroke-width="2" />
-                                <text x="240" y="124" text-anchor="middle" font-size="12" font-weight="bold" fill="#6B7280">T-02</text>
-                                <text x="240" y="170" text-anchor="middle" font-size="10" fill="#9CA3AF">Reserved</text>
-                            </g>
-
-                            <g class="table-node @(Page.IsSelectedTable("Table 04") ? "selected" : "")" @onclick='() => Page.SelectFloorTable(Page.FloorTables[1])'>
-                                <rect x="340" y="85" width="90" height="70" rx="12" fill="#34C759" fill-opacity="0.2" stroke="#34C759" stroke-width="3" />
-                                <text x="385" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F2937">Table 04</text>
-                                <text x="385" y="175" text-anchor="middle" font-size="10" fill="#6B7280">Booth (4-6)</text>
-                            </g>
-
-                            <g class="table-node @(Page.IsSelectedTable("Chef Counter 12") ? "selected" : "")" @onclick='() => Page.SelectFloorTable(Page.FloorTables[2])'>
-                                <rect x="80" y="280" width="140" height="50" rx="10" fill="#34C759" fill-opacity="0.2" stroke="#34C759" stroke-width="3" />
-                                <text x="150" y="310" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F2937">Chef's Counter</text>
-                            </g>
-
-                            <g class="table-node @(Page.IsSelectedTable("Patio P1") ? "selected" : "")" @onclick='() => Page.SelectFloorTable(Page.FloorTables[3])'>
-                                <circle cx="600" cy="140" r="30" fill="#34C759" fill-opacity="0.2" stroke="#34C759" stroke-width="3" />
-                                <text x="600" y="144" text-anchor="middle" font-size="11" font-weight="bold" fill="#1F2937">Patio P1</text>
-                            </g>
-
-                            <g class="table-node @(Page.IsSelectedTable("Patio P2") ? "selected" : "")" @onclick='() => Page.SelectFloorTable(Page.FloorTables[4])'>
-                                <circle cx="700" cy="260" r="38" fill="#34C759" fill-opacity="0.2" stroke="#34C759" stroke-width="3" />
-                                <text x="700" y="264" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F2937">Patio P2</text>
-                            </g> 
-                        </svg>*@
                     </div>
+                </div>
 
-                    <div class="bg-apple-blue/5 border border-apple-blue/20 rounded-2xl p-4 flex items-center justify-between">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 rounded-xl bg-apple-blue text-white flex items-center justify-center font-bold text-base">
-                                <i class="fa-solid fa-chair w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold">@(Booking.BookingTable?.Name ?? "No Table Selected")</h4>
-                                <p class="text-xs text-stone-500">@(Booking.BookingTable is null ? "Select a highlighted table from the dining floor plan above" : $"{Booking.BookingTable?.Description} ({Booking.BookingTable?.GuestCount} seats max)")</p>
-                                <p class="text-xs text-stone-500 mt-1">
-                                    <i class="fa-solid fa-users w-3 h-3"></i> @Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests") &middot; 
-                                    <i class="fa-solid fa-calendar w-3 h-3"></i> @Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy") &middot; 
-                                    <i class="fa-solid fa-clock w-3 h-3"></i> @Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</p>
-                            </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold @(Booking.BookingTable is null ? "bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300" : "bg-apple-green text-white")">@(Booking.BookingTable is null ? "Required" : "Selected")</span>
+                <div class="booking-selected-summary" aria-live="polite">
+                    <div class="booking-selected-summary-icon">
+                        <i class="fa-solid fa-chair" aria-hidden="true"></i>
                     </div>
+                    <div>
+                        <h3>@(Booking.BookingTable?.Name ?? "No Table Selected")</h3>
+                        <p>
+                            @(Booking.BookingTable is null
+                                ? "Select an available table"
+                                : $"{Booking.BookingTable.Description} ({Booking.BookingTable.GuestCount} seats)")
+                        </p>
+                        <p class="booking-selected-meta">
+                            <span>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</span>
+                            <span>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</span>
+                            <span>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</span>
+                        </p>
+                    </div>
+                    <span class="booking-selected-status @(Booking.BookingTable is null ? "required" : "selected")">
+                        @(Booking.BookingTable is null ? "Required" : "Selected")
+                    </span>
+                </div>
 
-                    <div class="flex items-center justify-between pt-2">
-                        <button @onclick='() => GoToBookingStep(1)' class="px-5 py-2.5 border border-stone-300/80 dark:border-stone-700 text-xs font-semibold rounded-xl hover:bg-stone-200/50 dark:hover:bg-stone-800 transition">Back</button>
-                        <button @onclick='() => GoToBookingStep(3)' class="px-6 py-2.5 bg-apple-blue disabled:opacity-50 hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1.5">
-                            <span>Proceed to Guest Details</span>@*disabled="@(Page.SelectedTable is null)"*@
-                            <i class="fa-solid fa-chevron-right w-4 h-4"></i>
-                        </button>
-                    </div>
+                <div class="booking-actionbar booking-table-actions">
+                    <button type="button"
+                            @onclick="() => GoToBookingStep(1)"
+                            class="booking-secondary-action">
+                        Back
+                    </button>
+                    <button type="button"
+                            @onclick="() => GoToBookingStep(3)"
+                            disabled="@(Booking.BookingTable is null)"
+                            class="booking-primary-action">
+                        <span>Proceed to Guest Details</span>
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
         }
 
         @if (Booking.Step == 3)
         {
-            <div class="max-w-2xl mx-auto bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-6">
-                <h3 class="text-base font-bold flex items-center space-x-2">
-                    <i class="fa-solid fa-clipboard-list w-5 h-5 text-apple-blue"></i>
+            <div class="booking-card booking-step-card booking-preferences-card">
+                <h2 class="booking-step-heading">
+                    <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
                     <span>Dining Preferences</span>
-                </h3>
+                </h2>
 
-                <form @onsubmit="SubmitGuestDetails" @onsubmit:preventDefault class="space-y-4">
-                    <div>
-                        <label for="booking-reference" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Booking reference <span class="font-normal normal-case tracking-normal text-stone-400">(optional)</span></label>
-                        <input id="booking-reference" type="text" @bind="Booking.Reference" @bind:event="oninput" maxlength="100" placeholder="Add a reference for this reservation" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue" />
-                        <p class="mt-1.5 text-[11px] text-stone-400">For example, a company name or event reference.</p>
+                <form @onsubmit="SubmitGuestDetails" @onsubmit:preventDefault class="booking-preferences-form">
+                    <div class="booking-field">
+                        <label for="booking-reference">
+                            Booking Reference
+                            <span>(optional)</span>
+                        </label>
+                        <input id="booking-reference"
+                               name="booking-reference"
+                               type="text"
+                               @bind="Booking.Reference"
+                               @bind:event="oninput"
+                               maxlength="100"
+                               autocomplete="off"
+                               spellcheck="false"
+                               placeholder="Company name or event reference" />
+                        <p>For example, a company name or event reference.</p>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Special Occasion</label>
-                        <div class="flex flex-wrap gap-2">
+                    <fieldset class="booking-fieldset">
+                        <legend>Special Occasion</legend>
+                        <div class="booking-choice-list">
                             @foreach (var occasion in Occasions)
                             {
                                 var value = occasion;
-                                <button type="button" @onclick='() => ToggleOccasion(value)' class="px-3 py-1.5 rounded-full border text-xs font-medium hover:border-apple-blue transition @(Booking.Occasion == value ? "bg-apple-blue text-white border-apple-blue" : "border-stone-300/80 dark:border-stone-700")">@value</button>
+                                <button type="button"
+                                        @onclick="() => ToggleOccasion(value)"
+                                        aria-pressed="@(Booking.Occasion == value)"
+                                        class="booking-choice @(Booking.Occasion == value ? "selected" : "")">
+                                    @value
+                                </button>
                             }
                         </div>
-                    </div>
+                    </fieldset>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Dietary Requirements</label>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <fieldset class="booking-fieldset">
+                        <legend>Dietary Requirements</legend>
+                        <div class="booking-dietary-grid">
                             @foreach (var diet in DietaryOptions)
                             {
                                 var value = diet;
-                                <label class="flex items-center space-x-2 text-xs font-medium p-2 border border-stone-300/80 dark:border-stone-700 rounded-xl cursor-pointer hover:bg-stone-200/50 dark:hover:bg-stone-800">
-                                    <input type="checkbox" checked="@Booking.Dietary.Contains(value)" @onchange="() => ToggleDietary(value)" class="rounded text-apple-blue focus:ring-apple-blue" />
+                                <label class="booking-dietary-option">
+                                    <input type="checkbox"
+                                           name="dietary-requirements"
+                                           checked="@Booking.Dietary.Contains(value)"
+                                           @onchange="() => ToggleDietary(value)" />
                                     <span>@value</span>
                                 </label>
                             }
                         </div>
+                    </fieldset>
+
+                    <div class="booking-field">
+                        <label for="booking-note">Special Requests / Notes</label>
+                        <textarea id="booking-note"
+                                  name="special-requests"
+                                  @bind="Booking.Note"
+                                  @bind:event="oninput"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="High chair, quiet area, champagne on arrival"></textarea>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Special Requests / Notes</label>
-                        <textarea @bind="Booking.Note" @bind:event="oninput" rows="2" placeholder="High chair needed, quiet area preference, champagne on arrival..." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue"></textarea>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-4">
-                        <button type="button" @onclick='() => GoToBookingStep(2)' class="px-5 py-2.5 border border-stone-300/80 dark:border-stone-700 text-xs font-semibold rounded-xl hover:bg-stone-200/50 dark:hover:bg-stone-800 transition">Back</button>
-                        <button type="submit" class="px-6 py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1.5">
+                    <div class="booking-actionbar booking-preferences-actions">
+                        <button type="button"
+                                @onclick="() => GoToBookingStep(2)"
+                                class="booking-secondary-action">
+                            Back
+                        </button>
+                        <button type="submit" class="booking-primary-action">
                             <span>Review Booking</span>
-                            <i class="fa-solid fa-chevron-right w-4 h-4"></i>
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                         </button>
                     </div>
                 </form>
@@ -312,100 +399,123 @@
 
         @if (Booking.Step == 4)
         {
-            <div class="max-w-xl mx-auto space-y-6">
+            <div class="booking-confirmation-wrap">
                 @if (!Booking.BookingConfirmed)
                 {
-                    <div class="bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-apple-card border border-stone-200/80 dark:border-stone-800 space-y-6">
-                        <div class="text-center space-y-2">
-                            <div class="w-12 h-12 bg-apple-blue/10 text-apple-blue rounded-2xl mx-auto flex items-center justify-center">
-                                <i class="fa-solid fa-shield-halved w-6 h-6"></i>
+                    <div class="booking-card booking-review-card">
+                        <div class="booking-review-heading">
+                            <div class="booking-review-icon">
+                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
                             </div>
-                            <h3 class="text-xl font-bold">Review Reservation Details</h3>
-                            <p class="text-xs text-stone-500">Please confirm your reservation parameters below</p>
+                            <h2>Review Reservation Details</h2>
+                            <p>Confirm the reservation parameters below.</p>
                         </div>
 
-                        <div class="bg-[#F0EEE9] dark:bg-stone-800/50 rounded-2xl p-4 space-y-3 text-sm border border-stone-200/60 dark:border-stone-800">
-                            <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Restaurant</span>
-                                <span class="font-bold text-xs">@Booking.Restaurant.Name</span>
+                        <dl class="booking-review-grid">
+                            <div>
+                                <dt>Restaurant</dt>
+                                <dd>@Booking.Restaurant?.Name</dd>
+                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
                             </div>
-                            @* <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Date &amp; Time</span>
-                                <span class="font-semibold text-xs">@Booking.Date at @Booking.Time</span>
-                            </div> *@
-                            <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Date &amp; Time</span>
-                                @Booking.FromDateTimeLocal.ToString("h:mm tt") – @Booking.ToDateTimeLocal.ToString("h:mm tt")
+                            <div>
+                                <dt>Date &amp; Time</dt>
+                                <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
+                                <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
+                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
                             </div>
-                            <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Party Size</span>
-                                <span class="font-semibold text-xs">@Booking.GuestCount Guests</span>
+                            <div>
+                                <dt>Party Size</dt>
+                                <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
+                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
                             </div>
-                            <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Booking reference</span>
-                                <span class="font-semibold text-xs text-right">@(string.IsNullOrWhiteSpace(Booking.Reference) ? "Not provided" : Booking.Reference)</span>
+                            <div>
+                                <dt>Seating Area / Table</dt>
+                                <dd>@(Booking.BookingTable?.Name ?? "Host Selected")</dd>
+                                <button type="button" @onclick="() => GoToBookingStep(2)">Edit</button>
                             </div>
-                            <div class="flex justify-between pb-2 border-b border-stone-200 dark:border-stone-700">
-                                <span class="text-stone-500 text-xs">Seating Area / Table</span>
-                                <span class="font-semibold text-apple-blue text-xs">@(Booking.BookingTable?.Name ?? "Host Selected")</span>
+                            <div>
+                                <dt>Booking Reference</dt>
+                                <dd>@(string.IsNullOrWhiteSpace(Booking.Reference) ? "Not provided" : Booking.Reference)</dd>
                             </div>
-                            <div class="flex justify-between">
-                                <span class="text-stone-500 text-xs">Guest</span>
-                                <span class="font-semibold text-xs">@(Booking.Customer?.Name ?? "Signed-in customer")</span>
+                            <div>
+                                <dt>Guest</dt>
+                                <dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd>
                             </div>
+                            <div>
+                                <dt>Special Occasion</dt>
+                                <dd>@(string.IsNullOrWhiteSpace(Booking.Occasion) ? "None" : Booking.Occasion)</dd>
+                                <button type="button" @onclick="() => GoToBookingStep(3)">Edit</button>
+                            </div>
+                            <div class="booking-review-wide">
+                                <dt>Dietary Requirements</dt>
+                                <dd>@(Booking.Dietary.Count == 0 ? "None" : string.Join(", ", Booking.Dietary))</dd>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(Booking.Note))
+                            {
+                                <div class="booking-review-wide">
+                                    <dt>Special Requests</dt>
+                                    <dd>@Booking.Note</dd>
+                                </div>
+                            }
+                        </dl>
+
+                        <div class="booking-policy-message">
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                            <span>15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</span>
                         </div>
 
-                        <div class="flex items-start space-x-2 text-xs text-stone-500 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-900/50">
-                            <i class="fa-solid fa-circle-info w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
-                            <span>15-minute grace period applied. Free cancellation up to 2 hours prior to reservation time.</span>
-                        </div>
-
-                        <div class="space-y-2">
-                            <p class="text-xs text-stone-500 text-center leading-relaxed">Review your details above. Once confirmed, your table is held instantly and a confirmation will be sent to you.</p>
-                            <button @onclick="ConfirmBooking" class="w-full py-3.5 bg-black dark:bg-white text-white dark:text-black font-semibold rounded-2xl shadow-xl hover:opacity-90 transition flex items-center justify-center space-x-2 text-sm">
-                                <i class="fa-solid fa-calendar-check w-5 h-5 mb-0.5"></i>
-                                <span>Confirm Booking</span>
+                        <div class="booking-actionbar booking-review-actions">
+                            <button type="button"
+                                    @onclick="() => GoToBookingStep(3)"
+                                    class="booking-secondary-action">
+                                Modify Information
                             </button>
-                            <button @onclick='() => GoToBookingStep(3)' class="w-full py-2.5 text-xs text-stone-500 font-medium hover:underline">Modify Information</button>
+                            <button type="button"
+                                    @onclick="ConfirmBooking"
+                                    disabled="@_isSubmitting"
+                                    class="booking-primary-action booking-confirm-action"
+                                    aria-busy="@_isSubmitting">
+                                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                                <span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm Booking")</span>
+                            </button>
                         </div>
                     </div>
                 }
                 else
                 {
-                    <div class="bg-[#F8F7F4] dark:bg-stone-900 rounded-3xl p-6 md:p-8 shadow-2xl border border-apple-green/30 text-center space-y-6">
-                        <div class="space-y-2">
-                            <div class="w-16 h-16 bg-apple-green text-white rounded-full mx-auto flex items-center justify-center shadow-lg shadow-apple-green/30">
-                                <i class="fa-solid fa-check w-8 h-8"></i>
+                    <div class="booking-card booking-success-card">
+                        <div class="booking-success-heading">
+                            <div class="booking-success-icon">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
                             </div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-apple-green">Reservation Confirmed</p>
-                            <h3 class="text-2xl font-black mt-1">We look forward to serving you!</h3>
-                            <p class="text-xs text-stone-500 mt-1">Confirmation code sent to your email &amp; mobile</p>
+                            <p>Reservation Confirmed</p>
+                            <h2>We look forward to serving you!</h2>
+                            <span>Confirmation details saved for this reservation.</span>
                         </div>
 
-                        <div class="bg-[#F0EEE9] dark:bg-stone-800 p-6 rounded-2xl border border-stone-200/80 dark:border-stone-700 flex flex-col items-center space-y-3">
-                            <span class="text-xs font-semibold text-stone-400">BOOKING REFERENCE CODE</span>
-                            <span class="font-mono text-2xl font-extrabold text-apple-blue tracking-wider">@Booking.ConfirmationCode</span>
-                            <div class="w-32 h-32 bg-[#F8F7F4] p-2 rounded-xl border border-stone-300 flex items-center justify-center">
-                                <svg class="w-full h-full text-black" viewBox="0 0 100 100">
-                                    <path fill="currentColor" d="M10 10h30v30H10zM50 10h40v10H50zM60 30h30v20H60zM10 50h20v40H10zM40 60h20v30H40zM70 70h20v20H70z" />
+                        <div class="booking-confirmation-code">
+                            <span>Booking Reference Code</span>
+                            <strong>@Booking.ConfirmationCode</strong>
+                            <div class="booking-qr-placeholder" aria-label="Reservation confirmation placeholder">
+                                <svg viewBox="0 0 100 100" aria-hidden="true">
+                                    <path fill="currentColor" d="M10 10h30v30H10zM50 10h40v10H50zM60 30h30v20H60zM10 50h20v40H10zM40 60h20v30H40zM70 70h20v20H70z"></path>
                                 </svg>
                             </div>
-                            <span class="text-[10px] text-stone-400">Present this QR code upon arrival at the host stand</span>
+                            <small>Present this code when you arrive at the host stand.</small>
                         </div>
 
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <button @onclick="Save" class="flex-1 py-3 bg-black dark:bg-stone-800 text-white font-medium text-xs rounded-xl flex items-center justify-center space-x-2 border border-stone-700">
-                                <i class="fa-solid fa-wallet w-4 h-4"></i>
-                                <span>Add to Apple Wallet</span>
+                        <div class="booking-success-actions">
+                            <button type="button"
+                                    @onclick="ViewMyBookings"
+                                    class="booking-primary-action">
+                                View My Reservations
                             </button>
-                            <button @onclick="ViewMyBookings" class="flex-1 py-3 bg-apple-blue text-white font-medium text-xs rounded-xl hover:bg-apple-blue-hover transition">View My Bookings</button>
                         </div>
                     </div>
                 }
             </div>
         }
     </section>
-    @* </main> *@
 }
 else
 {

@@ -8,7 +8,15 @@ public partial class DateCalendar
     private DateOnly _displayedMonth;
     private DateOnly _lastSelectedDate;
 
-    private DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+    private DateOnly Today
+    {
+        get
+        {
+            TimeZoneInfo zone = TimeZoneInfo ?? System.TimeZoneInfo.Local;
+            DateTime localNow = System.TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone);
+            return DateOnly.FromDateTime(localNow);
+        }
+    }
 
     [Parameter] public DateOnly SelectedDate { get; set; }
 
@@ -17,6 +25,8 @@ public partial class DateCalendar
     [Parameter] public DateTime? SelectedDateTime { get; set; }
 
     [Parameter] public EventCallback<DateTime> SelectedDateTimeChanged { get; set; }
+
+    [Parameter] public TimeZoneInfo? TimeZoneInfo { get; set; }
 
     private DateOnly CurrentDate => SelectedDateTime.HasValue
         ? DateOnly.FromDateTime(SelectedDateTime.Value)
