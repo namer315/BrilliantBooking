@@ -56,6 +56,8 @@ public partial class PageBookingList
         Search.Customer = Customer;
         Search.TimeZoneInfo = TimeZoneInfo;
 
+        Search.PageSize = 1000;
+
         _= _fdm.ProcessSite();
     }
 
