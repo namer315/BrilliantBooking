@@ -42,19 +42,21 @@
 
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <span class="metric-label">Expected Guests</span>
-                        <strong class="metric-value">@BookingSummary.ExpectedGuests / @BookingSummary.ActiveCount </strong>
-                        <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
-                    </div>
-                    <div class="metric-card">
                         <span class="metric-label">Busy Tables</span>
+                        <span class="live-label" role="status">Now</span>
                         <strong class="metric-value blue">@ActiveTableCount Busy</strong>
                         <span class="metric-support">@ReservedTableCount Reserved</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Checked In Arrivals</span>
+                        <span class="live-label" role="status">Now</span>
                         <strong class="metric-value orange">@ArrivalList.Count Parties</strong>
                         <span class="metric-support">Next at @NextArrivalTime</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Expected Guests</span>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests / @BookingSummary.ActiveCount </strong>
+                        <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Cancellation Rate</span>

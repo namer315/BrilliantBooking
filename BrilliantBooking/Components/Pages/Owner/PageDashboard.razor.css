@@ -84,6 +84,20 @@
     animation: live-pulse 1.8s infinite;
 }
 
+.metric-card .live-label {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(52, 199, 89, 0.12);
+    color: #248a3d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
 .operations-actions {
     gap: 0.5rem;
 }
@@ -193,6 +207,7 @@
 }
 
 .metric-card {
+    position: relative;
     padding: 0.875rem;
     border: 1px solid rgba(231, 229, 228, 0.75);
     border-radius: 1rem;
