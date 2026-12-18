@@ -324,6 +324,7 @@ public partial class PageBooking
             Booking = await _fdm.Persist(Booking).ShowProcessing(this);
             Booking.TimeZoneInfo = TimeZoneInfo;
             StateHasChanged();
+            NavigateTo(NavigationRoutes.Booking);
         }
         catch(Exception ex)
         {

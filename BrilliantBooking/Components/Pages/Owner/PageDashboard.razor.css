@@ -292,6 +292,22 @@
     transition: width 300ms ease;
 }
 
+.pipeline-fill-expected {
+    background: #0071e3;
+}
+
+.pipeline-fill-checked-in {
+    background: #34c759;
+}
+
+.pipeline-fill-completed {
+    background: #5856d6;
+}
+
+.pipeline-fill-cancelled {
+    background: #ff3b30;
+}
+
 .pipeline-count {
     text-align: right;
     font-variant-numeric: tabular-nums;

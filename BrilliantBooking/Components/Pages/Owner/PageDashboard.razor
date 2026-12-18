@@ -43,23 +43,23 @@
                 <div class="metrics-grid">
                     <div class="metric-card">
                         <span class="metric-label">Expected Guests</span>
-                        <strong class="metric-value">@BookingSummary.ExpectedGuests</strong>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests / @BookingSummary.ActiveCount </strong>
                         <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Active Tables</span>
-                        <strong class="metric-value blue">@ActiveTableCount Active</strong>
+                        <span class="metric-label">Busy Tables</span>
+                        <strong class="metric-value blue">@ActiveTableCount Busy</strong>
                         <span class="metric-support">@ReservedTableCount Reserved</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Upcoming Arrivals</span>
+                        <span class="metric-label">Checked In Arrivals</span>
                         <strong class="metric-value orange">@ArrivalList.Count Parties</strong>
                         <span class="metric-support">Next at @NextArrivalTime</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Cancellation Rate</span>
-                        <strong class="metric-value">@BookingSummary.CancellationRate%</strong>
-                        <span class="metric-support">@BookingSummary.CancelledCount of @BookingSummary.TotalBookings cancelled</span>
+                        <strong class="metric-value">@BookingSummary.CancelledCount of @BookingSummary.TotalBookings cancelled</strong>
+                        <span class="metric-support">@BookingSummary.CancellationRate%</span>
                     </div>
                     @* <div class="metric-card">
                         <span class="metric-label">Pending Confirmation</span>
@@ -80,19 +80,19 @@
 
                 <div class="apple-card">
                     <h3>Pipeline</h3>
-                    @foreach (var (label , count) in new[]
+                    @foreach (var (label, count, tone) in new[]
                         {
-                            ("Active", BookingSummary.ActiveCount),
-                            ("Checked in", BookingSummary.CheckedInCount),
-                            ("Completed", BookingSummary.CompletedCount),
-                            ("Cancelled", BookingSummary.CancelledCount)
+                            ("Expected", BookingSummary.ActiveCount, "pipeline-fill-expected"),
+                            ("Checked in", BookingSummary.CheckedInCount, "pipeline-fill-checked-in"),
+                            ("Completed", BookingSummary.CompletedCount, "pipeline-fill-completed"),
+                            ("Cancelled", BookingSummary.CancelledCount, "pipeline-fill-cancelled")
                         })
                     {
                         <div class="pipeline-row">
                             <span class="pipeline-label">@label</span>
                             <div class="pipeline-bar" role="progressbar"
                                  aria-valuenow="@count" aria-valuemin="0" aria-valuemax="@BookingSummary.TotalBookings">
-                                <div class="pipeline-fill" style="width:@(StatusPercentage(count))%"></div>
+                                <div class="pipeline-fill @tone" style="width:@(StatusPercentage(count))%"></div>
                             </div>
                             <span class="pipeline-count">@count</span>
                         </div>
@@ -432,7 +432,7 @@
             </section>
 
             <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
-                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Shift Arrivals Stream</h2>
+                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Checked In Arrivals Stream</h2>
                 <div class="arrivals-list">
                     @foreach (var arrival in ArrivalList)
                     {
