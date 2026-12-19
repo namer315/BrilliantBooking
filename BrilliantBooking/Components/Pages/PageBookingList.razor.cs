@@ -21,13 +21,71 @@ public partial class PageBookingList
     public IList<BookingVO> BookingList { get; private set; } = new List<BookingVO>();
     public BookingVO.BookingStatus BookingsTab { get; private set; } = BookingVO.BookingStatus.Active;
     public string LookupCode { get; set; } = "";
+    public string StatusFilter { get; set; } = "All";
+    public string TableFilter { get; set; } = "All";
+    public DateTime? FilterDate { get; set; }
+    public TimeOnly? FilterFromTime { get; set; }
+    public TimeOnly? FilterToTime { get; set; }
+    public string ViewMode { get; set; } = "Cards";
 
     //public bool IsCustomer => SessionService.HasValidSessionKeys;
 
-    public IEnumerable<BookingVO> VisibleBookings => BookingList.Where(b =>
-        BookingsTab == BookingVO.BookingStatus.Active
-            ? b.Status == BookingVO.BookingStatus.Active
-            : b.Status != BookingVO.BookingStatus.Active);
+    public IEnumerable<BookingVO> VisibleBookings
+    {
+        get
+        {
+            IEnumerable<BookingVO> query = BookingList.Where(booking =>
+                BookingsTab == BookingVO.BookingStatus.Active
+                    ? booking.Status == BookingVO.BookingStatus.Active
+                    : booking.Status != BookingVO.BookingStatus.Active);
+
+            if (!string.Equals(StatusFilter , "All" , StringComparison.OrdinalIgnoreCase)
+                && Enum.TryParse<BookingVO.BookingStatus>(StatusFilter , out var status))
+            {
+                query = query.Where(booking => booking.Status == status);
+            }
+
+            if (!string.IsNullOrWhiteSpace(TableFilter)
+                && !string.Equals(TableFilter , "All" , StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(booking =>
+                    string.Equals(
+                        booking.BookingTable?.Name ,
+                        TableFilter ,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (FilterDate.HasValue)
+            {
+                query = query.Where(booking =>
+                    DateOnly.FromDateTime(booking.FromDateTimeLocal)
+                    == DateOnly.FromDateTime(FilterDate.Value));
+            }
+
+            if (FilterFromTime.HasValue)
+            {
+                query = query.Where(booking =>
+                    booking.FromDateTimeLocal.TimeOfDay >= FilterFromTime.Value.ToTimeSpan());
+            }
+            if (FilterToTime.HasValue)
+            {
+                query = query.Where(booking =>
+                    booking.FromDateTimeLocal.TimeOfDay <= FilterToTime.Value.ToTimeSpan());
+            }
+
+            return query
+                .OrderBy(booking => booking.FromDateTimeLocal)
+                .ThenBy(booking => booking.Restaurant?.Name);
+        }
+    }
+
+    public IReadOnlyList<string> TableOptions => BookingList
+        .Select(booking => booking.BookingTable?.Name)
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Select(name => name!)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(name => name)
+        .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -37,6 +95,8 @@ public partial class PageBookingList
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await base.OnAfterRenderAsync(firstRender);
+
         if (firstRender)
         {
             try
@@ -80,7 +140,42 @@ public partial class PageBookingList
 
     public void SetBookingsTab(BookingVO.BookingStatus tab) => BookingsTab = tab;
 
-    public void CancelBooking(BookingVO booking) => booking.Status = BookingVO.BookingStatus.Cancelled;
+    public async Task CancelBooking(BookingVO booking)
+    {
+        BookingVO.BookingStatus previousStatus = booking.Status;
+        booking.Status = BookingVO.BookingStatus.Cancelled;
+
+        try
+        {
+            await _fdm
+                .ChangeBookingStatus(booking , BookingVO.BookingStatus.Cancelled)
+                .ShowProcessing(this , "Cancelling reservation");
+            ShowMessage(
+                $"Reservation {FormatReference(booking)} was cancelled." ,
+                "Reservation cancelled");
+            await dgSearch();
+        }
+        catch (Exception ex)
+        {
+            booking.Status = previousStatus;
+            ShowException(ex);
+        }
+    }
+
+    public void SetStatusFilter(string status) => StatusFilter = status;
+
+    public void SetTableFilter(string table) => TableFilter = table;
+
+    public void SetViewMode(string viewMode) => ViewMode = viewMode;
+
+    public void ClearFilters()
+    {
+        StatusFilter = "All";
+        TableFilter = "All";
+        FilterDate = null;
+        FilterFromTime = null;
+        FilterToTime = null;
+    }
 
     public void ModifyBooking(BookingVO booking) =>
         NavigationManager.NavigateToBooking(booking.Id);
@@ -94,14 +189,19 @@ public partial class PageBookingList
     public string FormatTime(TimeSpan time) =>
         $"{time.Hours:00}:{time.Minutes:00}";
 
+    public static string FormatReference(BookingVO booking)
+        => string.IsNullOrWhiteSpace(booking.Reference)
+            ? booking.Id.ToString()
+            : booking.Reference;
+
     public async Task LookupBooking()
     {
         var query = LookupCode.Trim();
         if (string.IsNullOrEmpty(query)) return;
 
         var found = BookingList.FirstOrDefault(b =>
-            b.Reference.Equals(query, StringComparison.OrdinalIgnoreCase) ||
-            (!string.IsNullOrEmpty(b.Customer.Phone) && b.Customer.Phone == query));
+            (!string.IsNullOrEmpty(b.Reference) && b.Reference.Equals(query, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrEmpty(b.Customer?.Phone) && b.Customer.Phone == query));
         var message = found is not null
             ? $"Reservation Found!\n\nVenue: {found.Restaurant.Name}\nDate: {FormatDate(found.FromDateTimeLocal)} at {FormatTime(found.FromDateTimeLocal.TimeOfDay)}\nTable: {found.BookingTable?.Name}"
             : $"No active reservation found matching code: {query}";

@@ -14,6 +14,12 @@ public class BookingFDM
     public async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
         => await _be.CheckAvilableTables(booking , floorList);
 
+    public async Task<IList<TimeSpan>> GetAvailableStartTimes(
+        BookingVO booking ,
+        IList<FloorVO> floorList ,
+        TimeSpan? diningDuration = null)
+        => await _be.GetAvailableStartTimes(booking , floorList , diningDuration);
+
     public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
         => await _be.GetBookingBy(search);
 
@@ -25,6 +31,11 @@ public class BookingFDM
 
     public async Task<BookingVO> Persist(BookingVO booking)
         => await _be.Persist(booking);
+
+    public async Task ChangeBookingStatus(
+        BookingVO booking ,
+        BookingVO.BookingStatus status)
+        => await _be.ChangeBookingStatus(booking , status);
 
     public async Task ValidateTap(int tab , BookingVO booking)
         => await _be.ValidateTap(tab, booking);

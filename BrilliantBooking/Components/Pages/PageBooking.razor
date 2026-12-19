@@ -23,22 +23,21 @@
 
         <div class="booking-progress" aria-label="Booking progress">
             <div class="booking-progress-copy">
-                <span>Step @Booking.Step of 4</span>
+                <span>Step @(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3)) of 3</span>
                 <strong>@CurrentStepTitle</strong>
             </div>
             <div class="booking-progress-labels" aria-hidden="true">
                 <span class="@(Booking.Step == 1 ? "active" : Booking.Step > 1 ? "complete" : "")">Time &amp; Guests</span>
                 <span class="@(Booking.Step == 2 ? "active" : Booking.Step > 2 ? "complete" : "")">Select Table</span>
-                <span class="@(Booking.Step == 3 ? "active" : Booking.Step > 3 ? "complete" : "")">Guest Details</span>
-                <span class="@(Booking.Step == 4 ? "active" : "")">Confirmation</span>
+                <span class="@(Booking.Step >= 3 ? "active" : "")">Review &amp; Confirm</span>
             </div>
             <div class="booking-progress-track"
                  role="progressbar"
                  aria-valuemin="1"
-                 aria-valuemax="4"
-                 aria-valuenow="@Booking.Step"
-                 aria-valuetext="@($"Step {Booking.Step} of 4: {CurrentStepTitle}")">
-                <span style="width: @(Booking.Step * 25)%"></span>
+                 aria-valuemax="3"
+                 aria-valuenow="@(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3))"
+                 aria-valuetext="@($"Step {(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3))} of 3: {CurrentStepTitle}")">
+                <span style="width: @((Booking.BookingConfirmed ? 100 : Math.Min(Booking.Step, 3) * 33.333))%"></span>
             </div>
         </div>
 
@@ -57,7 +56,7 @@
                         {
                             var guests = i;
                             <button type="button"
-                                    @onclick="() => Booking.GuestCount = guests"
+                                    @onclick="() => SelectPartySize(guests)"
                                     aria-pressed="@(Booking.GuestCount == guests)"
                                     class="booking-party-option @(Booking.GuestCount == guests ? "selected" : "")">
                                 <strong>@guests</strong>
@@ -99,13 +98,17 @@
 
                 <fieldset class="booking-fieldset">
                     <legend>Dining Window</legend>
+                    <p class="booking-duration-note">
+                        <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                        60 minutes is the default. Adjust the end time only within available tables and restaurant hours.
+                    </p>
                     <div class="booking-time-grid">
                         <div>
                             <label for="booking-from-time">From Time</label>
                             <input id="booking-from-time"
                                    name="from-time"
                                    type="time"
-                                   step="60"
+                                   step="1800"
                                    value="@Booking.FromDateTimeLocal.ToString("HH:mm")"
                                    @onchange="OnFromTimeChanged" />
                         </div>
@@ -114,11 +117,59 @@
                             <input id="booking-to-time"
                                    name="to-time"
                                    type="time"
-                                   step="60"
+                                   step="1800"
                                    value="@Booking.ToDateTimeLocal.ToString("HH:mm")"
                                    @onchange="OnToTimeChanged" />
                         </div>
                     </div>
+                    <div class="booking-slot-grid" aria-label="Available 30-minute dining starts">
+                        @foreach (var slot in DiningTimeSlots)
+                        {
+                            var isSelected = TimeOnly.FromDateTime(Booking.FromDateTimeLocal) == slot.Start;
+                            <button type="button"
+                                    id="booking-slot-@slot.Start.ToString("HHmm")"
+                                    @onclick="() => SelectDiningTimeSlot(slot)"
+                                    disabled="@(!slot.IsAvailable)"
+                                    aria-pressed="@isSelected"
+                                    class="booking-time-slot @(isSelected ? "selected" : "") @(slot.IsAvailable ? "" : "unavailable")">
+                                <strong>@slot.Start.ToString("HH:mm")</strong>
+                                <span>
+                                    @if (slot.End.Date > Booking.FromDateTimeLocal.Date)
+                                    {
+                                        @($"{slot.End:HH:mm} next day")
+                                    }
+                                    else
+                                    {
+                                        @slot.End.ToString("HH:mm")
+                                    }
+                                </span>
+                                <small>@(slot.IsAvailable
+                                    ? FormatDuration(slot.Duration)
+                                    : slot.Reason)</small>
+                            </button>
+                        }
+                    </div>
+                    @if (DiningTimeSlots.Count == 0)
+                    {
+                        <p class="booking-empty-state" role="status">
+                            No bookable times remain for this date.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="booking-selected-window" aria-live="polite">
+                            <span>Selected window</span>
+                            <strong>
+                                @Booking.FromDateTimeLocal.ToString("HH:mm")
+                                –
+                                @Booking.ToDateTimeLocal.ToString("HH:mm")
+                                @if (Booking.ToDateTimeLocal.Date > Booking.FromDateTimeLocal.Date)
+                                {
+                                    <text> next day</text>
+                                }
+                            </strong>
+                        </div>
+                    }
                 </fieldset>
 
                 <div class="booking-actionbar">
@@ -307,214 +358,201 @@
                             @onclick="() => GoToBookingStep(3)"
                             disabled="@(Booking.BookingTable is null)"
                             class="booking-primary-action">
-                        <span>Proceed to Guest Details</span>
+                        <span>Review Booking</span>
                         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
         }
 
-        @if (Booking.Step == 3)
+        @if (Booking.Step >= 3 && !Booking.BookingConfirmed)
         {
-            <div class="booking-card booking-step-card booking-preferences-card">
-                <h2 class="booking-step-heading">
-                    <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
-                    <span>Dining Preferences</span>
-                </h2>
-
-                <form @onsubmit="SubmitGuestDetails" @onsubmit:preventDefault class="booking-preferences-form">
-                    <div class="booking-field">
-                        <label for="booking-reference">
-                            Booking Reference
-                            <span>(optional)</span>
-                        </label>
-                        <input id="booking-reference"
-                               name="booking-reference"
-                               type="text"
-                               @bind="Booking.Reference"
-                               @bind:event="oninput"
-                               maxlength="100"
-                               autocomplete="off"
-                               spellcheck="false"
-                               placeholder="Company name or event reference" />
-                        <p>For example, a company name or event reference.</p>
+            <div class="booking-confirmation-wrap">
+                <div class="booking-card booking-review-card">
+                    <div class="booking-review-heading">
+                        <div class="booking-review-icon">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        </div>
+                        <h2>Review &amp; Confirm</h2>
+                        <p>Optional dining preferences can be added below before confirmation.</p>
                     </div>
 
-                    <fieldset class="booking-fieldset">
-                        <legend>Special Occasion</legend>
-                        <div class="booking-choice-list">
-                            @foreach (var occasion in Occasions)
-                            {
-                                var value = occasion;
-                                <button type="button"
-                                        @onclick="() => ToggleOccasion(value)"
-                                        aria-pressed="@(Booking.Occasion == value)"
-                                        class="booking-choice @(Booking.Occasion == value ? "selected" : "")">
-                                    @value
-                                </button>
-                            }
+                    <dl class="booking-review-grid">
+                        <div>
+                            <dt>Restaurant</dt>
+                            <dd>@Booking.Restaurant?.Name</dd>
+                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
                         </div>
-                    </fieldset>
-
-                    <fieldset class="booking-fieldset">
-                        <legend>Dietary Requirements</legend>
-                        <div class="booking-dietary-grid">
-                            @foreach (var diet in DietaryOptions)
-                            {
-                                var value = diet;
-                                <label class="booking-dietary-option">
-                                    <input type="checkbox"
-                                           name="dietary-requirements"
-                                           checked="@Booking.Dietary.Contains(value)"
-                                           @onchange="() => ToggleDietary(value)" />
-                                    <span>@value</span>
-                                </label>
-                            }
+                        <div>
+                            <dt>Date &amp; Time</dt>
+                            <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
+                            <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
+                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
                         </div>
-                    </fieldset>
+                        <div>
+                            <dt>Party Size</dt>
+                            <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
+                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
+                        </div>
+                        <div>
+                            <dt>Table</dt>
+                            <dd>@(Booking.BookingTable?.Name ?? "No table selected")</dd>
+                            <button type="button" @onclick="() => GoToBookingStep(2)">Edit</button>
+                        </div>
+                        <div>
+                            <dt>Guest</dt>
+                            <dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd>
+                        </div>
+                        <div>
+                            <dt>Duration</dt>
+                            <dd>@FormatBookingDuration(Booking)</dd>
+                        </div>
+                    </dl>
 
-                    <div class="booking-field">
-                        <label for="booking-note">Special Requests / Notes</label>
-                        <textarea id="booking-note"
-                                  name="special-requests"
-                                  @bind="Booking.Note"
-                                  @bind:event="oninput"
-                                  rows="3"
-                                  maxlength="500"
-                                  placeholder="High chair, quiet area, champagne on arrival"></textarea>
+                    <div class="booking-card booking-preferences-card">
+                        <h3 class="booking-step-heading">
+                            <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+                            <span>Optional Preferences</span>
+                        </h3>
+
+                        <div class="booking-field">
+                            <label for="booking-reference">
+                                Booking Reference
+                                <span>(optional)</span>
+                            </label>
+                            <input id="booking-reference"
+                                   name="booking-reference"
+                                   type="text"
+                                   @bind="Booking.Reference"
+                                   @bind:event="oninput"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   spellcheck="false"
+                                   placeholder="Company name or event reference" />
+                        </div>
+
+                        <fieldset class="booking-fieldset">
+                            <legend>Special Occasion</legend>
+                            <div class="booking-choice-list">
+                                @foreach (var occasion in Occasions)
+                                {
+                                    var value = occasion;
+                                    <button type="button"
+                                            @onclick="() => ToggleOccasion(value)"
+                                            aria-pressed="@(Booking.Occasion == value)"
+                                            class="booking-choice @(Booking.Occasion == value ? "selected" : "")">
+                                        @value
+                                    </button>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="booking-fieldset">
+                            <legend>Dietary Requirements</legend>
+                            <div class="booking-dietary-grid">
+                                @foreach (var diet in DietaryOptions)
+                                {
+                                    var value = diet;
+                                    <label class="booking-dietary-option">
+                                        <input type="checkbox"
+                                               name="dietary-requirements"
+                                               checked="@Booking.Dietary.Contains(value)"
+                                               @onchange="() => ToggleDietary(value)" />
+                                        <span>@value</span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <div class="booking-field">
+                            <label for="booking-note">Special Requests / Notes</label>
+                            <textarea id="booking-note"
+                                      name="special-requests"
+                                      @bind="Booking.Note"
+                                      @bind:event="oninput"
+                                      rows="3"
+                                      maxlength="500"
+                                      placeholder="High chair, quiet area, champagne on arrival"></textarea>
+                        </div>
                     </div>
 
-                    <div class="booking-actionbar booking-preferences-actions">
+                    <div class="booking-policy-message">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        <span>15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</span>
+                    </div>
+
+                    <div class="booking-actionbar booking-review-actions">
                         <button type="button"
                                 @onclick="() => GoToBookingStep(2)"
                                 class="booking-secondary-action">
                             Back
                         </button>
-                        <button type="submit" class="booking-primary-action">
-                            <span>Review Booking</span>
-                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        <button type="button"
+                                @onclick="ConfirmBooking"
+                                disabled="@(_isSubmitting || Booking.BookingTable is null)"
+                                class="booking-primary-action booking-confirm-action"
+                                aria-busy="@_isSubmitting">
+                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                            <span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm Booking")</span>
                         </button>
                     </div>
-                </form>
+                </div>
             </div>
         }
-
-        @if (Booking.Step == 4)
+        else if (Booking.BookingConfirmed)
         {
             <div class="booking-confirmation-wrap">
-                @if (!Booking.BookingConfirmed)
-                {
-                    <div class="booking-card booking-review-card">
-                        <div class="booking-review-heading">
-                            <div class="booking-review-icon">
-                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                            </div>
-                            <h2>Review Reservation Details</h2>
-                            <p>Confirm the reservation parameters below.</p>
+                <div class="booking-card booking-success-card">
+                    <div class="booking-success-heading">
+                        <div class="booking-success-icon">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
                         </div>
-
-                        <dl class="booking-review-grid">
-                            <div>
-                                <dt>Restaurant</dt>
-                                <dd>@Booking.Restaurant?.Name</dd>
-                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                            </div>
-                            <div>
-                                <dt>Date &amp; Time</dt>
-                                <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
-                                <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
-                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                            </div>
-                            <div>
-                                <dt>Party Size</dt>
-                                <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
-                                <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                            </div>
-                            <div>
-                                <dt>Seating Area / Table</dt>
-                                <dd>@(Booking.BookingTable?.Name ?? "Host Selected")</dd>
-                                <button type="button" @onclick="() => GoToBookingStep(2)">Edit</button>
-                            </div>
-                            <div>
-                                <dt>Booking Reference</dt>
-                                <dd>@(string.IsNullOrWhiteSpace(Booking.Reference) ? "Not provided" : Booking.Reference)</dd>
-                            </div>
-                            <div>
-                                <dt>Guest</dt>
-                                <dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd>
-                            </div>
-                            <div>
-                                <dt>Special Occasion</dt>
-                                <dd>@(string.IsNullOrWhiteSpace(Booking.Occasion) ? "None" : Booking.Occasion)</dd>
-                                <button type="button" @onclick="() => GoToBookingStep(3)">Edit</button>
-                            </div>
-                            <div class="booking-review-wide">
-                                <dt>Dietary Requirements</dt>
-                                <dd>@(Booking.Dietary.Count == 0 ? "None" : string.Join(", ", Booking.Dietary))</dd>
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(Booking.Note))
-                            {
-                                <div class="booking-review-wide">
-                                    <dt>Special Requests</dt>
-                                    <dd>@Booking.Note</dd>
-                                </div>
-                            }
-                        </dl>
-
-                        <div class="booking-policy-message">
-                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                            <span>15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</span>
-                        </div>
-
-                        <div class="booking-actionbar booking-review-actions">
-                            <button type="button"
-                                    @onclick="() => GoToBookingStep(3)"
-                                    class="booking-secondary-action">
-                                Modify Information
-                            </button>
-                            <button type="button"
-                                    @onclick="ConfirmBooking"
-                                    disabled="@_isSubmitting"
-                                    class="booking-primary-action booking-confirm-action"
-                                    aria-busy="@_isSubmitting">
-                                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
-                                <span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm Booking")</span>
-                            </button>
-                        </div>
+                        <p>Reservation Confirmed</p>
+                        <h2>We look forward to serving you!</h2>
+                        <span>Confirmation details saved for this reservation.</span>
                     </div>
-                }
-                else
-                {
-                    <div class="booking-card booking-success-card">
-                        <div class="booking-success-heading">
-                            <div class="booking-success-icon">
-                                <i class="fa-solid fa-check" aria-hidden="true"></i>
-                            </div>
-                            <p>Reservation Confirmed</p>
-                            <h2>We look forward to serving you!</h2>
-                            <span>Confirmation details saved for this reservation.</span>
-                        </div>
 
-                        <div class="booking-confirmation-code">
-                            <span>Booking Reference Code</span>
-                            <strong>@Booking.ConfirmationCode</strong>
-                            <div class="booking-qr-placeholder" aria-label="Reservation confirmation placeholder">
-                                <svg viewBox="0 0 100 100" aria-hidden="true">
-                                    <path fill="currentColor" d="M10 10h30v30H10zM50 10h40v10H50zM60 30h30v20H60zM10 50h20v40H10zM40 60h20v30H40zM70 70h20v20H70z"></path>
-                                </svg>
-                            </div>
-                            <small>Present this code when you arrive at the host stand.</small>
+                    <dl class="booking-review-grid booking-success-details">
+                        <div>
+                            <dt>Restaurant</dt>
+                            <dd>@Booking.Restaurant?.Name</dd>
                         </div>
+                        <div>
+                            <dt>Table</dt>
+                            <dd>@Booking.BookingTable?.Name</dd>
+                        </div>
+                        <div>
+                            <dt>Date</dt>
+                            <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
+                        </div>
+                        <div>
+                            <dt>Time</dt>
+                            <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
+                        </div>
+                        <div>
+                            <dt>Guests</dt>
+                            <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
+                        </div>
+                        <div>
+                            <dt>Reference</dt>
+                            <dd>@Booking.ConfirmationCode</dd>
+                        </div>
+                    </dl>
 
-                        <div class="booking-success-actions">
-                            <button type="button"
-                                    @onclick="ViewMyBookings"
-                                    class="booking-primary-action">
-                                View My Reservations
-                            </button>
-                        </div>
+                    <div class="booking-confirmation-code">
+                        <span>Booking Reference Code</span>
+                        <strong>@Booking.ConfirmationCode</strong>
+                        <small>Present this code when you arrive at the host stand.</small>
                     </div>
-                }
+
+                    <div class="booking-success-actions">
+                        <button type="button"
+                                @onclick="ViewMyBookings"
+                                class="booking-primary-action">
+                            View My Reservations
+                        </button>
+                    </div>
+                </div>
             </div>
         }
     </section>

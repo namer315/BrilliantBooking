@@ -427,7 +427,7 @@ public sealed class PageDashboardTests : TestContext
     }
 
     [Fact]
-    public void BookingDetailButton_OpensGuestAndReferenceDetails()
+    public async Task BookingDetailButton_OpensGuestAndReferenceDetails()
     {
         var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
         var table = new TableVO { Id = Guid.NewGuid(), Name = "Window 4", Capacity = 4 };
@@ -454,7 +454,7 @@ public sealed class PageDashboardTests : TestContext
         var cut = RenderComponent<PageDashboard>();
         cut.WaitForAssertion(() => Assert.Contains("BB-DETAIL", cut.Markup));
 
-        cut.Find(".booking-detail-button").Click();
+        await cut.InvokeAsync(() => cut.Find(".booking-detail-button").Click());
 
         cut.WaitForAssertion(() =>
         {

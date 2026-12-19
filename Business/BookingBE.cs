@@ -12,11 +12,13 @@ using Data.VO.Booking;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
 using static Data.VO.Booking.BookingVO;
+using System.Collections.Concurrent;
 
 namespace Business;
 
 public class BookingBE
 {
+    private static readonly ConcurrentDictionary<string, byte> PersistLocks = new();
     private readonly BookingDAO _dao;
 
     public BookingBE()
@@ -183,6 +185,106 @@ public class BookingBE
         await _dao.Update(table , nameof(TableVO.Status) , status);
     }
 
+    public virtual async Task<IList<TimeSpan>> GetAvailableStartTimes(
+        BookingVO booking ,
+        IList<FloorVO> floorList ,
+        TimeSpan? diningDuration = null)
+    {
+        if (booking?.Restaurant is null || floorList is null)
+            return Array.Empty<TimeSpan>();
+
+        IList<TableVO> tableList = floorList.SelectMany(x => x.TableList).ToList();
+        if (tableList.Count == 0)
+            return Array.Empty<TimeSpan>();
+
+        TimeSpan duration = diningDuration
+            ?? (booking.ToDateTimeUTC > booking.FromDateTimeUTC
+                ? booking.ToDateTimeUTC - booking.FromDateTimeUTC
+                : TimeSpan.FromHours(1));
+        if (duration <= TimeSpan.Zero)
+            duration = TimeSpan.FromHours(1);
+
+        DateTime localDate = booking.FromDateTimeLocal.Date;
+        RestaurantHourVO? openingHour = booking.Restaurant.OpeningHourList
+            .FirstOrDefault(hour => hour.Day == localDate.DayOfWeek);
+
+        if (openingHour?.IsClosed == true)
+            return Array.Empty<TimeSpan>();
+
+        TimeSpan openingTime = openingHour?.OpenTime?.ToTimeSpan() ?? TimeSpan.FromHours(10);
+        TimeSpan closingTime = openingHour?.CloseTime?.ToTimeSpan() ?? TimeSpan.FromHours(22);
+
+        if (closingTime <= openingTime)
+            return Array.Empty<TimeSpan>();
+
+        TimeZoneInfo zone = booking.TimeZoneInfo ?? TimeZoneInfo.Local;
+        DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow , zone);
+        DateTime localDayStart = localDate + openingTime;
+        DateTime localDayEnd = localDate + closingTime;
+
+        DateTime utcDayStart = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localDayStart , DateTimeKind.Unspecified) ,
+            zone);
+        DateTime utcDayEnd = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localDayEnd , DateTimeKind.Unspecified) ,
+            zone);
+
+        IList<BookingVO> bookingList = await _dao.GetBookingBy(new BookingSH
+        {
+            Resturant = booking.Restaurant ,
+            FromDateTimeUTC = utcDayStart ,
+            ToDateTimeUTC = utcDayEnd ,
+            IgnoreBooking = booking ,
+            BookingStatusList = new List<BookingVO.BookingStatus>
+            {
+                BookingVO.BookingStatus.Active ,
+                BookingVO.BookingStatus.CheckedIn
+            }
+        });
+
+        var available = new List<TimeSpan>();
+        for (TimeSpan start = openingTime ; start.Add(duration) <= closingTime ; start += TimeSpan.FromMinutes(30))
+        {
+            DateTime startLocal = localDate + start;
+            if (startLocal <= localNow)
+                continue;
+
+            DateTime endLocal = startLocal.Add(duration);
+            DateTime startUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(startLocal , DateTimeKind.Unspecified) ,
+                zone);
+            DateTime endUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(endLocal , DateTimeKind.Unspecified) ,
+                zone);
+
+            bool hasAvailableTable = tableList.Any(table =>
+            {
+                if (table.Status == TableVO.TableStatus.Seated
+                    || GetEffectiveCapacity(table) < booking.GuestCount)
+                    return false;
+
+                return !bookingList.Any(existing =>
+                    existing.BookingTable?.Id == table.Id
+                    && existing.FromDateTimeUTC < endUtc
+                    && existing.ToDateTimeUTC > startUtc);
+            });
+
+            if (hasAvailableTable)
+            {
+                available.Add(start);
+            }
+        }
+
+        return available;
+    }
+
+    private static int GetEffectiveCapacity(TableVO table)
+    {
+        return table.GuestCount > 0
+            ? table.GuestCount
+            : table.Capacity;
+    }
+
     public virtual async Task CheckAvilableTables(BookingVO booking , IList<FloorVO> floorList)
     {
         IList<TableVO> tableList = floorList.SelectMany(x => x.TableList).ToList();
@@ -210,17 +312,32 @@ public class BookingBE
                 || existBooking.ToDateTimeUTC == booking.FromDateTimeUTC
                 || existBooking.FromDateTimeUTC == booking.ToDateTimeUTC)
                 continue;
-            
-            table.Status = TableVO.TableStatus.Reserved;            
+
+            table.Status = existBooking.Status == BookingVO.BookingStatus.CheckedIn
+                ? TableVO.TableStatus.Seated
+                : TableVO.TableStatus.Reserved;
         }
 
-        foreach (TableVO table in tableList.Where(x => !bookingList.Any(y => y.BookingTable?.Id == x.Id)))
-        {   
-            table.Status = TableVO.TableStatus.Available;
+        foreach (TableVO table in tableList)
+        {
+            bool isOverlapping = bookingList.Any(existing =>
+                existing.BookingTable?.Id == table.Id
+                && existing.FromDateTimeUTC < booking.ToDateTimeUTC
+                && existing.ToDateTimeUTC > booking.FromDateTimeUTC);
+
+            if (!isOverlapping)
+            {
+                table.Status = booking.BookingTable?.Id == table.Id
+                    && GetEffectiveCapacity(table) >= booking.GuestCount
+                    ? TableVO.TableStatus.Selected
+                    : TableVO.TableStatus.Available;
+            }
         }
         if (booking.BookingTable is not null
             && tableList.FirstOrDefault(x => x.Id == booking.BookingTable?.Id) is TableVO bookingTable
-            && bookingTable.Status == TableVO.TableStatus.Reserved)
+            && (bookingTable.Status == TableVO.TableStatus.Reserved
+                || bookingTable.Status == TableVO.TableStatus.Seated
+                || GetEffectiveCapacity(bookingTable) < booking.GuestCount))
         {
             booking.BookingTable = null;
         }
@@ -285,23 +402,49 @@ public class BookingBE
 
     public virtual async Task<BookingVO> Persist(BookingVO booking)
     {
-        await Validation(booking);
-        bool isNew = booking.Id == Guid.Empty;
-        booking.BookingConfirmed = true;
-        if (isNew && string.IsNullOrWhiteSpace(booking.ConfirmationCode))
-        {
-            booking.ConfirmationCode = $"#TBL-{booking.Number:D4}-CPT";
-        }
-        SyncDietaryRequirements(booking);
-        booking = await _dao.Merge(booking);
+        if (booking is null)
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(BookingVO));
 
-        if(isNew)
+        string persistKey = string.Join(
+            ":" ,
+            booking.Customer?.Id ?? Guid.Empty ,
+            booking.Restaurant?.Id ?? Guid.Empty ,
+            booking.BookingTable?.Id ?? Guid.Empty ,
+            booking.FromDateTimeUTC.Ticks ,
+            booking.ToDateTimeUTC.Ticks);
+
+        if (!PersistLocks.TryAdd(persistKey , 1))
         {
-            EmailDTO email = EmailBuilderBE.CreateBookingEmail(booking);
-            //await EmailBE.SendAsync(email);
+            throw new AppException(
+                ErrorCode.InvalidValue ,
+                nameof(booking.BookingTable) ,
+                "this reservation is already being confirmed");
         }
 
-        return booking;
+        try
+        {
+            await Validation(booking);
+            bool isNew = booking.Id == Guid.Empty;
+            booking.BookingConfirmed = true;
+            if (isNew && string.IsNullOrWhiteSpace(booking.ConfirmationCode))
+            {
+                booking.ConfirmationCode = $"#TBL-{booking.Number:D4}-CPT";
+            }
+            SyncDietaryRequirements(booking);
+            booking = await _dao.Merge(booking);
+
+            if(isNew)
+            {
+                EmailDTO email = EmailBuilderBE.CreateBookingEmail(booking);
+                //await EmailBE.SendAsync(email);
+            }
+
+            return booking;
+        }
+        finally
+        {
+            PersistLocks.TryRemove(persistKey , out _);
+        }
     }
 
     public async Task ValidateTap(int tab , BookingVO booking)
@@ -324,6 +467,52 @@ public class BookingBE
 
         Validation1Tap(booking);
 
+        if (GetEffectiveCapacity(booking.BookingTable) < booking.GuestCount)
+        {
+            throw new AppException(
+                ErrorCode.InvalidValue ,
+                nameof(booking.GuestCount) ,
+                $"{booking.BookingTable.Name} seats {GetEffectiveCapacity(booking.BookingTable)} guests");
+        }
+
+        if (booking.Restaurant?.OpeningHourList is { Count: > 0 })
+        {
+            RestaurantHourVO? openingHour = booking.Restaurant.OpeningHourList
+                .FirstOrDefault(hour => hour.Day == booking.FromDateTimeLocal.DayOfWeek);
+
+            if (openingHour?.IsClosed == true)
+            {
+                throw new AppException(
+                    ErrorCode.InvalidValue ,
+                    nameof(booking.FromDateTimeUTC) ,
+                    "the restaurant is closed on this date");
+            }
+
+            if (openingHour is not null)
+            {
+                if (booking.ToDateTimeLocal.Date != booking.FromDateTimeLocal.Date)
+                {
+                    throw new AppException(
+                        ErrorCode.InvalidValue ,
+                        nameof(booking.ToDateTimeUTC) ,
+                        "cross-midnight reservations are not accepted");
+                }
+
+                TimeSpan fromTime = booking.FromDateTimeLocal.TimeOfDay;
+                TimeSpan toTime = booking.ToDateTimeLocal.TimeOfDay;
+                TimeSpan openTime = openingHour.OpenTime?.ToTimeSpan() ?? TimeSpan.Zero;
+                TimeSpan closeTime = openingHour.CloseTime?.ToTimeSpan() ?? TimeSpan.FromHours(24);
+
+                if (fromTime < openTime || toTime > closeTime)
+                {
+                    throw new AppException(
+                        ErrorCode.InvalidValue ,
+                        nameof(booking.ToDateTimeUTC) ,
+                        $"the dining window must be within {openTime:hh\\:mm}-{closeTime:hh\\:mm}");
+                }
+            }
+        }
+
         IList<BookingVO> conflictingBookings = await _dao.GetBookingBy(new BookingSH
         {
             Resturant = booking.Restaurant ,
@@ -343,7 +532,7 @@ public class BookingBE
             throw new AppException(
                 ErrorCode.InvalidValue ,
                 nameof(booking.BookingTable) ,
-                "the selected table is no longer available for this time");
+                "an active reservation already exists for this table and time");
         }
     }
 
@@ -357,6 +546,8 @@ public class BookingBE
                 throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
             if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
                 throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
+            if (booking.ToDateTimeUTC - booking.FromDateTimeUTC <= TimeSpan.Zero)
+                throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , "the end time must be after the start time");
         }
     }
 

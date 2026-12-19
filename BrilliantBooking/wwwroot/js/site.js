@@ -26,6 +26,52 @@ window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };
 
+window.sessionHeartbeat = {
+    timerId: null,
+    async touch() {
+        try {
+            const statusResponse = await fetch('/session/status', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            if (!statusResponse.ok) {
+                return;
+            }
+
+            const status = await statusResponse.json();
+            if (status.authenticated === false) {
+                window.dispatchEvent(new CustomEvent('brilliant-session-expired'));
+                return;
+            }
+
+            await fetch('/session/touch', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+        } catch {
+            // Keep the current UI available; a later heartbeat will retry.
+        }
+    },
+    start() {
+        if (window.sessionHeartbeat.timerId !== null) {
+            return;
+        }
+        window.sessionHeartbeat.touch();
+        window.sessionHeartbeat.timerId = window.setInterval(
+            () => window.sessionHeartbeat.touch(),
+            5 * 60 * 1000);
+    },
+    stop() {
+        if (window.sessionHeartbeat.timerId === null) {
+            return;
+        }
+        window.clearInterval(window.sessionHeartbeat.timerId);
+        window.sessionHeartbeat.timerId = null;
+    }
+};
+
 window.downloadOwnerBookingsCsv = function (fileName, csv) {
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);

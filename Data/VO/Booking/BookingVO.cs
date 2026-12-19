@@ -89,8 +89,18 @@ public class BookingVO : EntityBaseWithCode
 
     public virtual void SetFromDateTimeLocalWithOneHourDuration(DateTime fromDateTimeLocal)
     {
+        SetFromDateTimeLocalWithDuration(fromDateTimeLocal , TimeSpan.FromHours(1));
+    }
+
+    public virtual void SetFromDateTimeLocalWithDuration(
+        DateTime fromDateTimeLocal ,
+        TimeSpan duration)
+    {
+        if (duration <= TimeSpan.Zero)
+            duration = TimeSpan.FromHours(1);
+
         FromDateTimeLocal = DateTime.SpecifyKind(fromDateTimeLocal, DateTimeKind.Unspecified);
-        ToDateTimeUTC = FromDateTimeUTC.AddHours(1);
+        ToDateTimeUTC = FromDateTimeUTC.Add(duration);
         SyncLegacyTimeFields();
     }
 

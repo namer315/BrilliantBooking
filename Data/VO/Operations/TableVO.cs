@@ -22,7 +22,11 @@ public class TableVO : EntityBaseWithName
     public virtual TableStatus Status { get; set; } = TableStatus.Available;
 
     public virtual string Description { get; set; }
-    public virtual int Capacity { get; set; }
+    public virtual int Capacity
+    {
+        get => GuestCount;
+        set => GuestCount = value;
+    }
     //public virtual RestaurantVO Restaurant { get; set; } = null!;
     public virtual FloorVO Floor { get; set; }
 

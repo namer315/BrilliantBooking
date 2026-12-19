@@ -109,6 +109,15 @@ public partial class PageBase : IDisposable
             Logger.LogWarning(ex, "The browser time zone could not be applied.");
         }
 
+        try
+        {
+            await JS.InvokeVoidAsync("sessionHeartbeat.start");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Unable to start the session heartbeat.");
+        }
+
         StateHasChanged();
     }
     #endregion

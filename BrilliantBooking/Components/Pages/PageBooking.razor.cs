@@ -2,6 +2,7 @@ using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
 using Data.VO.Booking;
 using Data.VO.Operations;
+using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -18,6 +19,16 @@ public partial class PageBooking
     private BookingVO Booking = new();
     private BookingFDM _fdm = new();
     private bool _isSubmitting;
+    private IReadOnlyList<DiningTimeSlot> _diningTimeSlots = Array.Empty<DiningTimeSlot>();
+
+    public sealed record DiningTimeSlot(
+        TimeOnly Start ,
+        DateTime End ,
+        TimeSpan Duration ,
+        bool IsAvailable ,
+        string Reason);
+
+    public IReadOnlyList<DiningTimeSlot> DiningTimeSlots => _diningTimeSlots;
 
     #region SupplyParameterFromQuery
     private Guid? _restaurantId;
@@ -47,8 +58,7 @@ public partial class PageBooking
     {
         1 => "Time & Guests",
         2 => "Select Table",
-        3 => "Guest Details",
-        _ => "Confirmation"
+        _ => "Review & Confirm"
     };
 
     protected override async Task OnInitializedAsync()
@@ -85,43 +95,81 @@ public partial class PageBooking
             if(_reBookingId.HasValue)
             {
                 Booking = await _fdm.ReBook(_reBookingId.Value).ShowProcessing(this);
-                await CheckAvilableTables();
+                ApplyNextThirtyMinuteDefault();
             }
             else if (_restaurantId.HasValue)
             {
                 Booking = await _fdm.GetNew(_restaurantId.Value).ShowProcessing(this);
+                ApplyNextThirtyMinuteDefault();
             }
         }
         Booking.TimeZoneInfo = TimeZoneInfo;
+        await RefreshDiningTimeSlotsAsync();
         StateHasChanged();
     }
     #region Date Time UTC/Local Handle
-    private void OnFromDateChanged(DateTime selectedDate)
+    private async Task OnFromDateChanged(DateTime selectedDate)
     {
-        Booking.SetFromDateTimeLocalWithOneHourDuration(selectedDate);
+        if (selectedDate.Date < GetShortcutDate(0).Date)
+        {
+            ShowWarning("Past dates cannot be used for a reservation.");
+            return;
+        }
+
+        TimeSpan duration = GetSelectedDuration();
+        SetBookingWindow(selectedDate, duration);
+        Booking.BookingTable = null;
+        await RefreshDiningTimeSlotsAsync();
+        StateHasChanged();
     }
 
-    private void OnFromTimeChanged(ChangeEventArgs e)
+    private async Task OnFromTimeChanged(ChangeEventArgs e)
     {
         if (!TimeOnly.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var from))
             return;
 
-        Booking.SetFromDateTimeLocalWithOneHourDuration(
-            Booking.FromDateTimeLocal.Date + from.ToTimeSpan());
+        TimeOnly rounded = RoundTimeOnlyToThirtyMinutes(from);
+        DateTime selected = rounded == TimeOnly.MinValue
+            ? Booking.FromDateTimeLocal.Date.AddDays(1)
+            : Booking.FromDateTimeLocal.Date + rounded.ToTimeSpan();
+        TimeSpan duration = GetSelectedDuration();
+        SetBookingWindow(selected, duration);
+        Booking.BookingTable = null;
+        await RefreshDiningTimeSlotsAsync(false);
+        await CheckAvilableTables();
         StateHasChanged();
     }
 
-    private void OnToTimeChanged(ChangeEventArgs e)
+    private async Task OnToTimeChanged(ChangeEventArgs e)
     {
         if (!TimeOnly.TryParse(e.Value?.ToString() , CultureInfo.InvariantCulture , DateTimeStyles.None , out var to))
             return;
 
-        Booking.SetToDateTimeLocalAndEnsureAfterFrom(
-            Booking.FromDateTimeLocal.Date + to.ToTimeSpan());
+        DateTime start = Booking.FromDateTimeLocal;
+        DateTime end = start.Date + to.ToTimeSpan();
+
+        if (to <= TimeOnly.FromDateTime(start))
+        {
+            ShowWarning("The end time must be after the start time. Cross-midnight reservations are not accepted.");
+            StateHasChanged();
+            return;
+        }
+
+        if (end <= start)
+        {
+            ShowWarning("The end time must be after the start time.");
+            StateHasChanged();
+            return;
+        }
+
+        Booking.SetToDateTimeLocalAndEnsureAfterFrom(end);
+        Booking.BookingTable = null;
+        await RefreshDiningTimeSlotsAsync(false);
+        await CheckAvilableTables();
         StateHasChanged();
     }
 
-    private void OnMobileDateChanged(ChangeEventArgs e)
+    private async Task OnMobileDateChanged(ChangeEventArgs e)
     {
         if (!DateOnly.TryParseExact(
                 e.Value?.ToString(),
@@ -134,7 +182,7 @@ public partial class PageBooking
         }
 
         TimeSpan time = Booking.FromDateTimeLocal.TimeOfDay;
-        OnFromDateChanged(date.ToDateTime(TimeOnly.FromTimeSpan(time)));
+        await OnFromDateChanged(date.ToDateTime(TimeOnly.FromTimeSpan(time)));
     }
     #endregion Time UTC/Local Handle
 
@@ -150,11 +198,24 @@ public partial class PageBooking
                 return;
             }
 
+            if (step == 2)
+            {
+                await RefreshDiningTimeSlotsAsync();
+                TimeOnly selectedStart = TimeOnly.FromDateTime(Booking.FromDateTimeLocal);
+                if (!_diningTimeSlots.Any(slot =>
+                        slot.IsAvailable && slot.Start == selectedStart))
+                {
+                    ShowWarning("The selected time is no longer available. Please choose another time.");
+                    return;
+                }
+            }
+
             bool enteringTableSelection = Booking.Step != 2 && step == 2;
             Booking.Step = step;
 
             if (enteringTableSelection)
             {
+                await RefreshDiningTimeSlotsAsync();
                 await CheckAvilableTables();
             }
         }
@@ -164,10 +225,10 @@ public partial class PageBooking
         }
     }
 
-    private void SelectDateShortcut(int offset)
+    private async Task SelectDateShortcut(int offset)
     {
         DateTime shortcut = GetShortcutDate(offset);
-        OnFromDateChanged(shortcut.Date + Booking.FromDateTimeLocal.TimeOfDay);
+        await OnFromDateChanged(shortcut.Date + Booking.FromDateTimeLocal.TimeOfDay);
     }
 
     //private void OnDateChanged(ChangeEventArgs e)
@@ -196,15 +257,111 @@ public partial class PageBooking
     private bool IsDateShortcutSelected(int offset) =>
         Booking.FromDateTimeLocal.Date == GetShortcutDate(offset).Date;
 
+    public static DateTime RoundToNextThirtyMinute(DateTime localNow)
+    {
+        long minuteIndex = (long)Math.Ceiling(localNow.TimeOfDay.TotalMinutes / 30d);
+        long totalMinutes = minuteIndex * 30;
+        if (totalMinutes >= 24 * 60)
+        {
+            return localNow.Date.AddDays(1);
+        }
+
+        return localNow.Date.AddMinutes(totalMinutes);
+    }
+
+    private static TimeOnly RoundTimeOnlyToThirtyMinutes(TimeOnly time)
+    {
+        int totalMinutes = time.Hour * 60 + time.Minute;
+        int rounded = (int)(Math.Ceiling(totalMinutes / 30d) * 30);
+        if (rounded >= 24 * 60)
+            return TimeOnly.MinValue;
+
+        return new TimeOnly(rounded / 60 , rounded % 60);
+    }
+
+    private void ApplyNextThirtyMinuteDefault()
+    {
+        Booking.TimeZoneInfo = TimeZoneInfo;
+        DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow , TimeZoneInfo);
+        DateTime rounded = RoundToNextThirtyMinute(localNow);
+        Booking.SetFromDateTimeLocalWithOneHourDuration(rounded);
+        Booking.BookingTable = null;
+    }
+
+    private TimeSpan GetSelectedDuration()
+    {
+        return GetBookingDuration(Booking);
+    }
+
+    private static TimeSpan GetBookingDuration(BookingVO booking)
+    {
+        TimeSpan duration = booking.ToDateTimeUTC - booking.FromDateTimeUTC;
+        return duration > TimeSpan.Zero
+            ? duration
+            : TimeSpan.FromHours(1);
+    }
+
+    public static string FormatBookingDuration(BookingVO booking)
+        => FormatDuration(GetBookingDuration(booking));
+
+    public static string FormatDuration(TimeSpan duration)
+    {
+        if (duration == TimeSpan.Zero)
+            return "0 minutes";
+
+        int totalMinutes = (int)Math.Round(duration.TotalMinutes);
+        int hours = totalMinutes / 60;
+        int minutes = totalMinutes % 60;
+
+        if (hours > 0 && minutes > 0)
+            return $"{hours} hr {minutes} min";
+        if (hours > 0)
+            return $"{hours} {(hours == 1 ? "hour" : "hours")}";
+        return $"{minutes} minutes";
+    }
+
+    private void SetBookingWindow(DateTime startLocal, TimeSpan duration)
+    {
+        if (duration <= TimeSpan.Zero)
+            duration = TimeSpan.FromHours(1);
+
+        Booking.SetFromDateTimeLocalWithDuration(startLocal , duration);
+    }
+
     private async Task SubmitGuestDetails()
     {
-        await GoToBookingStep(4);
+        await GoToBookingStep(3);
     }
     public void ToggleOccasion(string occasion) => Booking.Occasion = Booking.Occasion == occasion ? "" : occasion;
     public void ToggleDietary(string item)
     {
         if (!Booking.Dietary.Add(item)) Booking.Dietary.Remove(item);
     }
+
+    public async Task SelectPartySize(int guests)
+    {
+        if (guests < 1)
+            return;
+
+        Booking.GuestCount = guests;
+        if (Booking.BookingTable is not null
+            && GetEffectiveCapacity(Booking.BookingTable) < guests)
+        {
+            Booking.BookingTable = null;
+        }
+
+        await RefreshDiningTimeSlotsAsync();
+        if (Booking.Step == 2)
+        {
+            await CheckAvilableTables();
+        }
+        StateHasChanged();
+    }
+
+    public static int GetEffectiveCapacity(TableVO table)
+        => table.GuestCount > 0
+            ? table.GuestCount
+            : table.Capacity;
 
     public (List<(TableVO Table, double X, double Y, double Width)> Layout, double CanvasHeight) BuildFloorLayout(IEnumerable<TableVO> tables)
     {
@@ -254,7 +411,7 @@ public partial class PageBooking
             table.Status == TableVO.TableStatus.Available ||
             (isSelected && table.Status == TableVO.TableStatus.Selected);
 
-        return isSelectableStatus && table.GuestCount >= Booking.GuestCount;
+        return isSelectableStatus && GetEffectiveCapacity(table) >= Booking.GuestCount;
     }
 
     public static string StatusColor(TableVO.TableStatus status) => status switch
@@ -273,34 +430,41 @@ public partial class PageBooking
         _ => "Unknown"
     };
 
-    private void SelectTable(TableVO table)
+    private async Task SelectTable(TableVO table)
     {
         if (!CanSelectTable(table))
         {
             if (table.Status != TableVO.TableStatus.Available)
                 ShowWarning($"{table.Name} is not available. Please choose an available table from the floor plan.");
-            if (table.GuestCount < Booking.GuestCount)
-                ShowWarning($"{table.Name} seats {table.GuestCount} guests, which is too small for your party of {Booking.GuestCount} guests. Please choose a larger table.");
+            int capacity = GetEffectiveCapacity(table);
+            if (capacity < Booking.GuestCount)
+                ShowWarning($"{table.Name} seats {capacity} guests, which is too small for your party of {Booking.GuestCount} guests. Please choose a larger table.");
 
             StateHasChanged();
             return;
         }
 
         Booking.BookingTable = table;
+        await CheckAvilableTables();
         StateHasChanged();
     }
 
-    private void OnTableKeyDown(KeyboardEventArgs e, TableVO table)
+    private async Task OnTableKeyDown(KeyboardEventArgs e, TableVO table)
     {
         if (e.Key is "Enter" or " " )
         {
-            SelectTable(table);
+            await SelectTable(table);
         }
     }
 
     private async Task ConfirmBooking()
     {
         if (_isSubmitting)
+        {
+            return;
+        }
+
+        if (Booking.BookingConfirmed)
         {
             return;
         }
@@ -323,8 +487,8 @@ public partial class PageBooking
 
             Booking = await _fdm.Persist(Booking).ShowProcessing(this);
             Booking.TimeZoneInfo = TimeZoneInfo;
+            Booking.Step = 3;
             StateHasChanged();
-            NavigateTo(NavigationRoutes.Booking);
         }
         catch(Exception ex)
         {
@@ -342,18 +506,161 @@ public partial class PageBooking
         NavigateTo(NavigationRoutes.Booking);
     }
 
+    public static IReadOnlyList<DiningTimeSlot> BuildDiningTimeSlots(
+        BookingVO booking ,
+        IEnumerable<TimeSpan> availableStartTimes ,
+        TimeZoneInfo zone ,
+        DateTime utcNow ,
+        TimeSpan? diningDuration = null)
+    {
+        if (booking?.Restaurant is null)
+            return Array.Empty<DiningTimeSlot>();
+
+        TimeSpan duration = diningDuration ?? GetBookingDuration(booking);
+
+        DateTime localDate = TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(booking.FromDateTimeUTC , DateTimeKind.Utc) ,
+            zone).Date;
+
+        if (booking.FromDateTimeUTC == default)
+        {
+            localDate = DateTime.UtcNow.Date;
+        }
+
+        RestaurantHourVO? openingHour = booking.Restaurant.OpeningHourList
+            .FirstOrDefault(hour => hour.Day == localDate.DayOfWeek);
+
+        if (openingHour?.IsClosed == true)
+            return Array.Empty<DiningTimeSlot>();
+
+        TimeSpan openingTime = openingHour?.OpenTime?.ToTimeSpan() ?? TimeSpan.FromHours(10);
+        TimeSpan closingTime = openingHour?.CloseTime?.ToTimeSpan() ?? TimeSpan.FromHours(22);
+        if (closingTime <= openingTime)
+            return Array.Empty<DiningTimeSlot>();
+
+        var available = availableStartTimes
+            .Select(time => time)
+            .ToHashSet();
+        DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(utcNow , DateTimeKind.Utc) ,
+            zone);
+        var slots = new List<DiningTimeSlot>();
+
+        for (TimeSpan start = openingTime ;
+             start.Add(duration) <= closingTime ;
+             start += TimeSpan.FromMinutes(30))
+        {
+            DateTime startLocal = localDate + start;
+            DateTime endLocal = startLocal.Add(duration);
+
+            if (startLocal <= localNow)
+            {
+                slots.Add(new DiningTimeSlot(
+                    TimeOnly.FromTimeSpan(start) ,
+                    endLocal ,
+                    duration ,
+                    false ,
+                    "Past"));
+            }
+            else if (!available.Contains(start))
+            {
+                slots.Add(new DiningTimeSlot(
+                    TimeOnly.FromTimeSpan(start) ,
+                    endLocal ,
+                    duration ,
+                    false ,
+                    "Reserved"));
+            }
+            else
+            {
+                slots.Add(new DiningTimeSlot(
+                    TimeOnly.FromTimeSpan(start) ,
+                    endLocal ,
+                    duration ,
+                    true ,
+                    "Available"));
+            }
+        }
+
+        return slots;
+    }
+
+    private async Task RefreshDiningTimeSlotsAsync(bool autoSelectAvailable = true)
+    {
+        if (Booking.Restaurant is null)
+            return;
+
+        Booking.TimeZoneInfo = TimeZoneInfo;
+        TimeSpan duration = GetSelectedDuration();
+        IList<TimeSpan> available = await _fdm
+            .GetAvailableStartTimes(Booking , Floors , duration)
+            .ShowProcessing(this , "Checking availability" , "Loading open dining windows");
+
+        _diningTimeSlots = BuildDiningTimeSlots(
+            Booking ,
+            available ,
+            TimeZoneInfo ,
+            DateTime.UtcNow ,
+            duration);
+
+        TimeOnly selected = TimeOnly.FromDateTime(Booking.FromDateTimeLocal);
+        DiningTimeSlot? selectedSlot = _diningTimeSlots
+            .FirstOrDefault(slot => slot.Start == selected);
+
+        if (selectedSlot is null || !selectedSlot.IsAvailable)
+        {
+            if (!autoSelectAvailable)
+            {
+                ShowWarning("The selected dining window is no longer available or overlaps another reservation.");
+                Booking.BookingTable = null;
+                StateHasChanged();
+                return;
+            }
+
+            DiningTimeSlot? firstAvailable = _diningTimeSlots
+                .FirstOrDefault(slot => slot.IsAvailable);
+            if (firstAvailable is not null)
+            {
+                ApplyDiningTimeSlot(firstAvailable);
+                Booking.BookingTable = null;
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private void ApplyDiningTimeSlot(DiningTimeSlot slot)
+    {
+        DateTime startLocal = Booking.FromDateTimeLocal.Date + slot.Start.ToTimeSpan();
+        SetBookingWindow(startLocal , slot.Duration);
+    }
+
+    private async Task SelectDiningTimeSlot(DiningTimeSlot slot)
+    {
+        if (!slot.IsAvailable)
+            return;
+
+        ApplyDiningTimeSlot(slot);
+        Booking.BookingTable = null;
+        await CheckAvilableTables();
+        StateHasChanged();
+    }
 
     private async Task CheckAvilableTables()
     {
+        if (Booking.Restaurant is null || Floors.Count == 0)
+            return;
+
         await _fdm.CheckAvilableTables(Booking , Floors).ShowProcessing(this);
         if(SelectedFloorTables is { Count: > 0})
         {
             if(Booking.Id == Guid.Empty)
             {
-                if (Booking.BookingTable is null)
-                    Booking.BookingTable = SelectedFloorTables.FirstOrDefault(x => x.Status == TableVO.TableStatus.Available && x.GuestCount >= Booking.GuestCount);
-                else if(SelectedFloorTables.FirstOrDefault(x => x.Id == Booking.BookingTable.Id) is TableVO bookingTable
-                   && (bookingTable.Status != TableVO.TableStatus.Available || bookingTable.GuestCount < Booking.GuestCount))
+                if (Booking.BookingTable is not null
+                    && SelectedFloorTables.FirstOrDefault(x => x.Id == Booking.BookingTable.Id) is TableVO bookingTable
+                    && (bookingTable.Status != TableVO.TableStatus.Available
+                        && bookingTable.Status != TableVO.TableStatus.Selected
+                        || GetEffectiveCapacity(bookingTable) < Booking.GuestCount))
                 {
                     ShowWarning("Sorry, the table you selected is no longer available for your party size. Please choose a different table from the floor plan.");
                     Booking.BookingTable = null;

@@ -49,6 +49,36 @@ public sealed class BookingStatusTransitionTests
         Assert.Equal(BookingVO.BookingStatus.Cancelled, update.NewValue);
     }
 
+    [Fact]
+    public async Task ChangeBookingStatus_ActiveCancellation_PersistsStatusAndReleasesTable()
+    {
+        var table = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T2",
+            Capacity = 4,
+            Status = TableVO.TableStatus.Reserved
+        };
+        var booking = CreateBooking(BookingVO.BookingStatus.Active, table);
+        var dao = new RecordingBookingDao { BookingById = booking };
+        var sut = new RecordingBookingBe(dao);
+
+        await sut.ChangeBookingStatus(booking, BookingVO.BookingStatus.Cancelled);
+
+        Assert.Equal(BookingVO.BookingStatus.Cancelled, booking.Status);
+        Assert.Equal(TableVO.TableStatus.Available, table.Status);
+        Assert.Contains(
+            dao.Updates,
+            update => update.Entity == booking
+                   && update.FieldName == nameof(BookingVO.Status)
+                   && Equals(update.NewValue, BookingVO.BookingStatus.Cancelled));
+        Assert.Contains(
+            dao.Updates,
+            update => update.Entity == table
+                   && update.FieldName == nameof(TableVO.Status)
+                   && Equals(update.NewValue, TableVO.TableStatus.Available));
+    }
+
     [Theory]
     [InlineData(BookingVO.BookingStatus.Completed)]
     [InlineData(BookingVO.BookingStatus.Cancelled)]

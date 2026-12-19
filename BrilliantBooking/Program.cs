@@ -1,8 +1,10 @@
 using BrilliantBooking.Components;
 using BrilliantBooking.Services;
 using CommonData.Session;
+using Data.Common;
 using Data.Services;
 using FDM;
+using Microsoft.AspNetCore.Components.Server;
 
 public partial class Program
 {
@@ -22,10 +24,16 @@ public partial class Program
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(30);
-                //options.Cookie.HttpOnly = true;
-                //options.Cookie.IsEssential = true;
+                options.IdleTimeout = TimeSpan.FromHours(8);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+                options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+                options.Cookie.MaxAge = TimeSpan.FromHours(8);
                 options.Cookie.Name = "BrilliantBooking.Session"; // Custom session cookie name
+            });
+            builder.Services.Configure<CircuitOptions>(options =>
+            {
+                options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromHours(1);
             });
 
             builder.Services.AddScoped<GlobalPreProcessor>();
@@ -65,6 +73,25 @@ public partial class Program
             app.UseHttpsRedirection();
             // In the pipeline, after app.UseHttpsRedirection() and before app.MapRazorComponents<App>()
             app.UseSession();
+
+            app.MapGet("/session/status" , async (HttpContext context) =>
+            {
+                await context.Session.LoadAsync();
+                string? userSession = context.Session.GetString(NameKeys.UserSessionKey);
+                await context.Session.CommitAsync();
+
+                bool authenticated = !string.IsNullOrWhiteSpace(userSession)
+                    && !userSession.Equals("null" , StringComparison.OrdinalIgnoreCase);
+
+                return Results.Json(new { authenticated });
+            });
+
+            app.MapGet("/session/touch" , async (HttpContext context) =>
+            {
+                await context.Session.LoadAsync();
+                await context.Session.CommitAsync();
+                return Results.NoContent();
+            });
 
             app.Use(async (context , next) =>
             {

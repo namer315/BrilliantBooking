@@ -47,6 +47,7 @@ public sealed class RestaurantDAO : NHibernateRepository
 		await NHibernateUtil.InitializeAsync(restaurant.FloorList);
 		await NHibernateUtil.InitializeAsync(restaurant.CuisineList);
 		await NHibernateUtil.InitializeAsync(restaurant.PhotoList);
+		await NHibernateUtil.InitializeAsync(restaurant.OpeningHourList);
 
 		foreach (var floor in restaurant.FloorList)
 		{
