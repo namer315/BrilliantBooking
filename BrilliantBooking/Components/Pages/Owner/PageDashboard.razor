@@ -15,9 +15,9 @@
                 <div>
                     <div class="operations-title-row">
                         <span class="live-indicator" aria-hidden="true"></span>
-                        <h1>Floor Operations Console</h1>
+                        <h1>Floor Operations</h1>
                     </div>
-                    <p class="muted-copy">Live shift capacity, table statuses, and walk-in allocation</p>
+                    <p class="muted-copy">Today’s live capacity, bookings, and table activity</p>
                 </div>
 
                 <div class="operations-actions">
@@ -34,29 +34,45 @@
                 </div>
             </div>
 
+            <section class="attention-strip" aria-labelledby="attention-heading">
+                <div class="attention-heading">
+                    <span class="attention-icon" aria-hidden="true"><i class="fa-solid fa-bell"></i></span>
+                    <div>
+                        <h2 id="attention-heading">Needs Attention</h2>
+                        <p>@AttentionSummary</p>
+                    </div>
+                </div>
+                @if (AttentionBookings.Count > 0)
+                {
+                    <button type="button" class="secondary-button attention-action" @onclick="ShowNextAttention">
+                        Review @AttentionBookings.Count
+                    </button>
+                }
+            </section>
+
             <details class="metrics-section" open>
                 <summary class="metrics-summary" title="Show or hide key metrics">
                     <span>Key metrics</span>
-                    <span class="metrics-summary-hint">Click to expand or collapse</span>
+                    <span class="metrics-summary-hint">Show or hide</span>
                 </summary>
 
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <span class="metric-label">Busy Tables</span>
+                        <span class="metric-label">Occupied Tables</span>
                         <span class="live-label" role="status">Now</span>
-                        <strong class="metric-value blue">@ActiveTableCount Busy</strong>
+                        <strong class="metric-value blue">@ActiveTableCount occupied</strong>
                         <span class="metric-support">@ReservedTableCount Reserved</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Checked In Arrivals</span>
+                        <span class="metric-label">Arrivals Checked In</span>
                         <span class="live-label" role="status">Now</span>
-                        <strong class="metric-value orange">@ArrivalList.Count Parties</strong>
+                        <strong class="metric-value orange">@ArrivalList.Count guests</strong>
                         <span class="metric-support">Next at @NextArrivalTime</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Expected Guests</span>
-                        <strong class="metric-value">@BookingSummary.ExpectedGuests / @BookingSummary.ActiveCount </strong>
-                        <span class="metric-support positive">Avg party @BookingSummary.AveragePartySize</span>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests guests</strong>
+                        <span class="metric-support positive">@BookingSummary.ActiveCount active bookings · Avg. party @BookingSummary.AveragePartySize</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Cancellation Rate</span>
@@ -137,7 +153,7 @@
             <div class="card-heading-row bookings-heading-row">
                 <div>
                     <h2 id="bookings-heading" class="card-heading"><i class="fa-solid fa-calendar-days heading-icon"></i>Booking Management</h2>                    
-                    <p class="muted-copy">Search reservations, review guest details, and update the booking status.</p>
+                    <p class="muted-copy">Search reservations and complete the next booking action.</p>
                 </div>
                 <span class="booking-count">@BookingList.Count booking@(BookingList.Count == 1 ? string.Empty : "s")</span>
             </div>
@@ -202,25 +218,25 @@
                                checked="@AreAllVisibleBookingsSelected"
                                @onchange="ToggleAllVisibleBookings"
                                aria-label="Select all visible bookings" />
-                        <span>@SelectedBookings.Count selected</span>
+                        <span class="selection-count">@SelectedBookings.Count selected</span>
                     </label>
                     <div class="booking-bulk-actions">
                         <button type="button"
-                                class="secondary-button"
+                                class="secondary-button success"
                                 disabled="@(SelectedBookings.Count == 0)"
-                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.CheckedIn)">
+                                @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.CheckedIn)">
                             Check in selected
                         </button>
                         <button type="button"
                                 class="secondary-button"
                                 disabled="@(SelectedBookings.Count == 0)"
-                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.Completed)">
+                                @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.Completed)">
                             Complete selected
                         </button>
                         <button type="button"
                                 class="secondary-button danger"
                                 disabled="@(SelectedBookings.Count == 0)"
-                                @onclick="() => ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus.Cancelled)">
+                                @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.Cancelled)">
                             Cancel selected
                         </button>
                         <button type="button"
@@ -232,7 +248,7 @@
                         <button type="button"
                                 class="secondary-button"
                                 @onclick="ExportBookingsAsync">
-                            Export CSV
+                            Export Filtered CSV
                         </button>
                     </div>
                 </div>
@@ -280,7 +296,7 @@
                                         <button type="button"
                                                 class="booking-detail-button"
                                                 @onclick="() => OpenBookingDetail(booking)">
-                                            Details
+                                            View Booking
                                         </button>
                                     </td>
                                     <td data-label="Guest">
@@ -310,14 +326,14 @@
                                                     }
                                                     break;
                                                 }
-                                                <button type="button" class="booking-action-button cancel" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.Cancelled)">Cancel</button>
+                                                <button type="button" class="booking-action-button cancel" @onclick="() => RequestBookingStatusChangeAsync(booking , BookingVO.BookingStatus.Cancelled)">Cancel</button>
                                             </div>
                                         }
                                         else
                                         {
                                             @if(booking.Status is BookingVO.BookingStatus.Cancelled && booking.ToDateTimeUTC > DateTime.UtcNow)
                                                     {
-                                                        <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
+                                                <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
                                                     }
                                                     
                                             <label class="booking-status-label status-@booking.Status.ToString().ToLowerInvariant()">@GetBookingStatusLabel(booking.Status)</label>
@@ -331,11 +347,34 @@
             }
         </section>
 
+        <div class="operations-view-tabs" role="tablist" aria-label="Operations views">
+            <button type="button"
+                    class="operations-view-tab @(_lowerView == OperationsView.Floor ? "active" : string.Empty)"
+                    role="tab"
+                    aria-selected="@(_lowerView == OperationsView.Floor)"
+                    @onclick="() => SetOperationsView(OperationsView.Floor)">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                Floor Status
+            </button>
+            <button type="button"
+                    class="operations-view-tab @(_lowerView == OperationsView.Arrivals ? "active" : string.Empty)"
+                    role="tab"
+                    aria-selected="@(_lowerView == OperationsView.Arrivals)"
+                    @onclick="() => SetOperationsView(OperationsView.Arrivals)">
+                <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                Checked-In Arrivals
+                @if (ArrivalList.Count > 0)
+                {
+                    <span class="operations-tab-count">@ArrivalList.Count</span>
+                }
+            </button>
+        </div>
+
         <div class="operations-content-grid">
-            <section class="floor-card apple-card" aria-labelledby="floor-status-heading">
+            <section class="floor-card apple-card @(_lowerView == OperationsView.Arrivals ? "operations-view-hidden" : string.Empty)" aria-labelledby="floor-status-heading">
                 <div class="card-heading-row">
-                    <h2 id="floor-status-heading"><i class="fa-solid fa-map heading-icon"></i>Floor Status Manager</h2>
-                    <span class="muted-copy">Select a table to change status</span>
+                    <h2 id="floor-status-heading"><i class="fa-solid fa-map heading-icon"></i>Floor Status</h2>
+                    <span class="muted-copy">Select a table to change its status</span>
                 </div>
 
                 @if (FloorList.Count > 0)
@@ -433,10 +472,20 @@
                 }
             </section>
 
-            <section class="arrivals-card apple-card" aria-labelledby="arrivals-heading">
-                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Checked In Arrivals Stream</h2>
+            <section class="arrivals-card apple-card @(_lowerView == OperationsView.Floor ? "operations-view-hidden" : string.Empty)" aria-labelledby="arrivals-heading">
+                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Checked-In Arrivals</h2>
                 <div class="arrivals-list">
-                    @foreach (var arrival in ArrivalList)
+                    @if (ArrivalList.Count == 0)
+                    {
+                        <div class="arrivals-empty-state" role="status">
+                            <i class="fa-solid fa-check-circle" aria-hidden="true"></i>
+                            <strong>No checked-in guests</strong>
+                            <span>New arrivals will appear here after check-in.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var arrival in ArrivalList)
                     {
                         <article class="arrival-item @GetArrivalClass(arrival)" role="button" tabindex="0"
                                  @onclick="() => OpenArrivalDialog(arrival)"
@@ -457,6 +506,7 @@
                             </div>
                             <span class="arrival-status @GetArrivalStatusClass(arrival)">@arrival.Status</span>
                         </article>
+                    }
                     }
                 </div>
             </section>

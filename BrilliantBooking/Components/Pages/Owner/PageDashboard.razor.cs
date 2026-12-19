@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using System.Globalization;
 using System.Text;
+using BrilliantBooking.Components.Controls;
+using BrilliantBooking.Components.Pages;
 using static Data.VO.MenuVO;
 using static Data.VO.Operations.ArrivalVO;
 
@@ -23,6 +25,7 @@ namespace BrilliantBooking.Components.Pages.Owner;
 public partial class PageDashboard : PageBase
 {
     [Inject] private IDashboardFDM _fdm { get; set; } = default!;
+    [Inject] private IMessageBoxService _messageBox { get; set; } = default!;
     //private readonly DashboardSH Search = new();
     private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard , BookingStatusList = DefaultStatus };
 
@@ -38,9 +41,22 @@ public partial class PageDashboard : PageBase
     private bool _isBookingDetailOpen;
     private TableVO? _selectedTable;
     private readonly HashSet<Guid> _selectedBookingIds = new();
+    private OperationsView _lowerView = OperationsView.Floor;
+
+    private enum OperationsView
+    {
+        Floor,
+        Arrivals
+    }
 
     private static IReadOnlyList<BookingVO.BookingStatus> BookingStatuses { get; } =
-        Enum.GetValues<BookingVO.BookingStatus>();
+        new[]
+        {
+            BookingVO.BookingStatus.Active,
+            BookingVO.BookingStatus.CheckedIn,
+            BookingVO.BookingStatus.Completed,
+            BookingVO.BookingStatus.Cancelled
+        };
     private static IList<BookingVO.BookingStatus> DefaultStatus => new List<BookingVO.BookingStatus>()
     {
             BookingVO.BookingStatus.Active,
@@ -58,6 +74,20 @@ public partial class PageDashboard : PageBase
     private int ActiveTableCount => TableList.Count(table => table.Status != TableVO.TableStatus.Available);
     private int ReservedTableCount => TableList.Count(table => table.Status == TableVO.TableStatus.Reserved);
     private string NextArrivalTime => ArrivalList is not { Count: > 0 } ? "--:--" : ArrivalList.Min(arrival => arrival.Time).ToString(@"hh\:mm");
+    private IReadOnlyList<BookingVO> AttentionBookings =>
+        BookingSummary.PendingConfirmation
+            .Concat(BookingSummary.NextTwoHours.Where(booking =>
+                booking.Status == BookingVO.BookingStatus.Active
+                && booking.ToDateTimeUTC > DateTime.UtcNow))
+            .DistinctBy(booking => booking.Id)
+            .Take(5)
+            .ToList();
+    private string AttentionSummary => AttentionBookings.Count switch
+    {
+        0 => "No immediate booking exceptions",
+        1 => "1 booking needs review",
+        _ => $"{AttentionBookings.Count} bookings need review"
+    };
 
     private int StatusPercentage(int count) =>
         BookingSummary.TotalBookings == 0 ? 0 : count * 100 / BookingSummary.TotalBookings;
@@ -310,6 +340,48 @@ public partial class PageDashboard : PageBase
         }
     }
 
+    private async Task RequestBookingStatusChangeAsync(BookingVO booking , BookingVO.BookingStatus status)
+    {
+        if (status != BookingVO.BookingStatus.Cancelled)
+        {
+            await ChangeBookingStatusAsync(booking , status);
+            return;
+        }
+
+        var result = await _messageBox.ShowAsync(
+            $"Cancel {GetBookingReference(booking)} for {booking.Customer?.Name ?? "this guest"}?",
+            "Cancel Booking",
+            MessageBox.MessageBoxType.Danger,
+            MessageBox.MessageBoxButtonMode.CancelOK);
+
+        if (result is MessageBox.MessageBoxResult.OK or MessageBox.MessageBoxResult.Yes)
+            await ChangeBookingStatusAsync(booking , status);
+    }
+
+    private async Task RequestSelectedBookingStatusAsync(BookingVO.BookingStatus status)
+    {
+        var selectedBookings = SelectedBookings;
+        if (selectedBookings.Count == 0)
+        {
+            ShowWarning("Select at least one booking before applying a bulk status." , "Bulk booking status");
+            return;
+        }
+
+        if (status == BookingVO.BookingStatus.Cancelled)
+        {
+            var result = await _messageBox.ShowAsync(
+                $"Cancel {selectedBookings.Count} selected booking{(selectedBookings.Count == 1 ? string.Empty : "s")}?",
+                "Cancel Selected Bookings",
+                MessageBox.MessageBoxType.Danger,
+                MessageBox.MessageBoxButtonMode.CancelOK);
+
+            if (result is not (MessageBox.MessageBoxResult.OK or MessageBox.MessageBoxResult.Yes))
+                return;
+        }
+
+        await ChangeSelectedBookingStatusAsync(status);
+    }
+
     private async Task ChangeSelectedBookingStatusAsync(BookingVO.BookingStatus status)
     {
         var selectedBookings = SelectedBookings;
@@ -447,9 +519,21 @@ public partial class PageDashboard : PageBase
 
     private async Task OnBookingDetailStatusChanged((BookingVO Booking , BookingVO.BookingStatus Status) change)
     {
-        await ChangeBookingStatusAsync(change.Booking , change.Status);
+        await RequestBookingStatusChangeAsync(change.Booking , change.Status);
         _isBookingDetailOpen = false;
         _selectedBooking = null;
+    }
+
+    private void SetOperationsView(OperationsView view)
+    {
+        _lowerView = view;
+    }
+
+    private void ShowNextAttention()
+    {
+        var first = AttentionBookings.FirstOrDefault();
+        if (first is not null)
+            OpenBookingDetail(first);
     }
 
     private async Task ExportBookingsAsync()
