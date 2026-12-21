@@ -320,6 +320,7 @@ public partial class PageDashboard : PageBase
 
     private static string GetBookingStatusLabel(BookingVO.BookingStatus status) => status switch
     {
+        BookingVO.BookingStatus.Active => "Expected",
         BookingVO.BookingStatus.CheckedIn => "Checked in",
         _ => status.ToString()
     };

@@ -60,19 +60,19 @@
                     <div class="metric-card">
                         <span class="metric-label">Occupied Tables</span>
                         <span class="live-label" role="status">Now</span>
-                        <strong class="metric-value blue">@ActiveTableCount occupied</strong>
+                        <strong class="metric-value blue">@ActiveTableCount Table / @ArrivalList?.Select(x => (x.Booking?.GuestCount ?? 0)).Sum() guests</strong>
                         <span class="metric-support">@ReservedTableCount Reserved</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Arrivals Checked In</span>
+                        <span class="metric-label">Booking Checked In</span>
                         <span class="live-label" role="status">Now</span>
-                        <strong class="metric-value orange">@ArrivalList.Count guests</strong>
+                        <strong class="metric-value orange">@ArrivalList.Count Booking</strong>
                         <span class="metric-support">Next at @NextArrivalTime</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Expected Guests</span>
-                        <strong class="metric-value">@BookingSummary.ExpectedGuests guests</strong>
-                        <span class="metric-support positive">@BookingSummary.ActiveCount active bookings · Avg. party @BookingSummary.AveragePartySize</span>
+                        <span class="metric-label">Expected Guests / Bookin</span>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests guests / @BookingSummary.ActiveCount bookings</strong>
+                        <span class="metric-support positive"> Avg. party @BookingSummary.AveragePartySize</span>
                     </div>
                     <div class="metric-card">
                         <span class="metric-label">Cancellation Rate</span>
@@ -362,7 +362,7 @@
                     aria-selected="@(_lowerView == OperationsView.Arrivals)"
                     @onclick="() => SetOperationsView(OperationsView.Arrivals)">
                 <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                Checked-In Arrivals
+                Checked-In Bookings
                 @if (ArrivalList.Count > 0)
                 {
                     <span class="operations-tab-count">@ArrivalList.Count</span>
@@ -473,14 +473,14 @@
             </section>
 
             <section class="arrivals-card apple-card @(_lowerView == OperationsView.Floor ? "operations-view-hidden" : string.Empty)" aria-labelledby="arrivals-heading">
-                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Checked-In Arrivals</h2>
+                <h2 id="arrivals-heading" class="card-heading"><i class="fa-solid fa-clock heading-icon"></i>Checked-In Bookings</h2>
                 <div class="arrivals-list">
                     @if (ArrivalList.Count == 0)
                     {
                         <div class="arrivals-empty-state" role="status">
                             <i class="fa-solid fa-check-circle" aria-hidden="true"></i>
-                            <strong>No checked-in guests</strong>
-                            <span>New arrivals will appear here after check-in.</span>
+                            <strong>No checked-in booking</strong>
+                            <span>New bookings will appear here after check-in.</span>
                         </div>
                     }
                     else
