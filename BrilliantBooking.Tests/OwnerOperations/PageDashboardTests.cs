@@ -1,4 +1,5 @@
 using Bunit;
+using BrilliantBooking.Components.Controls;
 using BrilliantBooking.Components.Pages.Owner;
 using BrilliantBooking.Services;
 using Data.DTO;
@@ -364,6 +365,72 @@ public sealed class PageDashboardTests : TestContext
     }
 
     [Fact]
+    public void BookingSearchInput_DebouncesTextAndResetRestoresOperationalDefaults()
+    {
+        var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
+        var floor = new FloorVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Main",
+            TableList = new List<TableVO>()
+        };
+        ConfigureInitialPageData(
+            venue,
+            floor,
+            new List<BookingVO>(),
+            new List<ArrivalVO>());
+
+        var capturedTexts = new List<string>();
+        var capturedStatuses = new List<IList<BookingVO.BookingStatus>>();
+        var capturedFromDates = new List<DateTime?>();
+        var capturedToDates = new List<DateTime?>();
+        _fdm.Setup(fdm => fdm.GetBookingList(It.IsAny<BookingSH>()))
+            .Callback<BookingSH>(search =>
+            {
+                capturedTexts.Add(search.Text ?? string.Empty);
+                capturedStatuses.Add(search.BookingStatusList.ToList());
+                capturedFromDates.Add(search.FromDateTimeLocal);
+                capturedToDates.Add(search.ToDateTimeLocal);
+            })
+            .ReturnsAsync(new List<BookingVO>());
+
+        var cut = RenderComponent<PageDashboard>();
+        cut.WaitForAssertion(() => Assert.Contains("Search bookings", cut.Markup));
+
+        cut.Find("#booking-search").Input("n");
+        cut.Find("#booking-search").Input("na");
+        cut.Find("#booking-search").Input("namer");
+
+        cut.WaitForAssertion(
+            () => Assert.Contains("namer", capturedTexts),
+            TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain("n", capturedTexts);
+        Assert.DoesNotContain("na", capturedTexts);
+
+        cut.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Reset")
+            .Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(string.Empty, capturedTexts.Last());
+            Assert.Equal(
+                new[]
+                {
+                    BookingVO.BookingStatus.Active,
+                    BookingVO.BookingStatus.CheckedIn
+                },
+                capturedStatuses.Last());
+            Assert.Equal(
+                DateOnly.FromDateTime(DateTime.Today),
+                capturedFromDates.Last().HasValue
+                    ? DateOnly.FromDateTime(capturedFromDates.Last()!.Value)
+                    : default);
+            Assert.Null(capturedToDates.Last());
+        });
+    }
+
+    [Fact]
     public void BookingStatusFilter_ToggleAndReset_UpdateSearchStatusesAndRefreshBookingList()
     {
         var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
@@ -391,7 +458,7 @@ public sealed class PageDashboardTests : TestContext
             invocation => invocation.Method.Name == nameof(IDashboardFDM.GetBookingList));
         cut.InvokeAsync(() =>
             cut.FindAll(".booking-status-toggle")
-                .Single(button => button.TextContent.Trim() == "Checked in")
+                .Single(button => button.TextContent.Trim() == "Completed")
                 .Click());
 
         cut.WaitForAssertion(() =>
@@ -401,7 +468,7 @@ public sealed class PageDashboardTests : TestContext
                     invocation => invocation.Method.Name == nameof(IDashboardFDM.GetBookingList)) > bookingSearchesBeforeToggle);
             Assert.Contains(
                 capturedStatuses.Last(),
-                status => status == BookingVO.BookingStatus.CheckedIn);
+                status => status == BookingVO.BookingStatus.Completed);
         });
 
         var bookingSearchesBeforeReset = _fdm.Invocations.Count(
@@ -420,7 +487,7 @@ public sealed class PageDashboardTests : TestContext
                 new[]
                 {
                     BookingVO.BookingStatus.Active,
-                    BookingVO.BookingStatus.Cancelled
+                    BookingVO.BookingStatus.CheckedIn
                 },
                 capturedStatuses.Last());
         });
@@ -584,7 +651,7 @@ public sealed class PageDashboardTests : TestContext
     }
 
     [Fact]
-    public void BulkBookingSelection_CancelsSelectedBookingsAndReportsResult()
+    public async Task BulkBookingSelection_CancelsSelectedBookingsAndReportsResult()
     {
         var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
         var table = new TableVO { Id = Guid.NewGuid(), Name = "T1", Capacity = 4 };
@@ -626,16 +693,135 @@ public sealed class PageDashboardTests : TestContext
         var cut = RenderComponent<PageDashboard>();
         cut.WaitForAssertion(() => Assert.Contains("BB-BULK", cut.Markup));
 
-        cut.Find(".booking-select-cell input").Change(true);
-        cut.FindAll("button")
-            .Single(button => button.TextContent.Trim() == "Cancel selected")
-            .Click();
+        await cut.InvokeAsync(() =>
+            cut.Find(".booking-select-cell input").Change(true));
+        await cut.InvokeAsync(() =>
+            cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Cancel selected")
+                .Click());
 
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(changedBookings);
             Assert.Contains(active, changedBookings!);
             Assert.Equal(BookingVO.BookingStatus.Cancelled, changedStatus);
+        });
+    }
+
+    [Fact]
+    public async Task BulkBookingSelection_PartialSuccess_ShowsSuccessAndFailureWarning()
+    {
+        var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
+        var table = new TableVO { Id = Guid.NewGuid(), Name = "T1", Capacity = 4 };
+        var successful = CreateBooking(
+            "BB-SUCCESS",
+            "Success Guest",
+            BookingVO.BookingStatus.Active,
+            table,
+            DateTime.UtcNow.AddHours(1));
+        var failed = CreateBooking(
+            "BB-FAIL",
+            "Failure Guest",
+            BookingVO.BookingStatus.Active,
+            table,
+            DateTime.UtcNow.AddHours(2));
+        var floor = new FloorVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Main",
+            Restaurant = venue,
+            TableList = new List<TableVO> { table }
+        };
+
+        ConfigureInitialPageData(
+            venue,
+            floor,
+            new List<BookingVO> { successful, failed },
+            new List<ArrivalVO>());
+
+        _messageBox.Setup(messageBox => messageBox.ShowAsync(
+                It.IsAny<string>(),
+                "Cancel Selected Bookings",
+                MessageBox.MessageBoxType.Danger,
+                MessageBox.MessageBoxButtonMode.CancelOK))
+            .ReturnsAsync(MessageBox.MessageBoxResult.OK);
+        _fdm.Setup(fdm => fdm.ChangeBookingStatuses(
+                It.IsAny<IList<BookingVO>>(),
+                BookingVO.BookingStatus.Cancelled))
+            .ReturnsAsync(new Data.DTO.BulkStatusChangeResult(
+                1,
+                1,
+                new[] { "BB-FAIL: cannot be changed" }));
+
+        var cut = RenderComponent<PageDashboard>();
+        cut.WaitForAssertion(() => Assert.Contains("BB-SUCCESS", cut.Markup));
+
+        await cut.InvokeAsync(() =>
+            cut.Find(".booking-select-all input").Change(true));
+        await cut.InvokeAsync(() =>
+            cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Cancel selected")
+                .Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            _messageBox.Verify(
+                messageBox => messageBox.ShowWarning(
+                    "1 updated; 1 could not be changed. BB-FAIL: cannot be changed",
+                    "Bulk booking status"),
+                Times.Once);
+        });
+    }
+
+    [Fact]
+    public async Task BulkStatusButtons_MixedSelection_EnablesOnlyCommonCompatibleAction()
+    {
+        var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
+        var table = new TableVO { Id = Guid.NewGuid(), Name = "T1", Capacity = 4 };
+        var active = CreateBooking(
+            "BB-A",
+            "Active Guest",
+            BookingVO.BookingStatus.Active,
+            table,
+            DateTime.UtcNow.AddHours(1));
+        var checkedIn = CreateBooking(
+            "BB-C",
+            "Checked In Guest",
+            BookingVO.BookingStatus.CheckedIn,
+            table,
+            DateTime.UtcNow.AddHours(1));
+        var floor = new FloorVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Main",
+            Restaurant = venue,
+            TableList = new List<TableVO> { table }
+        };
+
+        ConfigureInitialPageData(
+            venue,
+            floor,
+            new List<BookingVO> { active, checkedIn },
+            new List<ArrivalVO>());
+
+        var cut = RenderComponent<PageDashboard>();
+        cut.WaitForAssertion(() => Assert.Contains("BB-A", cut.Markup));
+
+        await cut.InvokeAsync(() =>
+            cut.Find(".booking-select-all input").Change(true));
+
+        cut.WaitForAssertion(() =>
+        {
+            var checkInButton = cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Check in selected");
+            var completeButton = cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Complete selected");
+            var cancelButton = cut.FindAll("button")
+                .Single(button => button.TextContent.Trim() == "Cancel selected");
+
+            Assert.True(checkInButton.HasAttribute("disabled"));
+            Assert.True(completeButton.HasAttribute("disabled"));
+            Assert.False(cancelButton.HasAttribute("disabled"));
         });
     }
 
@@ -684,10 +870,29 @@ public sealed class PageDashboardTests : TestContext
                 NextTwoHours = bookings.Where(booking =>
                         booking.Status == BookingVO.BookingStatus.Active
                         && booking.FromDateTimeUTC <= DateTime.UtcNow.AddHours(2))
+                    .ToList(),
+                ActionQueue = bookings.Where(booking =>
+                        booking.Status is
+                            BookingVO.BookingStatus.Active or
+                            BookingVO.BookingStatus.CheckedIn)
                     .ToList()
             });
         _fdm.Setup(fdm => fdm.GetOperationsVenuesAsync())
             .ReturnsAsync(new List<RestaurantVO> { venue });
+        _fdm.Setup(fdm => fdm.CanChangeBookingStatus(
+                It.IsAny<BookingVO>(),
+                It.IsAny<BookingVO.BookingStatus>()))
+            .Returns<BookingVO, BookingVO.BookingStatus>((booking, status) =>
+                booking.Status switch
+                {
+                    BookingVO.BookingStatus.Active => status is
+                        BookingVO.BookingStatus.CheckedIn or
+                        BookingVO.BookingStatus.Cancelled,
+                    BookingVO.BookingStatus.CheckedIn => status is
+                        BookingVO.BookingStatus.Completed or
+                        BookingVO.BookingStatus.Cancelled,
+                    _ => false
+                });
         _fdm.Setup(fdm => fdm.ProcessSite()).Returns(Task.CompletedTask);
     }
 

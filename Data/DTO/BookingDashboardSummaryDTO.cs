@@ -17,4 +17,5 @@ public class BookingDashboardSummaryDTO
 
     public IList<BookingVO> NextTwoHours { get; init; } = new List<BookingVO>();
     public IList<BookingVO> PendingConfirmation { get; init; } = new List<BookingVO>();
+    public IList<BookingVO> ActionQueue { get; init; } = new List<BookingVO>();
 }

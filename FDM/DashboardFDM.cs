@@ -17,6 +17,7 @@ public interface IDashboardFDM
     Task<IList<FloorVO>> GetFloorListBy(RestaurantVO resturant);
     Task ChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
     Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status);
+    bool CanChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
     Task ChangeTableStatus(TableVO table , TableVO.TableStatus status);
     Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant);
     Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status);
@@ -53,6 +54,9 @@ public class DashboardFDM : IDashboardFDM
 
     public async Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status)
         => await new BookingBE().ChangeBookingStatuses(bookings , status);
+
+    public bool CanChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status)
+        => new BookingBE().CanChangeBookingStatus(booking , status);
 
     public async Task ChangeTableStatus(TableVO table , TableVO.TableStatus status)
         => await new TableBE().ChangeStatus(table , status);
