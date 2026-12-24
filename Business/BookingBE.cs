@@ -51,7 +51,7 @@ public class BookingBE
                         if (booking.BookingTable is null)
                             throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.BookingTable));
 
-                        await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Seated);
+                        booking.BookingTable.Status = TableVO.TableStatus.Seated;
                         booking.Arrival = new ArrivalBE().GetNew();
                         booking.Arrival.Booking = booking;
                         booking.Arrival.ArrivalTable = booking.BookingTable;
@@ -73,7 +73,7 @@ public class BookingBE
                             await _dao.Update(booking.Arrival , nameof(ArrivalVO.Status) , booking.Arrival.Status);
                         }
                         if (booking.BookingTable is not null)
-                            await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Available);
+                            booking.BookingTable.Status = TableVO.TableStatus.Available;
                         break;
                     default:
                         throw new AppException(
@@ -100,7 +100,7 @@ public class BookingBE
                             await _dao.Update(booking.Arrival , nameof(ArrivalVO.Status) , booking.Arrival.Status);
                         }
                         if (booking.BookingTable is not null)
-                            await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Available);
+                            booking.BookingTable.Status = TableVO.TableStatus.Available;
                     }
                         break;
                     default:
@@ -177,12 +177,6 @@ public class BookingBE
         }
 
         return new BulkStatusChangeResult(successCount , errors.Count , errors);
-    }
-
-    private async Task SetTableStatusAsync(TableVO table , TableVO.TableStatus status)
-    {
-        table.Status = status;
-        await _dao.Update(table , nameof(TableVO.Status) , status);
     }
 
     public virtual async Task<IList<TimeSpan>> GetAvailableStartTimes(

@@ -374,7 +374,7 @@
             <section class="floor-card apple-card @(_lowerView == OperationsView.Arrivals ? "operations-view-hidden" : string.Empty)" aria-labelledby="floor-status-heading">
                 <div class="card-heading-row">
                     <h2 id="floor-status-heading"><i class="fa-solid fa-map heading-icon"></i>Floor Status</h2>
-                    <span class="muted-copy">Select a table to change its status</span>
+                    <span class="muted-copy">Live table availability and seating</span>
                 </div>
 
                 @if (FloorList.Count > 0)
@@ -405,7 +405,7 @@
                             {
                                 var tableIndex = index;
                                 var table = TableList[tableIndex];
-                                <g class="table-node @(GetTableClass(table))" tabindex="0" role="button" aria-label="@GetTableLabel(table)" @onclick="() => ToggleTableStatus(table)" @onkeydown="args => HandleTableKeyDown(args , table)">
+                                <g class="table-node @(GetTableClass(table))" aria-label="@GetTableLabel(table)">
                                     <circle cx="@GetTableX(tableIndex)" cy="@GetTableY(tableIndex)" r="35" />
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 4)" class="table-name">@table.Name</tspan></text>
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 50)" class="table-status">@GetTableStatus(table)</tspan></text>
@@ -424,15 +424,11 @@
                     <div class="mobile-floor-grid" role="group" aria-label="Tables on @(SelectedFloor?.Name ?? "the selected floor")">
                         @foreach (var table in TableList)
                         {
-                            <button type="button"
-                                    class="mobile-floor-table @GetTableClass(table) @(_selectedTable?.Id == table.Id ? "selected" : string.Empty)"
-                                    aria-label="@GetTableLabel(table)"
-                                    aria-pressed="@(_selectedTable?.Id == table.Id)"
-                                    @onclick="() => ToggleTableStatus(table)">
+                            <div class="mobile-floor-table @GetTableClass(table)" aria-label="@GetTableLabel(table)">
                                 <strong>@table.Name</strong>
                                 <span>@GetTableStatus(table)</span>
                                 <small>@table.Capacity seats</small>
-                            </button>
+                            </div>
                         }
                     </div>
                 }
@@ -450,26 +446,6 @@
                     </div>
                 </div>
 
-                @if (_selectedTable is not null)
-                {
-                    <div class="table-status-panel" role="group" aria-label="Change table status">
-                        <div>
-                            <span class="table-status-panel-label">Selected table</span>
-                            <strong>@_selectedTable.Name</strong>
-                        </div>
-                        <div class="table-status-actions">
-                            @foreach (var status in Enum.GetValues<TableVO.TableStatus>())
-                            {
-                                <button type="button"
-                                        class="table-status-option @(status == _selectedTable.Status ? "active" : string.Empty)"
-                                        aria-pressed="@(status == _selectedTable.Status)"
-                                        @onclick="() => ChangeTableStatusAsync(status)">
-                                    @GetTableStatusLabel(status)
-                                </button>
-                            }
-                        </div>
-                    </div>
-                }
             </section>
 
             <section class="arrivals-card apple-card @(_lowerView == OperationsView.Floor ? "operations-view-hidden" : string.Empty)" aria-labelledby="arrivals-heading">

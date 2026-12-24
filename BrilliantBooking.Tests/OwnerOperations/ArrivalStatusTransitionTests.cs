@@ -116,6 +116,51 @@ public sealed class ArrivalStatusTransitionTests
         Assert.Equal(0, dao.MergeCount);
     }
 
+    [Fact]
+    public void LinkSeatedArrivalsToTables_MatchesByTableIdAndClearsStaleLinks()
+    {
+        var tableId = Guid.NewGuid();
+        var table = new TableVO { Id = tableId, Name = "T1" };
+        var unmatchedTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T2",
+            Arrival = CreateArrival(ArrivalStatus.Seated, new TableVO())
+        };
+        var seatedArrival = CreateArrival(ArrivalStatus.Seated, new TableVO { Id = tableId });
+        var arrivedArrival = CreateArrival(ArrivalStatus.Arrived, new TableVO { Id = unmatchedTable.Id });
+        var sut = new ArrivalBE(new RecordingArrivalDao(), new Mock<BookingBE>().Object);
+
+        sut.LinkSeatedArrivalsToTables(
+            new List<TableVO> { table, unmatchedTable },
+            new List<ArrivalVO> { seatedArrival, arrivedArrival });
+
+        Assert.Same(seatedArrival, table.Arrival);
+        Assert.Null(unmatchedTable.Arrival);
+    }
+
+    [Fact]
+    public void LinkSeatedArrivalsToTables_DuplicateSeatedArrivals_ThrowsBeforeChangingLinks()
+    {
+        var table = new TableVO { Id = Guid.NewGuid(), Name = "T1" };
+        var existingLink = CreateArrival(ArrivalStatus.Seated, new TableVO { Id = Guid.NewGuid() });
+        table.Arrival = existingLink;
+        var tableReference = new TableVO { Id = table.Id };
+        var sut = new ArrivalBE(new RecordingArrivalDao(), new Mock<BookingBE>().Object);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            sut.LinkSeatedArrivalsToTables(
+                new List<TableVO> { table },
+                new List<ArrivalVO>
+                {
+                    CreateArrival(ArrivalStatus.Seated, tableReference),
+                    CreateArrival(ArrivalStatus.Seated, new TableVO { Id = table.Id })
+                }));
+
+        Assert.Contains(table.Id.ToString(), exception.Message);
+        Assert.Same(existingLink, table.Arrival);
+    }
+
     private static ArrivalVO CreateArrival(
         ArrivalStatus status,
         TableVO? arrivalTable)

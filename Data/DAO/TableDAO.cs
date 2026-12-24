@@ -17,7 +17,4 @@ public class TableDAO : NHibernateRepository
 
         return await query.UniqueResultAsync<TableVO>();
     }
-
-    public virtual async Task<int> UpdateStatus(TableVO table, TableVO.TableStatus status)
-        => await Update(table, nameof(TableVO.Status), status);
 }

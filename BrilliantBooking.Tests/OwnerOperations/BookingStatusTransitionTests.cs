@@ -50,7 +50,7 @@ public sealed class BookingStatusTransitionTests
     }
 
     [Fact]
-    public async Task ChangeBookingStatus_ActiveCancellation_PersistsStatusAndReleasesTable()
+    public async Task ChangeBookingStatus_ActiveCancellation_PersistsBookingAndReleasesTableInMemory()
     {
         var table = new TableVO
         {
@@ -72,11 +72,10 @@ public sealed class BookingStatusTransitionTests
             update => update.Entity == booking
                    && update.FieldName == nameof(BookingVO.Status)
                    && Equals(update.NewValue, BookingVO.BookingStatus.Cancelled));
-        Assert.Contains(
+        Assert.DoesNotContain(
             dao.Updates,
             update => update.Entity == table
-                   && update.FieldName == nameof(TableVO.Status)
-                   && Equals(update.NewValue, TableVO.TableStatus.Available));
+                   && update.FieldName == nameof(TableVO.Status));
     }
 
     [Theory]

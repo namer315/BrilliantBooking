@@ -17,8 +17,8 @@ public interface IDashboardFDM
     Task<IList<FloorVO>> GetFloorListBy(RestaurantVO resturant);
     Task ChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
     Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status);
-    Task ChangeTableStatus(TableVO table , TableVO.TableStatus status);
     Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant);
+    void LinkSeatedArrivalsToTables(IList<TableVO> tableList, IList<ArrivalVO> arrivalList);
     Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status);
     Task ProcessSite();
 }
@@ -54,11 +54,13 @@ public class DashboardFDM : IDashboardFDM
     public async Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status)
         => await new BookingBE().ChangeBookingStatuses(bookings , status);
 
-    public async Task ChangeTableStatus(TableVO table , TableVO.TableStatus status)
-        => await new TableBE().ChangeStatus(table , status);
-
     public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
         => await new ArrivalBE().GetArrivalList(resturant);
+
+    public void LinkSeatedArrivalsToTables(
+        IList<TableVO> tableList,
+        IList<ArrivalVO> arrivalList)
+        => new ArrivalBE().LinkSeatedArrivalsToTables(tableList, arrivalList);
 
     public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
         => await new ArrivalBE().ChangeStatus(arrival , status);

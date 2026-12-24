@@ -1,4 +1,5 @@
 using Bunit;
+using Business;
 using BrilliantBooking.Components.Pages.Owner;
 using BrilliantBooking.Services;
 using Data.DTO;
@@ -364,6 +365,71 @@ public sealed class PageDashboardTests : TestContext
     }
 
     [Fact]
+    public void Dashboard_OnlySeatedArrivalsMarkCheckedInTablesAsSeated()
+    {
+        var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
+        var seatedTable = new TableVO { Id = Guid.NewGuid(), Name = "Seated" };
+        var arrivedTable = new TableVO { Id = Guid.NewGuid(), Name = "Arrived" };
+        var floor = new FloorVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "Main",
+            Restaurant = venue,
+            TableList = new List<TableVO> { seatedTable, arrivedTable }
+        };
+        var now = DateTime.Now;
+        var bookings = new List<BookingVO>
+        {
+            CreateLocalWindowBooking(
+                seatedTable.Id,
+                BookingVO.BookingStatus.CheckedIn,
+                DateOnly.FromDateTime(now),
+                now.TimeOfDay.Subtract(TimeSpan.FromMinutes(30)),
+                now.TimeOfDay.Add(TimeSpan.FromHours(1))),
+            CreateLocalWindowBooking(
+                arrivedTable.Id,
+                BookingVO.BookingStatus.CheckedIn,
+                DateOnly.FromDateTime(now),
+                now.TimeOfDay.Subtract(TimeSpan.FromMinutes(30)),
+                now.TimeOfDay.Add(TimeSpan.FromHours(1)))
+        };
+        var arrivals = new List<ArrivalVO>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Status = ArrivalVO.ArrivalStatus.Seated,
+                ArrivalTable = new TableVO { Id = seatedTable.Id }
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Status = ArrivalVO.ArrivalStatus.Arrived,
+                ArrivalTable = new TableVO { Id = arrivedTable.Id }
+            }
+        };
+        ConfigureInitialPageData(venue, floor, bookings, arrivals);
+        _fdm.Setup(fdm => fdm.LinkSeatedArrivalsToTables(
+                It.IsAny<IList<TableVO>>(),
+                It.IsAny<IList<ArrivalVO>>()))
+            .Callback<IList<TableVO>, IList<ArrivalVO>>((tables, fetchedArrivals) =>
+                new ArrivalBE().LinkSeatedArrivalsToTables(tables, fetchedArrivals));
+
+        var cut = RenderComponent<PageDashboard>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Same(arrivals[0], seatedTable.Arrival);
+            Assert.Null(arrivedTable.Arrival);
+            Assert.Equal(TableVO.TableStatus.Seated, seatedTable.Status);
+            Assert.Equal(TableVO.TableStatus.Available, arrivedTable.Status);
+            _fdm.Verify(fdm => fdm.LinkSeatedArrivalsToTables(
+                It.Is<IList<TableVO>>(tables => tables.Contains(seatedTable) && tables.Contains(arrivedTable)),
+                arrivals), Times.Once);
+        });
+    }
+
+    [Fact]
     public void BookingStatusFilter_ToggleAndReset_UpdateSearchStatusesAndRefreshBookingList()
     {
         var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
@@ -465,7 +531,7 @@ public sealed class PageDashboardTests : TestContext
     }
 
     [Fact]
-    public void TableStatusSelection_PersistsSelectedStatusAndShowsSelectionPanel()
+    public void FloorTableStatus_IsDisplayedWithoutManualStatusControls()
     {
         var venue = new RestaurantVO { Id = Guid.NewGuid(), Name = "Venue A" };
         var table = new TableVO
@@ -489,34 +555,13 @@ public sealed class PageDashboardTests : TestContext
             new List<BookingVO>(),
             new List<ArrivalVO>());
 
-        TableVO? changedTable = null;
-        TableVO.TableStatus changedStatus = default;
-        _fdm.Setup(fdm => fdm.ChangeTableStatus(
-                It.IsAny<TableVO>(),
-                It.IsAny<TableVO.TableStatus>()))
-            .Callback<TableVO, TableVO.TableStatus>((selectedTable, status) =>
-            {
-                changedTable = selectedTable;
-                changedStatus = status;
-            })
-            .Returns(Task.CompletedTask);
-
         var cut = RenderComponent<PageDashboard>();
         cut.WaitForAssertion(() => Assert.Contains("T1", cut.Markup));
 
-        cut.Find("g.table-node").Click();
-        cut.WaitForAssertion(() => Assert.Contains("table-status-panel", cut.Markup));
-
-        cut.FindAll(".table-status-option")
-            .Single(button => button.TextContent.Trim() == "Seated")
-            .Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Same(table, changedTable);
-            Assert.Equal(TableVO.TableStatus.Seated, changedStatus);
-            Assert.Equal(TableVO.TableStatus.Seated, table.Status);
-        });
+        Assert.Equal(TableVO.TableStatus.Available, table.Status);
+        Assert.Empty(cut.FindAll(".table-status-panel"));
+        Assert.Empty(cut.FindAll("button.mobile-floor-table"));
+        Assert.Null(cut.Find("g.table-node").GetAttribute("role"));
     }
 
     [Fact]
@@ -571,16 +616,8 @@ public sealed class PageDashboardTests : TestContext
         Assert.Contains(
             cut.FindAll(".mobile-floor-table"),
             mobileTable => mobileTable.TextContent.Contains("Mobile Table"));
-
-        cut.Find(".mobile-floor-table").Click();
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("table-status-panel", cut.Markup);
-            Assert.Contains("Mobile Table", cut.Markup);
-        });
-
-        cut.Find("g.table-node").KeyDown(new KeyboardEventArgs { Key = "Enter" });
-        cut.WaitForAssertion(() => Assert.Contains("table-status-panel", cut.Markup));
+        Assert.Equal("DIV", cut.Find(".mobile-floor-table").TagName);
+        Assert.Null(cut.Find("g.table-node").GetAttribute("tabindex"));
     }
 
     [Fact]

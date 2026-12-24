@@ -58,7 +58,7 @@ public sealed class ReservationPersistenceContractTests
     }
 
     [Fact]
-    public void Cancellation_ClearsTableThroughBeAndRefreshesThroughFdm()
+    public void Cancellation_ClearsTableInMemoryAndRefreshesThroughFdm()
     {
         string fdmSource = File.ReadAllText(
             Path.Combine(
@@ -89,8 +89,9 @@ public sealed class ReservationPersistenceContractTests
             "await _dao.Update(booking , nameof(BookingVO.Status) , booking.Status)",
             bookingSource);
         Assert.Contains(
-            "await SetTableStatusAsync(booking.BookingTable , TableVO.TableStatus.Available)",
+            "booking.BookingTable.Status = TableVO.TableStatus.Available",
             bookingSource);
+        Assert.DoesNotContain("SetTableStatusAsync", bookingSource);
     }
 
     [Fact]
