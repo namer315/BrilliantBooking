@@ -52,18 +52,24 @@ public class DashboardBE
         IList<BookingVO> Next2Hours = (await _bookingBE.GetBookingBy(new BookingSH
         {
             Resturant = search.Resturant ,
-            //FromDateTimeUTC = now ,
-            //ToDateTimeUTC = nowPlusTwoHours ,
-            BeforeDateTimeUTC = nowPlusTwoHours ,
-            //Date = today ,
-            //FromTime = nowTime ,
-            //ToTime = windowEnd ,
+            FromDateTimeUTC = now ,
+            ToDateTimeUTC = nowPlusTwoHours ,
+            TimeZoneInfo = search.TimeZoneInfo ,
             BookingStatusList = new List<BookingVO.BookingStatus>() {
                 BookingVO.BookingStatus.Active
             }
         }))
-            //.Where(b => b.Date == today && b.FromTime >= nowTime && b.FromTime <= windowEnd)
+            .Where(b => b.Status == BookingVO.BookingStatus.Active
+                && b.FromDateTimeUTC >= now
+                && b.FromDateTimeUTC <= nowPlusTwoHours)
             .OrderBy(b => b.FromTime)
+            .ToList();
+
+        IList<BookingVO> actionQueue = bookingList
+            .Where(b => b.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
+            .OrderByDescending(b => b.Status == BookingVO.BookingStatus.CheckedIn)
+            .ThenBy(b => b.FromDateTimeUTC)
+            .Take(5)
             .ToList();
 
         return new BookingDashboardSummaryDTO
@@ -88,7 +94,9 @@ public class DashboardBE
             PendingConfirmation = bookingList
                 .Where(b => b.Status == BookingVO.BookingStatus.Active && !b.BookingConfirmed)
                 .OrderBy(b => b.Date).ThenBy(b => b.FromTime)
-                .ToList()
+                .ToList() ,
+
+            ActionQueue = actionQueue
         };
     }
 }

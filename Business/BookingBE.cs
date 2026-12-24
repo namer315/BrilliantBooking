@@ -31,6 +31,21 @@ public class BookingBE
         _dao = dao ?? throw new ArgumentNullException(nameof(dao));
     }
 
+    public bool CanChangeBookingStatus(BookingVO booking , BookingStatus status)
+    {
+        if (booking is null)
+            return false;
+
+        return booking.Status switch
+        {
+            BookingStatus.Active => status is BookingStatus.CheckedIn or BookingStatus.Cancelled ,
+            BookingStatus.CheckedIn => status is BookingStatus.Completed or BookingStatus.Cancelled ,
+            BookingStatus.Cancelled => status == BookingStatus.CheckedIn
+                && booking.ToDateTimeUTC >= DateTime.UtcNow ,
+            _ => false
+        };
+    }
+
     public virtual async Task ChangeBookingStatus(BookingVO booking , BookingStatus status)
     {
         if (booking is null || booking.Id == Guid.Empty)

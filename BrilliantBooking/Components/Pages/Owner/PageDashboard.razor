@@ -28,6 +28,10 @@
                             <option value="@ResturantList[index].Id">@ResturantList[index].Name</option>
                         }
                     </select>
+                    <button class="secondary-button new-booking-button" type="button" @onclick="CreateNewBooking">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>New booking</span>
+                    </button>
                     <button class="icon-button" type="button" title="Refresh live map" aria-label="Refresh live map" @onclick="RefreshOperationsAsync">
                         <i class="fa-solid fa-arrows-rotate icon" aria-hidden="true"></i>
                     </button>
@@ -47,6 +51,47 @@
                     <button type="button" class="secondary-button attention-action" @onclick="ShowNextAttention">
                         Review @AttentionBookings.Count
                     </button>
+                }
+            </section>
+
+            <section class="next-actions-card apple-card" aria-labelledby="next-actions-heading">
+                <div class="next-actions-heading">
+                    <div>
+                        <h2 id="next-actions-heading">Next actions</h2>
+                        <p class="muted-copy">Bookings that need check-in or completion now</p>
+                    </div>
+                    @if (BookingSummary.ActionQueue.Count > 0)
+                    {
+                        <span class="next-actions-count">@BookingSummary.ActionQueue.Count</span>
+                    }
+                </div>
+
+                @if (BookingSummary.ActionQueue.Count == 0)
+                {
+                    <p class="next-actions-empty">No urgent booking actions.</p>
+                }
+                else
+                {
+                    <div class="next-actions-list">
+                        @foreach (var booking in BookingSummary.ActionQueue.Take(5))
+                        {
+                            <article class="next-action-row">
+                                <div class="next-action-time">
+                                    <strong>@booking.FromDateTimeLocal.ToString(@"HH:mm")</strong>
+                                    <span>@GetTimeLeft(booking)</span>
+                                </div>
+                                <div class="next-action-guest">
+                                    <strong>@(booking.Customer?.Name ?? "Unknown guest")</strong>
+                                    <span>@booking.GuestCount guests · @(booking.BookingTable?.Name ?? "Unassigned")</span>
+                                </div>
+                                <button type="button"
+                                        class="booking-action-button @(booking.Status == BookingVO.BookingStatus.CheckedIn ? "complete" : "checkin")"
+                                        @onclick="() => CompleteOrCheckInAsync(booking)">
+                                    @(booking.Status == BookingVO.BookingStatus.CheckedIn ? "Complete" : "Check in")
+                                </button>
+                            </article>
+                        }
+                    </div>
                 }
             </section>
 
@@ -158,6 +203,14 @@
                 <span class="booking-count">@BookingList.Count booking@(BookingList.Count == 1 ? string.Empty : "s")</span>
             </div>
 
+            @if (!string.IsNullOrWhiteSpace(ActiveFilterSummary))
+            {
+                <div class="active-filter-summary" aria-live="polite">
+                    <span><i class="fa-solid fa-filter" aria-hidden="true"></i> @ActiveFilterSummary</span>
+                    <button type="button" @onclick="ResetBookingFiltersAsync">Clear all</button>
+                </div>
+            }
+
             <div class="booking-filters" role="search" aria-label="Filter bookings">
                 <div class="booking-filter booking-shortcut-filter">
                     <span class="booking-filter-label">Quick date</span>
@@ -178,7 +231,20 @@
                     <label for="booking-search">Search bookings</label>
                     <div class="search-input-wrapper">
                         <i class="fa-solid fa-magnifying-glass filter-icon" aria-hidden="true"></i>
-                        <input id="booking-search" type="search" value="@Search.Text" placeholder="Reference, guest, phone, occasion..." @onchange="OnBookingTextChanged" />
+                        <input id="booking-search"
+                               type="search"
+                               value="@Search.Text"
+                               placeholder="Reference, guest, phone, occasion..."
+                               @oninput="OnBookingTextChanged" />
+                        @if (!string.IsNullOrWhiteSpace(Search.Text))
+                        {
+                            <button type="button"
+                                    class="search-clear-button"
+                                    aria-label="Clear booking search"
+                                    @onclick="ClearBookingSearchAsync">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        }
                     </div>
                 </div>
                 <div class="booking-filter">
@@ -223,19 +289,19 @@
                     <div class="booking-bulk-actions">
                         <button type="button"
                                 class="secondary-button success"
-                                disabled="@(SelectedBookings.Count == 0)"
+                                disabled="@(!CanApplySelectedStatus(BookingVO.BookingStatus.CheckedIn))"
                                 @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.CheckedIn)">
                             Check in selected
                         </button>
                         <button type="button"
                                 class="secondary-button"
-                                disabled="@(SelectedBookings.Count == 0)"
+                                disabled="@(!CanApplySelectedStatus(BookingVO.BookingStatus.Completed))"
                                 @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.Completed)">
                             Complete selected
                         </button>
                         <button type="button"
                                 class="secondary-button danger"
-                                disabled="@(SelectedBookings.Count == 0)"
+                                disabled="@(!CanApplySelectedStatus(BookingVO.BookingStatus.Cancelled))"
                                 @onclick="() => RequestSelectedBookingStatusAsync(BookingVO.BookingStatus.Cancelled)">
                             Cancel selected
                         </button>

@@ -153,6 +153,44 @@ public sealed class BookingStatusTransitionTests
         Assert.Empty(dao.Updates);
     }
 
+    [Theory]
+    [InlineData(BookingVO.BookingStatus.Active, BookingVO.BookingStatus.CheckedIn, true)]
+    [InlineData(BookingVO.BookingStatus.Active, BookingVO.BookingStatus.Cancelled, true)]
+    [InlineData(BookingVO.BookingStatus.Active, BookingVO.BookingStatus.Completed, false)]
+    [InlineData(BookingVO.BookingStatus.CheckedIn, BookingVO.BookingStatus.Completed, true)]
+    [InlineData(BookingVO.BookingStatus.CheckedIn, BookingVO.BookingStatus.Cancelled, true)]
+    [InlineData(BookingVO.BookingStatus.CheckedIn, BookingVO.BookingStatus.CheckedIn, false)]
+    [InlineData(BookingVO.BookingStatus.Cancelled, BookingVO.BookingStatus.CheckedIn, true)]
+    [InlineData(BookingVO.BookingStatus.Cancelled, BookingVO.BookingStatus.Cancelled, false)]
+    [InlineData(BookingVO.BookingStatus.Completed, BookingVO.BookingStatus.Cancelled, false)]
+    [InlineData(BookingVO.BookingStatus.Past, BookingVO.BookingStatus.CheckedIn, false)]
+    public void CanChangeBookingStatus_SourceAndTarget_ReturnsBulkCompatibility(
+        BookingVO.BookingStatus fromStatus,
+        BookingVO.BookingStatus targetStatus,
+        bool expected)
+    {
+        var booking = CreateBooking(fromStatus);
+        if (fromStatus == BookingVO.BookingStatus.Cancelled)
+        {
+            booking.ToDateTimeUTC = DateTime.UtcNow.AddHours(2);
+        }
+        var sut = new BookingBE(new BookingDAO());
+
+        Assert.Equal(expected, sut.CanChangeBookingStatus(booking, targetStatus));
+    }
+
+    [Fact]
+    public void CanChangeBookingStatus_CancelledPastBooking_DisallowsCheckIn()
+    {
+        var booking = CreateBooking(BookingVO.BookingStatus.Cancelled);
+        booking.ToDateTimeUTC = DateTime.UtcNow.AddHours(-1);
+        var sut = new BookingBE(new BookingDAO());
+
+        Assert.False(sut.CanChangeBookingStatus(
+            booking,
+            BookingVO.BookingStatus.CheckedIn));
+    }
+
     [Fact]
     public async Task ChangeBookingStatus_ActiveCheckedInWithoutTable_ThrowsRequiredTable()
     {

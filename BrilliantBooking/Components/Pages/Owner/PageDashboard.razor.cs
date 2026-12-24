@@ -22,9 +22,9 @@ namespace BrilliantBooking.Components.Pages.Owner;
 
 [NavigationRoute(NavigationRoutes.Dashboard)]
 [RouteAccess(UserVO.UserType.Owner)]
-public partial class PageDashboard : PageBase
+public partial class PageDashboard : PageBase, IDisposable
 {
-    [Inject] private IDashboardFDM _fdm { get; set; } = default!;
+    private DashboardFDM _fdm = new();
     [Inject] private IMessageBoxService _messageBox { get; set; } = default!;
     //private readonly DashboardSH Search = new();
     private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard , BookingStatusList = DefaultStatus };
@@ -41,6 +41,8 @@ public partial class PageDashboard : PageBase
     private bool _isBookingDetailOpen;
     private readonly HashSet<Guid> _selectedBookingIds = new();
     private OperationsView _lowerView = OperationsView.Floor;
+    private CancellationTokenSource? _searchDebounceCts;
+    private bool _isSearching;
 
     private enum OperationsView
     {
@@ -59,7 +61,7 @@ public partial class PageDashboard : PageBase
     private static IList<BookingVO.BookingStatus> DefaultStatus => new List<BookingVO.BookingStatus>()
     {
             BookingVO.BookingStatus.Active,
-            BookingVO.BookingStatus.Cancelled,
+            BookingVO.BookingStatus.CheckedIn,
     };
 
     private IList<FloorVO> FloorList { get; set; } = new List<FloorVO>();
@@ -87,6 +89,25 @@ public partial class PageDashboard : PageBase
         1 => "1 booking needs review",
         _ => $"{AttentionBookings.Count} bookings need review"
     };
+
+    private string ActiveFilterSummary
+    {
+        get
+        {
+            var filters = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Search.Text))
+                filters.Add($"Search: {Search.Text.Trim()}");
+            if (Search.FromDateTimeLocal.HasValue)
+                filters.Add(Search.FromDateTimeLocal.Value.Date == DateTime.Today
+                    ? "Today"
+                    : Search.FromDateTimeLocal.Value.ToString("dd MMM yyyy"));
+            if (Search.ToDateTimeLocal.HasValue)
+                filters.Add($"Through {Search.ToDateTimeLocal.Value:dd MMM yyyy}");
+            if (Search.BookingStatusList.Count > 0)
+                filters.Add(string.Join(", ", Search.BookingStatusList.Select(GetBookingStatusLabel)));
+            return string.Join(" · ", filters);
+        }
+    }
 
     private int StatusPercentage(int count) =>
         BookingSummary.TotalBookings == 0 ? 0 : count * 100 / BookingSummary.TotalBookings;
@@ -245,7 +266,37 @@ public partial class PageDashboard : PageBase
 
     private async Task OnBookingTextChanged(ChangeEventArgs args)
     {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+        _searchDebounceCts = new CancellationTokenSource();
+
         Search.Text = args.Value?.ToString() ?? string.Empty;
+        _isSearching = true;
+        StateHasChanged();
+
+        try
+        {
+            await Task.Delay(350, _searchDebounceCts.Token);
+            await RefreshBooking();
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            if (!_searchDebounceCts.IsCancellationRequested)
+            {
+                _isSearching = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private async Task ClearBookingSearchAsync()
+    {
+        _searchDebounceCts?.Cancel();
+        Search.Text = string.Empty;
         await RefreshBooking();
     }
 
@@ -263,6 +314,7 @@ public partial class PageDashboard : PageBase
 
     private async Task ResetBookingFiltersAsync()
     {
+        _searchDebounceCts?.Cancel();
         Search.Text = string.Empty;
         Search.FromDateTimeLocal = DateOnly.Date.ToDateTime(TimeOnly.MinValue);
         Search.ToDateTimeLocal = null;
@@ -421,6 +473,13 @@ public partial class PageDashboard : PageBase
         }
     }
 
+    private bool CanApplySelectedStatus(BookingVO.BookingStatus status)
+    {
+        var selectedBookings = SelectedBookings;
+        return selectedBookings.Count > 0
+            && selectedBookings.All(booking => _fdm.CanChangeBookingStatus(booking , status));
+    }
+
     private async Task RefreshBooking()
     {
         try
@@ -536,6 +595,25 @@ public partial class PageDashboard : PageBase
         var first = AttentionBookings.FirstOrDefault();
         if (first is not null)
             OpenBookingDetail(first);
+    }
+
+    private void CreateNewBooking()
+    {
+        NavigationManager.NavigateToBooking(restaurant: Search.Resturant);
+    }
+
+    private async Task CompleteOrCheckInAsync(BookingVO booking)
+    {
+        var status = booking.Status == BookingVO.BookingStatus.CheckedIn
+            ? BookingVO.BookingStatus.Completed
+            : BookingVO.BookingStatus.CheckedIn;
+        await ChangeBookingStatusAsync(booking , status);
+    }
+
+    public void Dispose()
+    {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
     }
 
     private async Task ExportBookingsAsync()
