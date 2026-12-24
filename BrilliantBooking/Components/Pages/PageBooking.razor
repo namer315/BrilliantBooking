@@ -1,5 +1,4 @@
 @page "/Booking/{Id}"
-
 @inherits PageBase
 @rendermode @(new InteractiveServerRenderMode(false))
 @using Data.VO.Operations
@@ -8,553 +7,219 @@
 
 @if (IsCustomer)
 {
-    <section class="booking-wizard space-y-6">
-        <div class="booking-wizard-header">
-            <a href="/Explore" class="booking-back-link">
-                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-                <span>Back to Restaurants</span>
-            </a>
-            <div class="booking-restaurant-heading">
-                <h1>@(Booking.Restaurant?.Name ?? "Reserve a Table")</h1>
-                <p>@Booking.Restaurant?.Location &middot; @Booking.Restaurant?.CuisineNames</p>
-            </div>
-            <div class="booking-header-spacer" aria-hidden="true"></div>
+    <section class="reservation-page">
+        <div class="reservation-hero">
+            <a href="/Explore" class="reservation-back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Back to Restaurants</a>
+            <p class="reservation-eyebrow">Reservations</p>
+            <h1>Make it a moment.</h1>
+            <p>Choose your date, find a time that suits you and pick your table at @(Booking.Restaurant?.Name ?? "your restaurant").</p>
         </div>
 
-        <div class="booking-progress" aria-label="Booking progress">
-            <div class="booking-progress-copy">
-                <span>Step @(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3)) of 3</span>
-                <strong>@CurrentStepTitle</strong>
+        <div class="reservation-content">
+            <div class="reservation-progress" aria-label="Booking progress">
+                <span class="@(CurrentProgress == 1 ? "active" : "done")"><b>1</b> Date &amp; time</span>
+                <i></i>
+                <span class="@(CurrentProgress == 2 ? "active" : CurrentProgress > 2 ? "done" : "")"><b>2</b> Your table</span>
+                <i></i>
+                <span class="@(CurrentProgress == 3 ? "active" : "")"><b>3</b> Your details</span>
             </div>
-            <div class="booking-progress-labels" aria-hidden="true">
-                <span class="@(Booking.Step == 1 ? "active" : Booking.Step > 1 ? "complete" : "")">Time &amp; Guests</span>
-                <span class="@(Booking.Step == 2 ? "active" : Booking.Step > 2 ? "complete" : "")">Select Table</span>
-                <span class="@(Booking.Step >= 3 ? "active" : "")">Review &amp; Confirm</span>
-            </div>
-            <div class="booking-progress-track"
-                 role="progressbar"
-                 aria-valuemin="1"
-                 aria-valuemax="3"
-                 aria-valuenow="@(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3))"
-                 aria-valuetext="@($"Step {(Booking.BookingConfirmed ? 3 : Math.Min(Booking.Step, 3))} of 3: {CurrentStepTitle}")">
-                <span style="width: @((Booking.BookingConfirmed ? 100 : Math.Min(Booking.Step, 3) * 33.333))%"></span>
-            </div>
-        </div>
 
-        @if (Booking.Step == 1)
-        {
-            <div class="booking-card booking-step-card booking-time-card">
-                <h2 class="booking-step-heading">
-                    <i class="fa-solid fa-users" aria-hidden="true"></i>
-                    <span>Select Party Size &amp; Date</span>
-                </h2>
-
-                <fieldset class="booking-fieldset">
-                    <legend>Party Size</legend>
-                    <div class="booking-party-grid" aria-label="Party size">
-                        @for (var i = 1; i <= 8; i++)
-                        {
-                            var guests = i;
-                            <button type="button"
-                                    @onclick="() => SelectPartySize(guests)"
-                                    aria-pressed="@(Booking.GuestCount == guests)"
-                                    class="booking-party-option @(Booking.GuestCount == guests ? "selected" : "")">
-                                <strong>@guests</strong>
-                                <span>@(guests == 1 ? "Guest" : "Guests")</span>
-                            </button>
-                        }
-                    </div>
-                </fieldset>
-
-                <fieldset class="booking-fieldset">
-                    <legend>Select Date</legend>
-                    <div class="booking-date-shortcuts">
-                        @foreach (var shortcut in DateShortcuts)
-                        {
-                            <button type="button"
-                                    @onclick="() => SelectDateShortcut(shortcut.Offset)"
-                                    aria-pressed="@IsDateShortcutSelected(shortcut.Offset)"
-                                    class="booking-date-shortcut @(IsDateShortcutSelected(shortcut.Offset) ? "selected" : "")">
-                                @shortcut.Label
-                            </button>
-                        }
-                    </div>
-
-                    <div class="booking-desktop-date">
-                        <DateCalendar SelectedDateTime="Booking.FromDateTimeLocal"
-                                      SelectedDateTimeChanged="OnFromDateChanged"
-                                      TimeZoneInfo="TimeZoneInfo" />
-                    </div>
-                    <div class="booking-native-date">
-                        <label for="booking-mobile-date">Reservation Date</label>
-                        <input id="booking-mobile-date"
-                               name="reservation-date"
-                               type="date"
-                               value="@Booking.FromDateTimeLocal.ToString("yyyy-MM-dd")"
-                               min="@GetShortcutDate(0).ToString("yyyy-MM-dd")"
-                               @onchange="OnMobileDateChanged" />
-                    </div>
-                </fieldset>
-
-                <fieldset class="booking-fieldset">
-                    <legend>Dining Window</legend>
-                    <p class="booking-duration-note">
-                        <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                        60 minutes is the default. Adjust the end time only within available tables and restaurant hours.
-                    </p>
-                    <div class="booking-time-grid">
-                        <div>
-                            <label for="booking-from-time">From Time</label>
-                            <input id="booking-from-time"
-                                   name="from-time"
-                                   type="time"
-                                   step="1800"
-                                   value="@Booking.FromDateTimeLocal.ToString("HH:mm")"
-                                   @onchange="OnFromTimeChanged" />
-                        </div>
-                        <div>
-                            <label for="booking-to-time">To Time</label>
-                            <input id="booking-to-time"
-                                   name="to-time"
-                                   type="time"
-                                   step="1800"
-                                   value="@Booking.ToDateTimeLocal.ToString("HH:mm")"
-                                   @onchange="OnToTimeChanged" />
-                        </div>
-                    </div>
-                    <div class="booking-slot-grid" aria-label="Available 30-minute dining starts">
-                        @foreach (var slot in DiningTimeSlots)
-                        {
-                            var isSelected = TimeOnly.FromDateTime(Booking.FromDateTimeLocal) == slot.Start;
-                            <button type="button"
-                                    id="booking-slot-@slot.Start.ToString("HHmm")"
-                                    @onclick="() => SelectDiningTimeSlot(slot)"
-                                    disabled="@(!slot.IsAvailable)"
-                                    aria-pressed="@isSelected"
-                                    class="booking-time-slot @(isSelected ? "selected" : "") @(slot.IsAvailable ? "" : "unavailable")">
-                                <strong>@slot.Start.ToString("HH:mm")</strong>
-                                <span>
-                                    @if (slot.End.Date > Booking.FromDateTimeLocal.Date)
+            @if (Booking.BookingConfirmed)
+            {
+                <section class="reservation-panel reservation-success" role="status">
+                    <p class="reservation-eyebrow">Reservation Confirmed</p>
+                    <h2>We look forward to serving you!</h2>
+                    <p>Confirmation details saved for this reservation.</p>
+                    <dl class="reservation-success-details">
+                        <div><dt>Restaurant</dt><dd>@Booking.Restaurant?.Name</dd></div>
+                        <div><dt>Table</dt><dd>@Booking.BookingTable?.Name</dd></div>
+                        <div><dt>Date</dt><dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd></div>
+                        <div><dt>Time</dt><dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd></div>
+                        <div><dt>Guests</dt><dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd></div>
+                        <div><dt>Reference</dt><dd>@Booking.ConfirmationCode</dd></div>
+                    </dl>
+                    <div class="reservation-confirmation-code"><span>Booking Reference Code</span><strong>@Booking.ConfirmationCode</strong><small>Present this code when you arrive at the host stand.</small></div>
+                    <button type="button" class="reservation-primary" @onclick="ViewMyBookings">View My Reservations</button>
+                </section>
+            }
+            else
+            {
+                <div class="reservation-layout">
+                    <div class="reservation-sections">
+                        <section class="reservation-panel">
+                            <div class="reservation-section-head">
+                                <div><h2>When are you joining us?</h2><p>Start with your party size and preferred date.</p></div>
+                                <span class="reservation-tag">STEP 1 OF 3</span>
+                            </div>
+                            <fieldset disabled="@ControlsDisabled" class="reservation-fields">
+                                <div class="reservation-controls">
+                                    <div>
+                                        <label for="booking-mobile-date">Date</label>
+                                        <input id="booking-mobile-date" name="reservation-date" type="date"
+                                               value="@Booking.FromDateTimeLocal.ToString("yyyy-MM-dd")"
+                                               min="@GetShortcutDate(0).ToString("yyyy-MM-dd")"
+                                               @onchange="e => RunAvailabilityUpdateAsync(() => OnMobileDateChanged(e))" />
+                                        <div class="reservation-shortcuts">
+                                            @foreach (var shortcut in DateShortcuts)
+                                            {
+                                                <button type="button" class="@(IsDateShortcutSelected(shortcut.Offset) ? "selected" : "")"
+                                                        aria-pressed="@IsDateShortcutSelected(shortcut.Offset)"
+                                                        @onclick="() => RunAvailabilityUpdateAsync(() => SelectDateShortcut(shortcut.Offset))">@shortcut.Label</button>
+                                            }
+                                        </div>
+                                        <details class="reservation-calendar">
+                                            <summary>Open calendar</summary>
+                                            <DateCalendar SelectedDateTime="Booking.FromDateTimeLocal"
+                                                          SelectedDateTimeChanged="date => RunAvailabilityUpdateAsync(() => OnFromDateChanged(date))"
+                                                          TimeZoneInfo="TimeZoneInfo" />
+                                        </details>
+                                    </div>
+                                    <div>
+                                        <span class="reservation-label" id="reservation-guests-label">Guests</span>
+                                        <div class="reservation-party" aria-labelledby="reservation-guests-label">
+                                            <button type="button" aria-label="Remove one guest" disabled="@(Booking.GuestCount <= 1)"
+                                                    @onclick="() => RunAvailabilityUpdateAsync(() => SelectPartySize(Booking.GuestCount - 1))">−</button>
+                                            <strong>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</strong>
+                                            <button type="button" aria-label="Add one guest" disabled="@(Booking.GuestCount >= 8)"
+                                                    @onclick="() => RunAvailabilityUpdateAsync(() => SelectPartySize(Booking.GuestCount + 1))">+</button>
+                                        </div>
+                                        <p class="reservation-hint">For groups larger than 8, please contact the restaurant.</p>
+                                    </div>
+                                </div>
+                                <div class="reservation-time-heading"><div><h3>Available times</h3><p>Select your preferred arrival time.</p></div></div>
+                                <p class="reservation-hint">60 minutes is the default. Adjust the end time only within available tables and restaurant hours.</p>
+                                <div class="reservation-controls reservation-time-inputs">
+                                    <div><label for="booking-from-time">From Time</label><input id="booking-from-time" name="from-time" type="time" step="1800" value="@Booking.FromDateTimeLocal.ToString("HH:mm")" @onchange="e => RunAvailabilityUpdateAsync(() => OnFromTimeChanged(e))" /></div>
+                                    <div><label for="booking-to-time">To Time</label><input id="booking-to-time" name="to-time" type="time" step="1800" value="@Booking.ToDateTimeLocal.ToString("HH:mm")" @onchange="e => RunAvailabilityUpdateAsync(() => OnToTimeChanged(e))" /></div>
+                                </div>
+                                @if (_availabilityError)
+                                {
+                                    <p class="reservation-empty" role="alert">Availability could not be loaded.</p>
+                                    <button type="button" class="reservation-retry" @onclick="RetryAvailabilityAsync">Retry availability</button>
+                                }
+                                else
+                                {
+                                    <div class="reservation-slots" aria-label="Available 30-minute dining starts">
+                                        @foreach (var slot in DiningTimeSlots)
+                                        {
+                                            var selected = TimeOnly.FromDateTime(Booking.FromDateTimeLocal) == slot.Start;
+                                            <button type="button" id="booking-slot-@slot.Start.ToString("HHmm")"
+                                                    class="reservation-slot @(selected ? "selected" : "")" disabled="@(!slot.IsAvailable)"
+                                                    aria-pressed="@selected" @onclick="() => RunAvailabilityUpdateAsync(() => SelectDiningTimeSlot(slot))">
+                                                <strong>@slot.Start.ToString("HH:mm")</strong>
+                                                <span>@slot.End.ToString("HH:mm")@(slot.End.Date > Booking.FromDateTimeLocal.Date ? " next day" : "")</span>
+                                                <small>@(slot.IsAvailable ? FormatDuration(slot.Duration) : slot.Reason)</small>
+                                            </button>
+                                        }
+                                    </div>
+                                    @if (DiningTimeSlots.Count == 0)
                                     {
-                                        @($"{slot.End:HH:mm} next day")
+                                        <p class="reservation-empty" role="status">No bookable times remain for this date.</p>
                                     }
                                     else
                                     {
-                                        @slot.End.ToString("HH:mm")
+                                        <p class="reservation-hint" aria-live="polite">Selected window: @Booking.FromDateTimeLocal.ToString("HH:mm") – @Booking.ToDateTimeLocal.ToString("HH:mm") (@FormatBookingDuration(Booking))</p>
                                     }
-                                </span>
-                                <small>@(slot.IsAvailable
-                                    ? FormatDuration(slot.Duration)
-                                    : slot.Reason)</small>
-                            </button>
-                        }
-                    </div>
-                    @if (DiningTimeSlots.Count == 0)
-                    {
-                        <p class="booking-empty-state" role="status">
-                            No bookable times remain for this date.
-                        </p>
-                    }
-                    else
-                    {
-                        <div class="booking-selected-window" aria-live="polite">
-                            <span>Selected window</span>
-                            <strong>
-                                @Booking.FromDateTimeLocal.ToString("HH:mm")
-                                –
-                                @Booking.ToDateTimeLocal.ToString("HH:mm")
-                                @if (Booking.ToDateTimeLocal.Date > Booking.FromDateTimeLocal.Date)
-                                {
-                                    <text> next day</text>
                                 }
-                            </strong>
-                        </div>
-                    }
-                </fieldset>
+                            </fieldset>
+                        </section>
 
-                <div class="booking-actionbar">
-                    <button type="button"
-                            @onclick="() => GoToBookingStep(2)"
-                            class="booking-primary-action">
-                        <span>Continue to Table Selection</span>
-                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
-        }
+                        <section class="reservation-panel">
+                            <div class="reservation-section-head">
+                                <div><h2>Choose your table</h2><p>Select an available table that fits your party.</p></div>
+                                <span class="reservation-tag">STEP 2 OF 3</span>
+                            </div>
+                            <div class="reservation-legend"><span><i></i> Available</span><span><i class="unavailable"></i> Unavailable</span><span><i class="selected"></i> Your selection</span></div>
+                            <fieldset disabled="@(ControlsDisabled || !HasAvailableWindow)" class="reservation-fields">
+                                <div class="reservation-floor">
+                                    <div role="tablist" aria-label="Restaurant floors" class="reservation-floor-tabs">
+                                        @for (var i = 0; i < Floors.Count; i++)
+                                        {
+                                            var index = i;
+                                            <button type="button" role="tab" aria-selected="@(index == SelectedFloorIndex)" aria-controls="reservation-floor-panel"
+                                                    class="@(index == SelectedFloorIndex ? "active" : "")" @onclick="() => SelectFloor(index)">@Floors[index].Name</button>
+                                        }
+                                    </div>
+                                    <div id="reservation-floor-panel" role="tabpanel">
+                                        @if (SelectedFloorTables.Count > 0)
+                                        {
+                                            <div class="reservation-floor-label">Restaurant floor plan</div>
+                                            <div class="reservation-table-grid">
+                                                @foreach (var table in SelectedFloorTables)
+                                                {
+                                                    var isSelected = Booking.BookingTable?.Id == table.Id;
+                                                    var canSelect = CanSelectTable(table);
+                                                    var capacity = GetEffectiveCapacity(table);
+                                                    var status = capacity < Booking.GuestCount ? "Too small" : StatusLabel(table.Status);
+                                                    <button type="button" class="reservation-table @(isSelected ? "selected" : "")" disabled="@(!canSelect)"
+                                                            aria-pressed="@isSelected" aria-label="@($"{table.Name}, {capacity} seats, {status}")"
+                                                            title="@(canSelect ? table.Description : status)"
+                                                            @onclick="() => RunAvailabilityUpdateAsync(() => SelectTable(table))">
+                                                        <span class="reservation-table-shape"></span><strong>@table.Name</strong><small>@capacity seats</small>
+                                                        @if (!canSelect) { <small>@status</small> }
+                                                    </button>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <p class="reservation-empty">@(Floors.Count == 0 ? "No tables are available for this restaurant." : "No tables on this floor yet.")</p>
+                                        }
+                                    </div>
+                                </div>
+                            </fieldset>
+                            <div class="reservation-table-choice"><span>Selected table</span><strong>@(Booking.BookingTable is null ? "Choose a table" : $"{Booking.BookingTable.Name} · {GetEffectiveCapacity(Booking.BookingTable)} seats")</strong></div>
+                        </section>
 
-        @if (Booking.Step == 2)
-        {
-            <div class="booking-step-card booking-table-card">
-                <div class="booking-card booking-table-header">
-                    <div>
-                        <h2 class="booking-step-heading">
-                            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
-                            <span>Choose Your Table &amp; Dining Zone</span>
-                        </h2>
-                        <p>Tap an available table for this reservation.</p>
-                    </div>
-                    <div class="booking-table-legend" aria-label="Table status legend">
-                        @foreach (var status in new[] { TableVO.TableStatus.Available, TableVO.TableStatus.Selected, TableVO.TableStatus.Reserved })
-                        {
-                            <span>
-                                <span class="booking-status-dot" style="background-color: @StatusColor(status)"></span>
-                                <span>@StatusLabel(status)</span>
-                            </span>
-                        }
-                    </div>
-                </div>
-
-                <div class="booking-card booking-floor-card">
-                    <div role="tablist" aria-label="Restaurant floors" class="booking-floor-tabs">
-                        @for (var i = 0; i < Floors.Count; i++)
-                        {
-                            var index = i;
-                            var isActiveFloor = index == SelectedFloorIndex;
-                            <button type="button"
-                                    role="tab"
-                                    aria-selected="@isActiveFloor.ToString().ToLowerInvariant()"
-                                    aria-controls="booking-floor-panel"
-                                    @onclick="() => SelectFloor(index)"
-                                    class="booking-floor-tab @(isActiveFloor ? "active" : "")">
-                                @Floors[index].Name
-                            </button>
-                        }
-                    </div>
-
-                    <div id="booking-floor-panel" role="tabpanel" class="booking-floor-panel">
-                        @if (SelectedFloorTables.Count > 0)
-                        {
-                            var (layout, canvasHeight) = BuildFloorLayout(SelectedFloorTables);
-                            <div class="booking-floor-map">
-                                <svg viewBox="0 0 800 @canvasHeight"
-                                     class="booking-floor-svg"
-                                     role="group"
-                                     aria-label="Floor plan">
-                                    @foreach (var (table, cx, cy, _) in layout)
+                        <section class="reservation-panel">
+                            <div class="reservation-section-head">
+                                <div><h2>Almost there</h2><p>Who should we make the reservation under?</p></div>
+                                <span class="reservation-tag">STEP 3 OF 3</span>
+                            </div>
+                            <div class="reservation-controls reservation-contact">
+                                <div><span class="reservation-label">Full name</span><p>@(Booking.Customer?.Name ?? "Signed-in customer")</p></div>
+                                <div><span class="reservation-label">Mobile number</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Phone) ? "Not provided" : Booking.Customer.Phone)</p></div>
+                                <div class="reservation-full"><span class="reservation-label">Email address</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Email) ? "Not provided" : Booking.Customer.Email)</p></div>
+                            </div>
+                            <fieldset disabled="@ControlsDisabled" class="reservation-fields reservation-preferences">
+                                <div><label for="booking-reference">Booking reference <span>(optional)</span></label><input id="booking-reference" name="booking-reference" type="text" @bind="Booking.Reference" @bind:event="oninput" maxlength="100" autocomplete="off" placeholder="Company name or event reference" /></div>
+                                <div><span class="reservation-label">Special occasion</span><div class="reservation-choices">
+                                    @foreach (var occasion in Occasions)
                                     {
-                                        var seats = Math.Max(table.GuestCount, 1);
-                                        var isSelected = Booking.BookingTable?.Id == table.Id;
-                                        var tooSmall = seats < Booking.GuestCount;
-                                        var canSelect = CanSelectTable(table);
-                                        var color = isSelected ? StatusColor(TableVO.TableStatus.Selected) : StatusColor(table.Status);
-                                        var fillOpacity = isSelected ? "1" : "0.2";
-                                        var textColor = isSelected ? "#FFFFFF" : "#1F2937";
-                                        var subColor = isSelected ? "#FFFFFF" : "#6B7280";
-                                        var width = 60 + seats * 10;
-                                        var radius = 22 + seats * 3;
-
-                                        <g @onclick="() => SelectTable(table)"
-                                           @onkeydown="e => OnTableKeyDown(e, table)"
-                                           class="booking-floor-table @(canSelect ? "selectable" : "unavailable")"
-                                           opacity="@(tooSmall ? "0.5" : "1")"
-                                           role="button"
-                                           tabindex="@(canSelect ? "0" : "-1")"
-                                           aria-disabled="@(!canSelect).ToString().ToLowerInvariant()"
-                                           aria-pressed="@isSelected.ToString().ToLowerInvariant()"
-                                           aria-label="@($"{table.Name}, {table.GuestCount} seats, {(tooSmall ? "too small" : StatusLabel(table.Status))}")">
-                                            @if (seats <= 2)
-                                            {
-                                                <circle cx="@cx"
-                                                        cy="@cy"
-                                                        r="@radius"
-                                                        fill="@color"
-                                                        fill-opacity="@fillOpacity"
-                                                        stroke="@color"
-                                                        stroke-width="3"
-                                                        stroke-dasharray="@(tooSmall ? "6 4" : null)" />
-                                            }
-                                            else
-                                            {
-                                                <rect x="@(cx - width / 2)"
-                                                      y="@(cy - 35)"
-                                                      width="@width"
-                                                      height="70"
-                                                      rx="14"
-                                                      fill="@color"
-                                                      fill-opacity="@fillOpacity"
-                                                      stroke="@color"
-                                                      stroke-width="3"
-                                                      stroke-dasharray="@(tooSmall ? "6 4" : null)" />
-                                            }
-                                            <text x="@cx" y="@(cy - 2)" text-anchor="middle" font-size="13" font-weight="bold" fill="@textColor">@table.Name</text>
-                                            <text x="@cx" y="@(cy + 16)" text-anchor="middle" font-size="11" fill="@subColor">@table.GuestCount seats</text>
-                                        </g>
+                                        <button type="button" class="@(Booking.Occasion == occasion ? "selected" : "")" aria-pressed="@(Booking.Occasion == occasion)" @onclick="() => ToggleOccasion(occasion)">@occasion</button>
                                     }
-                                </svg>
-                            </div>
-
-                            <div class="booking-table-list" aria-label="Available tables">
-                                @foreach (var table in SelectedFloorTables)
-                                {
-                                    var seats = Math.Max(table.GuestCount, 1);
-                                    var isSelected = Booking.BookingTable?.Id == table.Id;
-                                    var tooSmall = seats < Booking.GuestCount;
-                                    var canSelect = CanSelectTable(table);
-                                    var statusText = tooSmall
-                                        ? "Too small"
-                                        : StatusLabel(table.Status);
-
-                                    <button type="button"
-                                            @onclick="() => SelectTable(table)"
-                                            aria-pressed="@isSelected"
-                                            aria-disabled="@(!canSelect)"
-                                            class="booking-table-option @(isSelected ? "selected" : "") @(canSelect ? "" : "unavailable")">
-                                        <span class="booking-table-option-icon">
-                                            <i class="fa-solid fa-chair" aria-hidden="true"></i>
-                                        </span>
-                                        <span class="booking-table-option-copy">
-                                            <strong>@table.Name</strong>
-                                            <span>@(string.IsNullOrWhiteSpace(table.Description) ? $"{table.GuestCount} seats" : table.Description)</span>
-                                        </span>
-                                        <span class="booking-table-option-status">
-                                            @table.GuestCount seats
-                                            <small>@statusText</small>
-                                        </span>
-                                    </button>
-                                }
-                            </div>
-                        }
-                        else if (Floors.Count == 0)
-                        {
-                            <p class="booking-empty-state">No tables are available for this restaurant.</p>
-                        }
-                        else
-                        {
-                            <p class="booking-empty-state">No tables on this floor yet.</p>
-                        }
+                                </div></div>
+                                <div><span class="reservation-label">Dietary requirements</span><div class="reservation-choices">
+                                    @foreach (var diet in DietaryOptions)
+                                    {
+                                        <label class="reservation-diet"><input type="checkbox" name="dietary-requirements" checked="@Booking.Dietary.Contains(diet)" @onchange="() => ToggleDietary(diet)" /> @diet</label>
+                                    }
+                                </div></div>
+                                <div><label for="booking-note">Special requests <span>(optional)</span></label><textarea id="booking-note" name="special-requests" @bind="Booking.Note" @bind:event="oninput" rows="3" maxlength="500" placeholder="High chair, quiet area, champagne on arrival"></textarea></div>
+                            </fieldset>
+                        </section>
                     </div>
+
+                    <aside class="reservation-summary">
+                        <h2>Your reservation</h2>
+                        <div class="reservation-restaurant"><div class="reservation-restaurant-icon">@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "T" : Booking.Restaurant.Name[..1])</div><div><strong>@(Booking.Restaurant?.Name ?? "Restaurant")</strong><small>@Booking.Restaurant?.CuisineNames @Booking.Restaurant?.Location</small></div></div>
+                        <dl>
+                            <div><dt>Date</dt><dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd></div>
+                            <div><dt>Time</dt><dd>@Booking.FromDateTimeLocal.ToString("HH:mm") – @Booking.ToDateTimeLocal.ToString("HH:mm")</dd></div>
+                            <div><dt>Duration</dt><dd>@FormatBookingDuration(Booking)</dd></div>
+                            <div><dt>Guests</dt><dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd></div>
+                            <div><dt>Table</dt><dd>@(Booking.BookingTable?.Name ?? "Not selected")</dd></div>
+                            <div><dt>Guest</dt><dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd></div>
+                        </dl>
+                        <p class="reservation-policy">15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</p>
+                        <button type="button" class="reservation-primary" @onclick="ConfirmBooking"
+                                disabled="@(ControlsDisabled || !HasAvailableWindow || Booking.BookingTable is null)"
+                                aria-busy="@_isSubmitting"><span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm reservation")</span></button>
+                        @if (_isUpdatingAvailability) { <p class="reservation-hint" role="status">Checking availability…</p> }
+                    </aside>
                 </div>
-
-                <div class="booking-selected-summary" aria-live="polite">
-                    <div class="booking-selected-summary-icon">
-                        <i class="fa-solid fa-chair" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                        <h3>@(Booking.BookingTable?.Name ?? "No Table Selected")</h3>
-                        <p>
-                            @(Booking.BookingTable is null
-                                ? "Select an available table"
-                                : $"{Booking.BookingTable.Description} ({Booking.BookingTable.GuestCount} seats)")
-                        </p>
-                        <p class="booking-selected-meta">
-                            <span>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</span>
-                            <span>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</span>
-                            <span>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</span>
-                        </p>
-                    </div>
-                    <span class="booking-selected-status @(Booking.BookingTable is null ? "required" : "selected")">
-                        @(Booking.BookingTable is null ? "Required" : "Selected")
-                    </span>
-                </div>
-
-                <div class="booking-actionbar booking-table-actions">
-                    <button type="button"
-                            @onclick="() => GoToBookingStep(1)"
-                            class="booking-secondary-action">
-                        Back
-                    </button>
-                    <button type="button"
-                            @onclick="() => GoToBookingStep(3)"
-                            disabled="@(Booking.BookingTable is null)"
-                            class="booking-primary-action">
-                        <span>Review Booking</span>
-                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
-        }
-
-        @if (Booking.Step >= 3 && !Booking.BookingConfirmed)
-        {
-            <div class="booking-confirmation-wrap">
-                <div class="booking-card booking-review-card">
-                    <div class="booking-review-heading">
-                        <div class="booking-review-icon">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        </div>
-                        <h2>Review &amp; Confirm</h2>
-                        <p>Optional dining preferences can be added below before confirmation.</p>
-                    </div>
-
-                    <dl class="booking-review-grid">
-                        <div>
-                            <dt>Restaurant</dt>
-                            <dd>@Booking.Restaurant?.Name</dd>
-                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                        </div>
-                        <div>
-                            <dt>Date &amp; Time</dt>
-                            <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
-                            <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
-                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                        </div>
-                        <div>
-                            <dt>Party Size</dt>
-                            <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
-                            <button type="button" @onclick="() => GoToBookingStep(1)">Edit</button>
-                        </div>
-                        <div>
-                            <dt>Table</dt>
-                            <dd>@(Booking.BookingTable?.Name ?? "No table selected")</dd>
-                            <button type="button" @onclick="() => GoToBookingStep(2)">Edit</button>
-                        </div>
-                        <div>
-                            <dt>Guest</dt>
-                            <dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd>
-                        </div>
-                        <div>
-                            <dt>Duration</dt>
-                            <dd>@FormatBookingDuration(Booking)</dd>
-                        </div>
-                    </dl>
-
-                    <div class="booking-card booking-preferences-card">
-                        <h3 class="booking-step-heading">
-                            <i class="fa-solid fa-utensils" aria-hidden="true"></i>
-                            <span>Optional Preferences</span>
-                        </h3>
-
-                        <div class="booking-field">
-                            <label for="booking-reference">
-                                Booking Reference
-                                <span>(optional)</span>
-                            </label>
-                            <input id="booking-reference"
-                                   name="booking-reference"
-                                   type="text"
-                                   @bind="Booking.Reference"
-                                   @bind:event="oninput"
-                                   maxlength="100"
-                                   autocomplete="off"
-                                   spellcheck="false"
-                                   placeholder="Company name or event reference" />
-                        </div>
-
-                        <fieldset class="booking-fieldset">
-                            <legend>Special Occasion</legend>
-                            <div class="booking-choice-list">
-                                @foreach (var occasion in Occasions)
-                                {
-                                    var value = occasion;
-                                    <button type="button"
-                                            @onclick="() => ToggleOccasion(value)"
-                                            aria-pressed="@(Booking.Occasion == value)"
-                                            class="booking-choice @(Booking.Occasion == value ? "selected" : "")">
-                                        @value
-                                    </button>
-                                }
-                            </div>
-                        </fieldset>
-
-                        <fieldset class="booking-fieldset">
-                            <legend>Dietary Requirements</legend>
-                            <div class="booking-dietary-grid">
-                                @foreach (var diet in DietaryOptions)
-                                {
-                                    var value = diet;
-                                    <label class="booking-dietary-option">
-                                        <input type="checkbox"
-                                               name="dietary-requirements"
-                                               checked="@Booking.Dietary.Contains(value)"
-                                               @onchange="() => ToggleDietary(value)" />
-                                        <span>@value</span>
-                                    </label>
-                                }
-                            </div>
-                        </fieldset>
-
-                        <div class="booking-field">
-                            <label for="booking-note">Special Requests / Notes</label>
-                            <textarea id="booking-note"
-                                      name="special-requests"
-                                      @bind="Booking.Note"
-                                      @bind:event="oninput"
-                                      rows="3"
-                                      maxlength="500"
-                                      placeholder="High chair, quiet area, champagne on arrival"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="booking-policy-message">
-                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        <span>15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</span>
-                    </div>
-
-                    <div class="booking-actionbar booking-review-actions">
-                        <button type="button"
-                                @onclick="() => GoToBookingStep(2)"
-                                class="booking-secondary-action">
-                            Back
-                        </button>
-                        <button type="button"
-                                @onclick="ConfirmBooking"
-                                disabled="@(_isSubmitting || Booking.BookingTable is null)"
-                                class="booking-primary-action booking-confirm-action"
-                                aria-busy="@_isSubmitting">
-                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
-                            <span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm Booking")</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        }
-        else if (Booking.BookingConfirmed)
-        {
-            <div class="booking-confirmation-wrap">
-                <div class="booking-card booking-success-card">
-                    <div class="booking-success-heading">
-                        <div class="booking-success-icon">
-                            <i class="fa-solid fa-check" aria-hidden="true"></i>
-                        </div>
-                        <p>Reservation Confirmed</p>
-                        <h2>We look forward to serving you!</h2>
-                        <span>Confirmation details saved for this reservation.</span>
-                    </div>
-
-                    <dl class="booking-review-grid booking-success-details">
-                        <div>
-                            <dt>Restaurant</dt>
-                            <dd>@Booking.Restaurant?.Name</dd>
-                        </div>
-                        <div>
-                            <dt>Table</dt>
-                            <dd>@Booking.BookingTable?.Name</dd>
-                        </div>
-                        <div>
-                            <dt>Date</dt>
-                            <dd>@Booking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd>
-                        </div>
-                        <div>
-                            <dt>Time</dt>
-                            <dd>@Booking.FromDateTimeLocal.ToString("HH:mm") - @Booking.ToDateTimeLocal.ToString("HH:mm")</dd>
-                        </div>
-                        <div>
-                            <dt>Guests</dt>
-                            <dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd>
-                        </div>
-                        <div>
-                            <dt>Reference</dt>
-                            <dd>@Booking.ConfirmationCode</dd>
-                        </div>
-                    </dl>
-
-                    <div class="booking-confirmation-code">
-                        <span>Booking Reference Code</span>
-                        <strong>@Booking.ConfirmationCode</strong>
-                        <small>Present this code when you arrive at the host stand.</small>
-                    </div>
-
-                    <div class="booking-success-actions">
-                        <button type="button"
-                                @onclick="ViewMyBookings"
-                                class="booking-primary-action">
-                            View My Reservations
-                        </button>
-                    </div>
-                </div>
-            </div>
-        }
+            }
+        </div>
     </section>
 }
 else
