@@ -471,4 +471,131 @@ public sealed class PageBookingTimeTests : TestContext
         Assert.Contains("Reservation Confirmed", cut.Markup);
         Assert.Contains("#TBL-0042-CPT", cut.Markup);
     }
+
+    [Fact]
+    public void ReservationPage_ShowsAllSectionsAndLiveSummaryTogether()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var booking = new BookingVO
+        {
+            TimeZoneInfo = TimeZoneInfo.Utc,
+            GuestCount = 4,
+            Reference = "DINNER",
+            Customer = new CustomerVO { Name = "Alex Guest", Phone = "123456", Email = "alex@example.test" },
+            Restaurant = new Data.VO.Restaurant.RestaurantVO { Name = "Venue A" },
+            BookingTable = new TableVO { Name = "Window 4", GuestCount = 4, Status = TableVO.TableStatus.Selected }
+        };
+        booking.SetFromDateTimeLocalWithDuration(new DateTime(2099, 1, 4, 18, 30, 0), TimeSpan.FromMinutes(90));
+        typeof(PageBooking).GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, booking);
+        cut.Render();
+
+        Assert.Contains("When are you joining us?", cut.Markup);
+        Assert.Contains("Choose your table", cut.Markup);
+        Assert.Contains("Almost there", cut.Markup);
+        Assert.Contains("Venue A", cut.Markup);
+        Assert.Contains("Window 4", cut.Markup);
+        Assert.Contains("18:30", cut.Markup);
+        Assert.Contains("20:00", cut.Markup);
+        Assert.Contains("1 hr 30 min", cut.Markup);
+        Assert.Contains("Alex Guest", cut.Markup);
+        Assert.Contains("alex@example.test", cut.Markup);
+        Assert.Equal("DINNER", cut.Find("#booking-reference").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task AvailabilityUpdate_WhileAnotherUpdateIsRunning_DoesNotApplyStaleChange()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var update = typeof(PageBooking).GetMethod("RunAvailabilityUpdateAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondApplied = false;
+
+        var first = (Task)update.Invoke(cut.Instance, new object[] { (Func<Task>)(() => completion.Task) })!;
+        var second = (Task)update.Invoke(cut.Instance, new object[]
+        {
+            (Func<Task>)(() => { secondApplied = true; return Task.CompletedTask; })
+        })!;
+        await second;
+        Assert.False(secondApplied);
+
+        completion.SetResult();
+        await first;
+        Assert.True((bool)typeof(PageBooking).GetField("_availabilityReady", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cut.Instance)!);
+    }
+
+    [Fact]
+    public async Task AvailabilityUpdate_FailureClearsSelectionAndDisablesAvailability()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var booking = new BookingVO { BookingTable = new TableVO { Name = "Window 4", GuestCount = 4 } };
+        typeof(PageBooking).GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, booking);
+        var update = typeof(PageBooking).GetMethod("RunAvailabilityUpdateAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        var task = (Task)update.Invoke(cut.Instance, new object[]
+        {
+            (Func<Task>)(() => Task.FromException(new InvalidOperationException("Availability failed")))
+        })!;
+        await task;
+
+        Assert.Null(booking.BookingTable);
+        Assert.False((bool)typeof(PageBooking).GetField("_availabilityReady", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cut.Instance)!);
+        _messageBox.Verify(x => x.ShowException(It.Is<Exception>(ex => ex.Message == "Availability failed"), "Error"), Times.Once);
+        cut.Render();
+        Assert.Contains("Availability could not be loaded.", cut.Markup);
+        Assert.Contains("Retry availability", cut.Markup);
+    }
+
+    [Fact]
+    public async Task SelectPartySize_ExceedsSelectedTableCapacity_ClearsSelection()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var booking = new BookingVO
+        {
+            GuestCount = 2,
+            BookingTable = new TableVO { Name = "Small table", GuestCount = 2 }
+        };
+        typeof(PageBooking).GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, booking);
+
+        await cut.InvokeAsync(() => cut.Instance.SelectPartySize(3));
+
+        Assert.Equal(3, booking.GuestCount);
+        Assert.Null(booking.BookingTable);
+    }
+
+    [Fact]
+    public void FloorPlan_UsesLiveTableCapacityAndReservationStatus()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var floor = new FloorVO { Name = "Dining room" };
+        floor.TableList.Add(new TableVO { Name = "Small", GuestCount = 2, Status = TableVO.TableStatus.Available });
+        floor.TableList.Add(new TableVO { Name = "Booked", GuestCount = 4, Status = TableVO.TableStatus.Reserved });
+        floor.TableList.Add(new TableVO { Name = "Open", GuestCount = 4, Status = TableVO.TableStatus.Available });
+        var restaurant = new Data.VO.Restaurant.RestaurantVO { Name = "Venue A" };
+        restaurant.FloorList.Add(floor);
+        var booking = new BookingVO { TimeZoneInfo = TimeZoneInfo.Utc, GuestCount = 4, Restaurant = restaurant };
+        booking.SetFromDateTimeLocalWithOneHourDuration(new DateTime(2099, 1, 4, 18, 30, 0));
+        typeof(PageBooking).GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, booking);
+        typeof(PageBooking).GetField("_isLoadingBooking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, false);
+        typeof(PageBooking).GetField("_availabilityReady", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, true);
+        typeof(PageBooking).GetField("_diningTimeSlots", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance,
+            new[] { new PageBooking.DiningTimeSlot(new TimeOnly(18, 30), new DateTime(2099, 1, 4, 19, 30, 0), TimeSpan.FromHours(1), true, "Available") });
+        cut.Render();
+
+        Assert.True(cut.Find("button[aria-label='Small, 2 seats, Too small']").HasAttribute("disabled"));
+        Assert.True(cut.Find("button[aria-label='Booked, 4 seats, Reserved']").HasAttribute("disabled"));
+        Assert.False(cut.Find("button[aria-label='Open, 4 seats, Available']").HasAttribute("disabled"));
+        Assert.Contains("Dining room", cut.Markup);
+    }
+
+    [Fact]
+    public void AvailabilityInProgress_DisablesInputsAndConfirmation()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        typeof(PageBooking).GetField("_isUpdatingAvailability", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, true);
+        cut.Render();
+
+        Assert.True(cut.Find("#booking-mobile-date").Closest("fieldset")!.HasAttribute("disabled"));
+        Assert.True(cut.Find("button.reservation-primary").HasAttribute("disabled"));
+        Assert.Contains("Checking availability", cut.Markup);
+    }
 }

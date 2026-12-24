@@ -19,6 +19,10 @@ public partial class PageBooking
     private BookingVO Booking = new();
     private BookingFDM _fdm = new();
     private bool _isSubmitting;
+    private bool _isUpdatingAvailability;
+    private bool _availabilityReady;
+    private bool _availabilityError;
+    private bool _isLoadingBooking = true;
     private IReadOnlyList<DiningTimeSlot> _diningTimeSlots = Array.Empty<DiningTimeSlot>();
 
     public sealed record DiningTimeSlot(
@@ -54,12 +58,10 @@ public partial class PageBooking
         "🌱 Vegan / Plant", "🌾 Gluten-Free", "🌙 Halal", "🥜 Nut Allergy", "🥛 Dairy Free"
     };
 
-    private string CurrentStepTitle => Booking.Step switch
-    {
-        1 => "Time & Guests",
-        2 => "Select Table",
-        _ => "Review & Confirm"
-    };
+    private bool HasAvailableWindow => _availabilityReady && _diningTimeSlots.Any(slot =>
+        slot.IsAvailable && slot.Start == TimeOnly.FromDateTime(Booking.FromDateTimeLocal));
+    private bool ControlsDisabled => _isLoadingBooking || _isUpdatingAvailability || _isSubmitting;
+    private int CurrentProgress => Booking.BookingConfirmed || Booking.BookingTable is not null ? 3 : HasAvailableWindow ? 2 : 1;
 
     protected override async Task OnInitializedAsync()
     {
@@ -80,6 +82,11 @@ public partial class PageBooking
             catch (Exception ex)
             {
                 ShowException(ex);
+            }
+            finally
+            {
+                _isLoadingBooking = false;
+                StateHasChanged();
             }
         }
     }
@@ -104,9 +111,47 @@ public partial class PageBooking
             }
         }
         Booking.TimeZoneInfo = TimeZoneInfo;
-        await RefreshDiningTimeSlotsAsync();
+        if (!Booking.BookingConfirmed)
+        {
+            await RunAvailabilityUpdateAsync(async () =>
+            {
+                await RefreshDiningTimeSlotsAsync();
+                await CheckAvilableTables();
+            });
+        }
         StateHasChanged();
     }
+
+    private async Task RunAvailabilityUpdateAsync(Func<Task> update)
+    {
+        if (_isUpdatingAvailability || _isSubmitting)
+            return;
+
+        _isUpdatingAvailability = true;
+        _availabilityReady = false;
+        _availabilityError = false;
+        try
+        {
+            await update();
+            _availabilityReady = true;
+        }
+        catch (Exception ex)
+        {
+            Booking.BookingTable = null;
+            _availabilityError = true;
+            ShowException(ex);
+        }
+        finally
+        {
+            _isUpdatingAvailability = false;
+        }
+    }
+
+    private Task RetryAvailabilityAsync() => RunAvailabilityUpdateAsync(async () =>
+    {
+        await RefreshDiningTimeSlotsAsync();
+        await CheckAvilableTables();
+    });
     #region Date Time UTC/Local Handle
     private async Task OnFromDateChanged(DateTime selectedDate)
     {
@@ -120,6 +165,7 @@ public partial class PageBooking
         SetBookingWindow(selectedDate, duration);
         Booking.BookingTable = null;
         await RefreshDiningTimeSlotsAsync();
+        await CheckAvilableTables();
         StateHasChanged();
     }
 
@@ -351,10 +397,7 @@ public partial class PageBooking
         }
 
         await RefreshDiningTimeSlotsAsync();
-        if (Booking.Step == 2)
-        {
-            await CheckAvilableTables();
-        }
+        await CheckAvilableTables();
         StateHasChanged();
     }
 
@@ -427,6 +470,7 @@ public partial class PageBooking
         TableVO.TableStatus.Available => "Available",
         TableVO.TableStatus.Selected => "Selected",
         TableVO.TableStatus.Reserved => "Reserved",
+        TableVO.TableStatus.Seated => "Seated",
         _ => "Unknown"
     };
 
@@ -464,6 +508,11 @@ public partial class PageBooking
             return;
         }
 
+        if (_isUpdatingAvailability || _isLoadingBooking)
+        {
+            return;
+        }
+
         if (Booking.BookingConfirmed)
         {
             return;
@@ -479,6 +528,15 @@ public partial class PageBooking
 
         try
         {
+            await _fdm.ValidateTap(1, Booking);
+            _availabilityReady = false;
+            await RefreshDiningTimeSlotsAsync(false);
+            _availabilityReady = true;
+            if (!HasAvailableWindow)
+            {
+                ShowWarning("The selected time is no longer available. Please choose another time.");
+                return;
+            }
             await CheckAvilableTables();
             if (Booking.BookingTable is null)
             {
@@ -492,6 +550,11 @@ public partial class PageBooking
         }
         catch(Exception ex)
         {
+            if (!_availabilityReady)
+            {
+                Booking.BookingTable = null;
+                _availabilityError = true;
+            }
             ShowException(ex);
         }
         finally
@@ -622,6 +685,10 @@ public partial class PageBooking
             if (firstAvailable is not null)
             {
                 ApplyDiningTimeSlot(firstAvailable);
+                Booking.BookingTable = null;
+            }
+            else
+            {
                 Booking.BookingTable = null;
             }
         }
