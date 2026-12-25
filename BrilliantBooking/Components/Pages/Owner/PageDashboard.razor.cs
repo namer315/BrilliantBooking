@@ -24,7 +24,7 @@ namespace BrilliantBooking.Components.Pages.Owner;
 [RouteAccess(UserVO.UserType.Owner)]
 public partial class PageDashboard : PageBase, IDisposable
 {
-    [Inject] private IDashboardFDM _fdm { get; set; } = default!;
+    private DashboardFDM _fdm = new();
     [Inject] private IMessageBoxService _messageBox { get; set; } = default!;
     //private readonly DashboardSH Search = new();
     private readonly BookingSH Search = new() { Route = MenuVO.NavigationRoutes.Dashboard , BookingStatusList = DefaultStatus };
@@ -39,7 +39,6 @@ public partial class PageDashboard : PageBase, IDisposable
     private bool _isArrivalDialogOpen;
     private BookingVO? _selectedBooking;
     private bool _isBookingDetailOpen;
-    private TableVO? _selectedTable;
     private readonly HashSet<Guid> _selectedBookingIds = new();
     private OperationsView _lowerView = OperationsView.Floor;
     private CancellationTokenSource? _searchDebounceCts;
@@ -157,6 +156,9 @@ public partial class PageDashboard : PageBase, IDisposable
             Search.TimeZoneInfo = TimeZoneInfo;
             BookingList = await _fdm.GetBookingList(Search);
             ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
+            _fdm.LinkSeatedArrivalsToTables(
+                FloorList.SelectMany(floor => floor.TableList).ToList(),
+                ArrivalList);
             BookingSummary = await _fdm.GetBookingSummary(BookingList , Search);
 
             
@@ -180,7 +182,6 @@ public partial class PageDashboard : PageBase, IDisposable
         var today = DateOnly.FromDateTime(now);
         var currentTime = now.TimeOfDay;
         var activeTableIds = new HashSet<Guid>();
-        var seatedTableIds = new HashSet<Guid>();
 
         foreach (var booking in BookingList)
         {
@@ -212,18 +213,18 @@ public partial class PageDashboard : PageBase, IDisposable
             if (!isInsideWindow)
                 continue;
 
-            if (booking.Status == BookingVO.BookingStatus.CheckedIn)
-                seatedTableIds.Add(booking.BookingTable.Id);
-            else if (booking.Status == BookingVO.BookingStatus.Active)
+            if (booking.Status == BookingVO.BookingStatus.Active)
                 activeTableIds.Add(booking.BookingTable.Id);
         }
 
         foreach (var table in FloorList.SelectMany(floor => floor.TableList))
         {
-            if (seatedTableIds.Contains(table.Id))
+            if (table.Arrival is not null)
                 table.Status = TableVO.TableStatus.Seated;
             else if (activeTableIds.Contains(table.Id))
                 table.Status = TableVO.TableStatus.Reserved;
+            else
+                table.Status = TableVO.TableStatus.Available;
         }
     }
 
@@ -706,40 +707,6 @@ public partial class PageDashboard : PageBase, IDisposable
         }
     }
 
-    private void ToggleTableStatus(TableVO table)
-    {
-        _selectedTable = table;
-    }
-
-    private void HandleTableKeyDown(KeyboardEventArgs args , TableVO table)
-    {
-        if (args.Key is "Enter" or " ")
-        {
-            ToggleTableStatus(table);
-        }
-    }
-
-    private async Task ChangeTableStatusAsync(TableVO.TableStatus status)
-    {
-        if (_selectedTable is null)
-            return;
-
-        try
-        {
-            await _fdm.ChangeTableStatus(_selectedTable , status).ShowProcessing(this);
-            _selectedTable.Status = status;
-            ShowMessage(
-                $"{_selectedTable.Name} changed to {GetTableStatus(_selectedTable)}." ,
-                "Table status");
-            await dgSearch();
-        }
-        catch (Exception ex)
-        {
-            ShowException(ex);
-        }
-    }
-
-
     private int GetTableX(int tableIndex) => 120 + tableIndex % 4 * 180;
 
     private int GetTableY(int tableIndex) => 110 + tableIndex / 4 * 100;
@@ -767,16 +734,6 @@ public partial class PageDashboard : PageBase, IDisposable
             TableVO.TableStatus.Seated => "SEATED",
             TableVO.TableStatus.Selected => "SELECTED",
             _ => "AVAILABLE"
-        };
-
-    private static string GetTableStatusLabel(TableVO.TableStatus status)
-        => status switch
-        {
-            TableVO.TableStatus.Available => "Available",
-            TableVO.TableStatus.Reserved => "Reserved",
-            TableVO.TableStatus.Seated => "Seated",
-            TableVO.TableStatus.Selected => "Selected",
-            _ => "Available"
         };
 
     private static string GetTableLabel(TableVO table)

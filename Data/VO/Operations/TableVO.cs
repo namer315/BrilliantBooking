@@ -20,6 +20,7 @@ public class TableVO : EntityBaseWithName
     /// read-only to be use at run time
     /// </summary>
     public virtual TableStatus Status { get; set; } = TableStatus.Available;
+    public virtual ArrivalVO Arrival { get; set; } = null!;
 
     public virtual string Description { get; set; }
     public virtual int Capacity
@@ -42,11 +43,9 @@ public class TableVO : EntityBaseWithName
 public class TableMap : EntityBaseWithNameMapping<TableVO>
 {
     public TableMap()
-    {
-        //Map(x => x.Name).Length(100).Not.Nullable();
+    {        
         Map(x => x.GuestCount).Not.Nullable();
         //Map(x => x.Zone).Length(100).Nullable();
-        Map(x => x.Status);
         Map(x => x.Description).Length(500).Nullable();
 
         //References(x => x.Restaurant , "Restaurant").Not.Nullable().Index("IX_Tables_RestaurantId");

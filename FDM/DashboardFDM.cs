@@ -7,24 +7,9 @@ using Data.VO.Restaurant;
 
 namespace FDM;
 
-public interface IDashboardFDM
-{
-    Task<IList<RestaurantVO>> GetOperationsVenuesAsync();
-    Task<IList<RestaurantVO>> GetResturantList();
-    Task<IList<BookingVO>> GetBookingList(BookingSH search);
-    Task<BookingDashboardSummaryDTO> GetBookingSummary(IList<BookingVO> bookingList , BookingSH search);
-    Task<IList<TableVO>> GetTableListBy(RestaurantVO? resturant);
-    Task<IList<FloorVO>> GetFloorListBy(RestaurantVO resturant);
-    Task ChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
-    Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status);
-    bool CanChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status);
-    Task ChangeTableStatus(TableVO table , TableVO.TableStatus status);
-    Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant);
-    Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status);
-    Task ProcessSite();
-}
 
-public class DashboardFDM : IDashboardFDM
+
+public class DashboardFDM 
 {
     private readonly DashboardBE _be = new();
 
@@ -55,18 +40,20 @@ public class DashboardFDM : IDashboardFDM
     public async Task<BulkStatusChangeResult> ChangeBookingStatuses(IList<BookingVO> bookings , BookingVO.BookingStatus status)
         => await new BookingBE().ChangeBookingStatuses(bookings , status);
 
-    public bool CanChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status)
-        => new BookingBE().CanChangeBookingStatus(booking , status);
-
-    public async Task ChangeTableStatus(TableVO table , TableVO.TableStatus status)
-        => await new TableBE().ChangeStatus(table , status);
-
     public async Task<IList<ArrivalVO>> GetArrivalList(RestaurantVO resturant)
         => await new ArrivalBE().GetArrivalList(resturant);
+
+    public void LinkSeatedArrivalsToTables(
+        IList<TableVO> tableList,
+        IList<ArrivalVO> arrivalList)
+        => new ArrivalBE().LinkSeatedArrivalsToTables(tableList, arrivalList);
 
     public async Task ChangeStatus(ArrivalVO arrival , ArrivalVO.ArrivalStatus status)
         => await new ArrivalBE().ChangeStatus(arrival , status);
 
     public async Task ProcessSite()
         => await new SiteBE().ProcessSite();
+
+    public bool CanChangeBookingStatus(BookingVO booking , BookingVO.BookingStatus status)
+        => new BookingBE().CanChangeBookingStatus(booking , status);
 }

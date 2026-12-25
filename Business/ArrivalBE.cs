@@ -184,6 +184,36 @@ public class ArrivalBE
         return await _dao.GetArrivalList(search);
     }
 
+    public virtual void LinkSeatedArrivalsToTables(
+        IList<TableVO> tableList,
+        IList<ArrivalVO> arrivalList)
+    {
+        ArgumentNullException.ThrowIfNull(tableList);
+        ArgumentNullException.ThrowIfNull(arrivalList);
+
+        var seatedArrivals = arrivalList
+            .Where(arrival => arrival.Status == ArrivalVO.ArrivalStatus.Seated
+                && arrival.ArrivalTable is not null)
+            .ToList();
+        var duplicate = seatedArrivals
+            .GroupBy(arrival => arrival.ArrivalTable!.Id)
+            .FirstOrDefault(group => group.Count() > 1);
+
+        if (duplicate is not null)
+            throw new InvalidOperationException(
+                $"Multiple seated arrivals reference table {duplicate.Key}.");
+
+        foreach (var table in tableList)
+            table.Arrival = null;
+
+        var tablesById = tableList.ToDictionary(table => table.Id);
+        foreach (var arrival in seatedArrivals)
+        {
+            if (tablesById.TryGetValue(arrival.ArrivalTable!.Id, out var table))
+                table.Arrival = arrival;
+        }
+    }
+
     internal ArrivalVO GetNew()
     {
         ArrivalVO arrival = new ArrivalVO();
