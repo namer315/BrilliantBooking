@@ -29,7 +29,7 @@
                 <section class="reservation-panel reservation-success" role="status">
                     <p class="reservation-eyebrow">Reservation Confirmed</p>
                     <h2>We look forward to serving you!</h2>
-                    <p>Confirmation details saved for this reservation.</p>
+                    <p>The server confirmed this reservation. Your reference and details are saved below.</p>
                     <dl class="reservation-success-details">
                         <div><dt>Restaurant</dt><dd>@Booking.Restaurant?.Name</dd></div>
                         <div><dt>Table</dt><dd>@Booking.BookingTable?.Name</dd></div>
@@ -211,7 +211,14 @@
                             <div><dt>Table</dt><dd>@(Booking.BookingTable?.Name ?? "Not selected")</dd></div>
                             <div><dt>Guest</dt><dd>@(Booking.Customer?.Name ?? "Signed-in customer")</dd></div>
                         </dl>
-                        <p class="reservation-policy">15-minute grace period applied. Free cancellation up to 2 hours before the reservation.</p>
+                        <div class="reservation-policy">
+                            <p><strong>Cancellation:</strong> @(!string.IsNullOrWhiteSpace(Booking.Restaurant?.CancellationPolicy) ? Booking.Restaurant.CancellationPolicy : "Not provided by the restaurant.")</p>
+                            <p><strong>Deposit:</strong> @(!string.IsNullOrWhiteSpace(Booking.Restaurant?.DepositPolicy) ? Booking.Restaurant.DepositPolicy : "No deposit policy provided.")</p>
+                            @if (!string.IsNullOrWhiteSpace(Booking.Restaurant?.SpecialRequestPolicy))
+                            {
+                                <p><strong>Special requests:</strong> @Booking.Restaurant.SpecialRequestPolicy</p>
+                            }
+                        </div>
                         <button type="button" class="reservation-primary" @onclick="ConfirmBooking"
                                 disabled="@(ControlsDisabled || !HasAvailableWindow || Booking.BookingTable is null)"
                                 aria-busy="@_isSubmitting"><span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm reservation")</span></button>

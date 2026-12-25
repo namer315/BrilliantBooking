@@ -1,5 +1,6 @@
 using Data.VO.Operations;
 using Data.VO.Location;
+using Data.VO.Review;
 
 namespace Data.VO.Restaurant;
 
@@ -26,6 +27,14 @@ public class RestaurantVO : EntityBase
     public virtual string Phone { get; set; }
     public virtual string Email { get; set; }
     public virtual int TableCapacity { get; set; }
+    public virtual double? Latitude { get; set; }
+    public virtual double? Longitude { get; set; }
+    public virtual bool OutdoorSeating { get; set; }
+    public virtual bool Accessibility { get; set; }
+    public virtual string DietaryOptions { get; set; } = string.Empty;
+    public virtual string CancellationPolicy { get; set; } = string.Empty;
+    public virtual string DepositPolicy { get; set; } = string.Empty;
+    public virtual string SpecialRequestPolicy { get; set; } = string.Empty;
 
     public virtual RestaurantOwnerVO Owner { get; set; }
     public virtual CityVO City { get; set; }
@@ -33,6 +42,7 @@ public class RestaurantVO : EntityBase
     public virtual string CuisineNames => string.Join(", ", CuisineList.Select(x => x.Cuisine.Name));
     public virtual IList<RestaurantHourVO> OpeningHourList { get; set; } = new List<RestaurantHourVO>();
     public virtual IList<RestaurantPhotoVO> PhotoList { get; set; } = new List<RestaurantPhotoVO>();
+    public virtual IList<ReviewVO> ReviewList { get; set; } = new List<ReviewVO>();
     //public virtual IList<TableVO> TableList { get; set; } = new List<TableVO>();
     public virtual IList<FloorVO> FloorList { get; set; } = new List<FloorVO>();
 }
@@ -58,6 +68,14 @@ public class RestaurantMap : EntityWithIdMapping<RestaurantVO>
         Map(x => x.Phone).Length(30).Nullable();
         Map(x => x.Email).Length(256).Nullable();
         Map(x => x.TableCapacity).Not.Nullable().Default("0");
+        Map(x => x.Latitude).Nullable();
+        Map(x => x.Longitude).Nullable();
+        Map(x => x.OutdoorSeating).Not.Nullable().Default("0");
+        Map(x => x.Accessibility).Not.Nullable().Default("0");
+        Map(x => x.DietaryOptions).Length(500).Nullable();
+        Map(x => x.CancellationPolicy).Length(1000).Nullable();
+        Map(x => x.DepositPolicy).Length(1000).Nullable();
+        Map(x => x.SpecialRequestPolicy).Length(1000).Nullable();
 
         References(x => x.Owner, "Owner").Cascade.None();
         References(x => x.City, "City").Not.Nullable().Index("IX_Restaurants_CityId");
@@ -65,6 +83,7 @@ public class RestaurantMap : EntityWithIdMapping<RestaurantVO>
         HasMany(x => x.OpeningHourList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.PhotoList).KeyColumn("Restaurant").OrderBy("Sequence").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.CuisineList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan().Not.LazyLoad();
+        HasMany(x => x.ReviewList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
         //HasMany(x => x.TableList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
         HasMany(x => x.FloorList).KeyColumn("Restaurant").Inverse().Cascade.AllDeleteOrphan();
     }

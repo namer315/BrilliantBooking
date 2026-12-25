@@ -22,3 +22,10 @@
 <RestaurantModalSection Page="this" />
 
 <LocationPickerSection Page="this" />
+
+@code {
+    protected override void OnInitialized()
+    {
+        NavigationManager.NavigateTo("/Explore", replace: true);
+    }
+}

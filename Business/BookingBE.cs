@@ -293,6 +293,41 @@ public class BookingBE
         return available;
     }
 
+    public virtual async Task<IList<TimeSpan>> GetAvailableStartTimesForRestaurant(
+        Guid restaurantId,
+        DateOnly date,
+        int partySize,
+        TimeSpan? diningDuration,
+        TimeZoneInfo zone)
+    {
+        if (restaurantId == Guid.Empty)
+            return Array.Empty<TimeSpan>();
+
+        RestaurantVO restaurant = await new RestaurantDAO().GetRestaurantBy(restaurantId);
+        if (restaurant is null)
+            return Array.Empty<TimeSpan>();
+
+        TimeSpan duration = diningDuration is { } requested
+            && requested > TimeSpan.Zero
+                ? requested
+                : TimeSpan.FromHours(1);
+
+        zone ??= TimeZoneInfo.Local;
+
+        BookingVO booking = new()
+        {
+            Restaurant = restaurant,
+            GuestCount = partySize,
+            TimeZoneInfo = zone
+        };
+
+        booking.SetFromDateTimeLocalWithDuration(
+            date.ToDateTime(TimeOnly.MinValue),
+            duration);
+
+        return await GetAvailableStartTimes(booking, restaurant.FloorList, duration);
+    }
+
     private static int GetEffectiveCapacity(TableVO table)
     {
         return table.GuestCount > 0
@@ -474,8 +509,8 @@ public class BookingBE
 
     private async Task Validation(BookingVO booking)
     {
-        await _dao.GetNextUniqueCode(booking);
-        await _dao.GetNextUniqueNumber(booking);
+        await AssignNextUniqueCode(booking);
+        await AssignNextUniqueNumber(booking);
 
         if(booking.BookingTable is null)
             throw new AppException(ErrorCode.FieldIsRequired, nameof(booking.BookingTable));
@@ -550,6 +585,12 @@ public class BookingBE
                 "an active reservation already exists for this table and time");
         }
     }
+
+    protected virtual async Task AssignNextUniqueCode(BookingVO booking)
+        => await _dao.GetNextUniqueCode(booking);
+
+    protected virtual async Task AssignNextUniqueNumber(BookingVO booking)
+        => await _dao.GetNextUniqueNumber(booking);
 
     private void Validation1Tap(BookingVO booking)
     {

@@ -53,11 +53,7 @@ public partial class LocationPickerDialog
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if(firstRender)
-        {
-            await InitializeCurrentCityAsync();
-
-        }
+        await Task.CompletedTask;
     }
 
     private async Task InitializeCurrentCityAsync()
@@ -108,9 +104,30 @@ public partial class LocationPickerDialog
         SiteService.SetCity(city);
     }
 
+    private void ClearRegion()
+    {
+        StatusCurrentLocationMessage = null;
+        SiteService.ClearCity();
+    }
+
     private async Task UseCurrentLocationAsync()
     {
-        await InitializeCurrentCityAsync();
+        if (_detecting)
+            return;
+
+        _detecting = true;
+        StatusCurrentLocationMessage = "Finding your location…";
+        StateHasChanged();
+
+        try
+        {
+            await InitializeCurrentCityAsync();
+        }
+        finally
+        {
+            _detecting = false;
+            StateHasChanged();
+        }
     }
 
     protected override void OnInitialized() => SiteService.Changed += StateHasChanged;

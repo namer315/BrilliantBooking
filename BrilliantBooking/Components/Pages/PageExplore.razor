@@ -117,8 +117,15 @@
                             </div>
                             <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
                                 <span class="text-[10px] font-bold text-stone-400 uppercase">Cancellation</span>
-                                <p class="text-xs font-bold mt-0.5 text-apple-green">2 Hours Free</p>
+                                <p class="text-xs font-bold mt-0.5">@(!string.IsNullOrWhiteSpace(Restaurant.CancellationPolicy) ? Restaurant.CancellationPolicy : "Policy not provided")</p>
                             </div>
+                            @if (!string.IsNullOrWhiteSpace(Restaurant.DepositPolicy))
+                            {
+                                <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+                                    <span class="text-[10px] font-bold text-stone-400 uppercase">Deposit</span>
+                                    <p class="text-xs font-bold mt-0.5">@Restaurant.DepositPolicy</p>
+                                </div>
+                            }
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -173,86 +180,43 @@
                 else
                 {
                     <div class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#F0EEE9] dark:bg-stone-800/60 p-5 rounded-2xl border border-stone-200 dark:border-stone-800">
-                            <div class="text-center md:border-r border-stone-200 dark:border-stone-700 pr-4 flex flex-col justify-center">
+                        <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-5 rounded-2xl border border-stone-200 dark:border-stone-800">
+                            @if (Restaurant.Rating > 0)
+                            {
                                 <span class="text-5xl font-black text-stone-900 dark:text-white">@Restaurant.Rating.ToString("0.0")</span>
-                                <div class="flex items-center justify-center text-amber-400 my-1">
-                                    @for (var s = 0; s < 5; s++)
-                                    {
-                                        <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
-                                    }
-                                </div>
-                                <span class="text-xs text-stone-500 font-medium">Based on @Restaurant.ReviewsCount verified diner reviews</span>
-                            </div>
+                                <p class="text-xs text-stone-500 font-medium mt-2">Based on @Restaurant.ReviewsCount recorded reviews</p>
+                            }
+                            else
+                            {
+                                <p class="text-sm font-bold text-stone-700 dark:text-stone-300">No rating is recorded for this restaurant.</p>
+                            }
+                        </div>
 
-                            <div class="md:col-span-2 space-y-2 text-xs">
-                                @foreach (var metric in _ratingMetrics)
+                        @if (Restaurant.ReviewList.Count == 0)
+                        {
+                            <p class="text-sm text-stone-500">No guest review details are available from the application.</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-3">
+                                @foreach (var review in Restaurant.ReviewList)
                                 {
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-stone-500 font-semibold">@metric.Label</span>
-                                        <div class="w-3/5 bg-stone-300 dark:bg-stone-700 h-2 rounded-full overflow-hidden">
-                                            <div class="@metric.BarClass h-full" style="width: @metric.Percent%"></div>
+                                    <div class="p-4 bg-[#F8F7F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold">@review.ReviewerName</span>
+                                            <span class="text-[10px] text-stone-400">@review.ReviewDate</span>
                                         </div>
-                                        <span class="font-bold">@metric.Score.ToString("0.0")</span>
+                                        <div class="flex text-amber-400" aria-label="@review.Rating out of 5">
+                                            @for (var s = 0; s < review.Rating; s++)
+                                            {
+                                                <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
+                                            }
+                                        </div>
+                                        <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">@review.Comment</p>
                                     </div>
                                 }
                             </div>
-                        </div>
-
-                        <div class="bg-[#F0EEE9] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 p-4 rounded-2xl space-y-3">
-                            <div class="flex items-center justify-between">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-apple-blue flex items-center space-x-1">
-                                    <i class="fa-solid fa-pen-nib"></i>
-                                    <span>Leave a Verified Guest Review</span>
-                                </h3>
-                                <button @onclick="ToggleReviewForm" class="text-xs text-stone-500 hover:text-black dark:hover:text-white font-semibold underline">Write Review</button>
-                            </div>
-
-                            @if (_showReviewForm)
-                            {
-                                <form @onsubmit="SubmitReview" @onsubmit:preventDefault class="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Your Name</label>
-                                            <input type="text" @bind="_newReviewName" required placeholder="e.g. Sarah M." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs" />
-                                        </div>
-                                        <div>
-                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Rating</label>
-                                            <select @bind="_newReviewRating" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-500">
-                                                <option value="5">★★★★★ (5 - Outstanding)</option>
-                                                <option value="4">★★★★☆ (4 - Very Good)</option>
-                                                <option value="3">★★★☆☆ (3 - Average)</option>
-                                                <option value="2">★★☆☆☆ (2 - Poor)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[10px] font-semibold text-stone-500 uppercase">Commentary</label>
-                                        <textarea @bind="_newReviewComment" required rows="2" placeholder="Tell us about the dishes, wine pairing, atmosphere..." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl p-3 text-xs"></textarea>
-                                    </div>
-                                    <button type="submit" class="w-full py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white rounded-xl text-xs font-bold transition">Submit Verified Review</button>
-                                </form>
-                            }
-                        </div>
-
-                        <div class="space-y-3">
-                            @foreach (var review in _reviews.Concat(_userReviews))
-                            {
-                                <div class="p-4 bg-[#F8F7F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-xs font-bold">@review.Name</span>
-                                        <span class="text-[10px] text-stone-400">@review.Date</span>
-                                    </div>
-                                    <div class="flex text-amber-400">
-                                        @for (var s = 0; s < review.Rating; s++)
-                                        {
-                                            <i class="fa-solid fa-star text-amber-400" aria-hidden="true"></i>
-                                        }
-                                    </div>
-                                    <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">@review.Comment</p>
-                                </div>
-                            }
-                        </div>
+                        }
                     </div>
                 }
             </div>

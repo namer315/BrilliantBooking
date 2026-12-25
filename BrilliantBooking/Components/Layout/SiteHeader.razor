@@ -48,9 +48,9 @@
         </nav>
 
         <div class="flex items-center space-x-3">
-            <button type="button" @onclick="UiState.ToggleFavoritesOnlyFilter" class="min-h-11 px-3 py-1.5 rounded-full bg-stone-200/60 dark:bg-stone-800 text-xs font-semibold flex items-center space-x-1 hover:bg-stone-300/60 transition focus-visible:ring-2 focus-visible:ring-apple-blue @(UiState.FavoritesOnly ? "bg-apple-red/20 text-apple-red border border-apple-red/40" : "")" aria-pressed="@UiState.FavoritesOnly">
+            <button type="button" @onclick="UiState.ToggleGuidFavoritesOnlyFilter" class="min-h-11 px-3 py-1.5 rounded-full bg-stone-200/60 dark:bg-stone-800 text-xs font-semibold flex items-center space-x-1 hover:bg-stone-300/60 transition focus-visible:ring-2 focus-visible:ring-apple-blue @(UiState.GuidFavoritesOnly ? "bg-apple-red/20 text-apple-red border border-apple-red/40" : "")" aria-label="Show saved restaurants" aria-pressed="@UiState.GuidFavoritesOnly">
                 <i class="fa-solid fa-heart w-3.5 h-3.5 text-apple-red"></i>
-                <span>Saved (@UiState.Favorites.Count)</span>
+                <span>Saved (@UiState.GuidFavorites.Count)</span>
             </button>
 
             <UserAccountMenu />

@@ -26,6 +26,26 @@ window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };
 
+window.tableauFavorites = {
+    key: 'tableau-reserve:favorites',
+    get: function () {
+        try {
+            const value = localStorage.getItem(this.key);
+            const parsed = value ? JSON.parse(value) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    },
+    set: function (values) {
+        try {
+            localStorage.setItem(this.key, JSON.stringify(Array.isArray(values) ? values : []));
+        } catch {
+            // Favorites remain available in memory if browser storage is unavailable.
+        }
+    }
+};
+
 window.sessionHeartbeat = {
     timerId: null,
     async touch() {

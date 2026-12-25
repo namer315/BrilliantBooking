@@ -6,18 +6,28 @@
 @if (SiteService.LocationModalOpen)
 {
     <div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-[#F8F7F4] dark:bg-stone-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+        <div class="bg-[#F8F7F4] dark:bg-stone-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="location-dialog-title">
             <div class="flex justify-between items-center">
-                <h3 class="text-base font-bold">Select Dining Region</h3>
-                <button @onclick="SiteService.ToggleLocationModal" class="p-1 text-stone-400 hover:text-black dark:hover:text-white">
+                <h3 id="location-dialog-title" class="text-base font-bold">Select Dining Region</h3>
+                <button type="button"
+                        @onclick="SiteService.ToggleLocationModal"
+                        class="p-2 text-stone-400 hover:text-black dark:hover:text-white"
+                        aria-label="Close location picker">
                     <i class="fa-solid fa-xmark w-5 h-5"></i>
                 </button>
             </div>
             <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+                <label for="location-city-search" class="sr-only">Search cities or regions</label>
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-sm" aria-hidden="true"></i>
                 <input type="search"
+                       id="location-city-search"
+                       name="location-city"
                        class="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-apple-blue/40"
                        placeholder="Search areas or wine regions"
+                       autocomplete="address-level2"
                        value="@Search.Text"
                        @oninput="OnSearchInput" />
             </div>
@@ -35,6 +45,16 @@
             }
 
             <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                <button type="button"
+                        @onclick="ClearRegion"
+                        class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">
+                    <span>All locations</span>
+                    @if (SiteService.City is null)
+                    {
+                        <i class="fa-solid fa-check w-4 h-4 text-apple-blue"></i>
+                    }
+                </button>
+
                 @foreach (var city in CityList)
                 {
                     <button @onclick='() => SelectRegion(city)' class="w-full text-left px-4 py-3 rounded-xl border border-stone-200/80 dark:border-stone-800 hover:border-apple-blue hover:bg-apple-blue/5 transition text-sm font-semibold flex items-center justify-between">

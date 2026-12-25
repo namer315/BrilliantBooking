@@ -20,6 +20,19 @@ public class BookingFDM
         TimeSpan? diningDuration = null)
         => await _be.GetAvailableStartTimes(booking , floorList , diningDuration);
 
+    public async Task<IList<TimeSpan>> GetAvailableStartTimesForRestaurant(
+        Guid restaurantId,
+        DateOnly date,
+        int partySize,
+        TimeSpan? diningDuration,
+        TimeZoneInfo zone)
+        => await _be.GetAvailableStartTimesForRestaurant(
+            restaurantId,
+            date,
+            partySize,
+            diningDuration,
+            zone);
+
     public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
         => await _be.GetBookingBy(search);
 

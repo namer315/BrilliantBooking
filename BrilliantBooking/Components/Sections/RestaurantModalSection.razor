@@ -69,7 +69,7 @@
                             </div>
                             <div class="bg-[#F0EEE9] dark:bg-stone-800/60 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
                                 <span class="text-[10px] font-bold text-stone-400 uppercase">Cancellation</span>
-                                <p class="text-xs font-bold mt-0.5 text-apple-green">2 Hours Free</p>
+                                <p class="text-xs font-bold mt-0.5">Not provided by listing</p>
                             </div>
                         </div>
 
@@ -136,7 +136,7 @@
                                     <i class="fa-solid fa-star w-4 h-4"></i>
                                     <i class="fa-solid fa-star w-4 h-4"></i>
                                 </div>
-                                <span class="text-xs text-stone-500 font-medium">Based on @modal.ReviewsCount verified diner reviews</span>
+                                <span class="text-xs text-stone-500 font-medium">Based on @modal.ReviewsCount recorded reviews</span>
                             </div>
 
                             <div class="md:col-span-2 space-y-2 text-xs">
@@ -164,41 +164,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-[#F8F7F4] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 p-4 rounded-2xl space-y-3">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-apple-blue flex items-center space-x-1">
-                                    <i class="fa-solid fa-pen-nib w-3.5 h-3.5"></i>
-                                    <span>Leave a Verified Guest Review</span>
-                                </h4>
-                                <button @onclick="Page.ToggleReviewForm" class="text-xs text-stone-500 hover:text-black dark:hover:text-white font-semibold underline">Write Review</button>
-                            </div>
-
-                            @if (Page.ShowReviewForm)
-                            {
-                                <form @onsubmit="Page.SubmitReview" @onsubmit:preventDefault class="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Your Name</label>
-                                            <input type="text" @bind="Page.NewReviewName" required placeholder="e.g. Sarah M." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs" />
-                                        </div>
-                                        <div>
-                                            <label class="block text-[10px] font-semibold text-stone-500 uppercase">Rating</label>
-                                            <select @bind="Page.NewReviewRating" class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-500">
-                                                <option value="5">★★★★★ (5 - Outstanding)</option>
-                                                <option value="4">★★★★☆ (4 - Very Good)</option>
-                                                <option value="3">★★★☆☆ (3 - Average)</option>
-                                                <option value="2">★★☆☆☆ (2 - Poor)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[10px] font-semibold text-stone-500 uppercase">Commentary</label>
-                                        <textarea @bind="Page.NewReviewComment" required rows="2" placeholder="Tell us about the dishes, wine pairing, atmosphere..." class="w-full bg-[#F0EEE9] dark:bg-stone-800 border border-stone-300/80 dark:border-stone-700 rounded-xl p-3 text-xs"></textarea>
-                                    </div>
-                                    <button type="submit" class="w-full py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white rounded-xl text-xs font-bold transition">Submit Verified Review</button>
-                                </form>
-                            }
-                        </div>
+                        <p class="text-sm text-stone-500">Guest review details are not provided by this listing.</p>
 
                         <div class="space-y-3">
                             @foreach (var review in modal.Reviews)

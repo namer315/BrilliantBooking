@@ -1,188 +1,380 @@
-﻿@page "/"
+@page "/"
 @page "/Explore"
 
 @rendermode @(new InteractiveServerRenderMode(false))
 @inherits PageBase
 @using Data.VO.Restaurant
 
-@* <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6"> *@
-<section class="space-y-8">
-    <div class="relative rounded-3xl bg-stone-900 text-white p-8 md:p-12 shadow-2xl">
-        <div class="absolute inset-0 overflow-hidden rounded-3xl bg-cover bg-center" style="background-image: url('images/explore-hero.jpg');">
-            <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/20"></div>
-            <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        </div>
+<PageTitle>Find a restaurant — Tableau Reserve</PageTitle>
 
-        <div class="relative z-10 space-y-4">
-            <span class="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold tracking-wide backdrop-blur-md border border-white/20">
-                <i class="fa-solid fa-wand-magic-sparkles text-xs text-apple-orange"></i>
-                <span>Curated Fine Dining Experiences</span>
-            </span>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Reserve tables at @SiteService.City?.Name's finest venues.</h1>
-            <p class="text-stone-300 text-sm sm:text-base leading-relaxed">Experience effortless real-time table layout selection, instant confirmations, verified diner reviews, and concierge directions.</p>
-        </div>
-
-        <div class="relative z-10 mt-8">
-            <div class="sf-glass p-2.5 rounded-2xl shadow-xl flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-2 border border-white/30 dark:border-transparent text-stone-900 dark:text-white">
-                <div class="flex-grow flex items-center space-x-2 px-3 py-2 w-full">
-                    <i class="fa-solid fa-magnifying-glass text-sm text-stone-400"></i>
-                    <RestaurantAutocomplete @bind-Text="Search.Text" OnSelected="OpenRestaurant" />
-                </div>
-                <div class="flex items-center space-x-2 w-full md:w-auto">
-                    @* <select @bind="Search.Cuisine" class="bg-[#F0EEE9] dark:bg-stone-800 text-xs font-semibold py-2.5 px-3 rounded-xl focus:outline-none cursor-pointer border border-stone-200 dark:border-stone-700">
-                        @foreach (var cuisine in CuisineList)
-                        {
-                            <option value="@cuisine.Id">@cuisine.Name</option>
-                        }
-                    </select> *@
-                    <select @bind="Search.Price" class="bg-[#F0EEE9] dark:bg-stone-800 text-xs font-semibold py-2.5 px-3 rounded-xl focus:outline-none cursor-pointer border border-stone-200 dark:border-stone-700">
-                        @foreach (var price in Prices)
-                        {
-                            <option value="@price.Value">@price.Label</option>
-                        }
-                    </select>
-                </div>
+<main class="tr-discovery" id="main-content">
+    <section class="tr-hero" aria-labelledby="discovery-title">
+        <div class="tr-hero-copy">
+            <p class="tr-eyebrow"><span></span> Curated dining</p>
+            <h1 id="discovery-title">Find your next <em>favorite table.</em></h1>
+            <p class="tr-hero-description">Search real restaurant listings, choose the details that matter, and continue to the live reservation flow.</p>
+            <div class="tr-hero-points">
+                <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> City or neighborhood</span>
+                <span><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Date, time &amp; party</span>
+                <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Server-confirmed bookings</span>
             </div>
         </div>
-    </div>
 
-    @* <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
-        @foreach (var category in Categories)
-        {
-            @*onclick='() => Page.SetCuisine(category.Value)'* @
-            <button class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @(/*Search.Cuisine == category.Value*/ false ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@category.Label</button>
-        }
-    </div> *@
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="text-xs text-stone-500 dark:text-stone-400 font-medium">
-            <i class="fa-solid fa-location-crosshairs"></i>
-            <span>@LocationStatus</span>
-            @if (GeoLocation is not null)
-            {
-                <span>@GeoLocation.Address?.FullAddress (@GeoLocation.Latitude.ToString("F6"), @GeoLocation.Longitude.ToString("F6"))</span>
-            }
+        <div class="tr-hero-photo">
+            <img src="images/explore-hero.jpg"
+                 alt="An inviting restaurant dining room"
+                 width="840"
+                 height="520"
+                 fetchpriority="high" />
+            <div class="tr-photo-caption">
+                <span class="tr-caption-mark"><i class="fa-solid fa-utensils" aria-hidden="true"></i></span>
+                <span>
+                    <strong>Tableau Reserve</strong>
+                    <small>Restaurants for the moments you plan</small>
+                </span>
+            </div>
         </div>
-        <button @onclick="() => LocateMeAsync(true)" disabled="@IsLocating" class="px-4 py-2 bg-apple-blue text-white text-xs font-semibold rounded-xl disabled:opacity-50">
-            Locate Me
-        </button>
-    </div>
+    </section>
 
-    <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
-        @foreach (CuisineVO cuisine in CuisineList)
-        {
-            <button @onclick="() => SetCuisine(cuisine)" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition shadow-sm border @( IsCuisineSelected(cuisine) ? "border-apple-blue bg-apple-blue text-white" : "border-stone-300/60 dark:border-stone-800 bg-[#F8F7F4] dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-apple-blue")">@cuisine.Name</button>
-        }
-    </div>
-
-    <div>
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl font-bold tracking-tight">Available Restaurants</h2>
-            <span class="text-xs text-stone-500 dark:text-stone-400 font-medium">Showing @RestaurantLsit.Count venue@(RestaurantLsit.Count == 1 ? "" : "s")</span>
-        </div>
-
-        @if (Search.City is null)
-        {
-            <div class="sf-glass sf-card-enter rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-apple-card text-center px-6 py-14 space-y-4">
-                <div class="mx-auto w-16 h-16 rounded-full bg-apple-blue/10 flex items-center justify-center">
-                    <i class="fa-solid fa-city text-2xl text-apple-blue"></i>
-                </div>
-                <div class="space-y-1">
-                    <h3 class="text-lg font-bold tracking-tight text-stone-900 dark:text-white">Choose a city to get started</h3>
-                    <p class="text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">Select your city to see available restaurants and reserve a table near you.</p>
-                </div>
-                <button @onclick="() => SiteService.ToggleLocationModal()" disabled="@IsLocating" class="inline-flex items-center space-x-2 px-5 py-2.5 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition disabled:opacity-50">
-                    <i class="fa-solid fa-location-crosshairs text-xs"></i>
-                    <span>@(IsLocating ? "Locating..." : "Use my location")</span>
+    <section class="tr-search-section" aria-label="Restaurant search">
+        <form class="tr-search-rail" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
+            <div class="tr-field tr-location-field">
+                <label for="discovery-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Location</label>
+                <input id="discovery-location"
+                       name="location"
+                       type="search"
+                       value="@Search.LocationText"
+                       @oninput="OnLocationChanged"
+                       autocomplete="address-level2"
+                       placeholder="City or neighborhood" />
+                <button type="button"
+                        class="tr-nearby"
+                        @onclick="() => LocateMeAsync(false)"
+                        disabled="@IsLocating">
+                    <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                    @(IsLocating ? "Finding…" : "Near me")
                 </button>
             </div>
-        }
-        else if (!RestaurantLsit.Any())
+
+            <div class="tr-field">
+                <label for="discovery-keyword"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Restaurant or cuisine</label>
+                <input id="discovery-keyword"
+                       name="keyword"
+                       type="search"
+                       @bind="Search.Text"
+                       @bind:event="oninput"
+                       autocomplete="off"
+                       placeholder="Name, cuisine, occasion…" />
+            </div>
+
+            <div class="tr-field">
+                <label for="discovery-date"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Date</label>
+                <input id="discovery-date"
+                       name="reservation-date"
+                       type="date"
+                       min="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")"
+                       @bind="_searchDate" />
+            </div>
+
+            <div class="tr-field">
+                <label for="discovery-time"><i class="fa-solid fa-clock" aria-hidden="true"></i> Time</label>
+                <input id="discovery-time"
+                       name="reservation-time"
+                       type="time"
+                       step="1800"
+                       @bind="_searchTime" />
+            </div>
+
+            <div class="tr-field tr-party-field">
+                <label for="discovery-party"><i class="fa-solid fa-users" aria-hidden="true"></i> Party size</label>
+                <select id="discovery-party" name="party-size" @bind="_partySize">
+                    @for (var party = 1; party <= 8; party++)
+                    {
+                        <option value="@party">@party @(party == 1 ? "guest" : "guests")</option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="tr-search-submit" disabled="@_isSearching">
+                <i class="fa-solid @(_isSearching ? "fa-spinner fa-spin" : "fa-magnifying-glass")" aria-hidden="true"></i>
+                @(_isSearching ? "Searching…" : "Search")
+            </button>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(LocationStatus))
         {
-            <div class="text-center py-16 space-y-3">
-                <i class="fa-solid fa-magnifying-glass text-5xl text-stone-400 mx-auto"></i>
-                <p class="text-base font-bold text-stone-600 dark:text-stone-300">No restaurants found matching your criteria.</p>
-                <button @onclick="Reset" class="px-4 py-2 bg-apple-blue text-white text-xs font-semibold rounded-xl">Clear All Filters</button>
+            <p class="tr-location-feedback" role="status" aria-live="polite">@LocationStatus</p>
+        }
+    </section>
+
+    <section class="tr-collection" id="restaurants" aria-labelledby="results-title">
+        <div class="tr-section-head">
+            <div>
+                <p class="tr-eyebrow"><span></span> Explore</p>
+                <h2 id="results-title">Restaurants near you</h2>
+            </div>
+            <p class="tr-results-context">
+                @GetDisplayedRestaurants().Count() restaurant@(GetDisplayedRestaurants().Count() == 1 ? "" : "s")
+                <span>·</span> @GetDateLabel(_searchDate)
+            </p>
+        </div>
+
+        <div class="tr-filter-toolbar" aria-label="Restaurant filters">
+            <span class="tr-filter-label"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Filter</span>
+            <div class="tr-cuisine-chips">
+                @foreach (CuisineVO cuisine in CuisineList)
+                {
+                    <button type="button"
+                            class="tr-chip @(IsCuisineSelected(cuisine) ? "selected" : "")"
+                            aria-pressed="@IsCuisineSelected(cuisine)"
+                            @onclick="() => SetCuisine(cuisine)">
+                        @cuisine.Name
+                    </button>
+                }
+            </div>
+
+            <label class="tr-select-filter">
+                <span>Price</span>
+                <select aria-label="Filter by price" value="@Search.Price" @onchange="OnPriceChanged">
+                    @foreach (var price in Prices)
+                    {
+                        <option value="@price.Value">@price.Label</option>
+                    }
+                </select>
+            </label>
+
+            <label class="tr-select-filter">
+                <span>Rating</span>
+                <select aria-label="Filter by minimum rating" value="@Search.MinRating" @onchange="OnRatingChanged">
+                    @foreach (var rating in Ratings)
+                    {
+                        <option value="@rating.Value">@rating.Label</option>
+                    }
+                </select>
+            </label>
+
+            <label class="tr-select-filter">
+                <span>Occasion</span>
+                <select aria-label="Filter by dining occasion" value="@Search.DiningOccasion" @onchange="OnOccasionChanged">
+                    @foreach (var occasion in Occasions)
+                    {
+                        <option value="@occasion.Value">@occasion.Label</option>
+                    }
+                </select>
+            </label>
+
+            <button type="button"
+                    class="tr-preference-toggle @(_showPreferences ? "selected" : "")"
+                    aria-expanded="@_showPreferences"
+                    @onclick="() => _showPreferences = !_showPreferences">
+                More preferences
+                @if (Search.OutdoorSeating || Search.Accessibility || !string.IsNullOrWhiteSpace(Search.DietaryNeeds))
+                {
+                    <span class="tr-filter-count">@( (Search.OutdoorSeating ? 1 : 0) + (Search.Accessibility ? 1 : 0) + (!string.IsNullOrWhiteSpace(Search.DietaryNeeds) ? 1 : 0) )</span>
+                }
+            </button>
+
+            <label class="tr-sort-filter">
+                <span>Sort</span>
+                <select aria-label="Sort restaurants" value="@Search.Sort" @onchange="OnSortChanged">
+                    @foreach (var sort in SortOptions)
+                    {
+                        <option value="@sort.Value">@sort.Label</option>
+                    }
+                    <option value="nearest" disabled>Nearest (location coordinates required)</option>
+                </select>
+            </label>
+        </div>
+
+        @if (_showPreferences)
+        {
+            <div class="tr-preference-panel">
+                <span>Preferences</span>
+                <label class="tr-preference-option">
+                    <input type="checkbox"
+                           checked="@Search.OutdoorSeating"
+                           @onchange="OnOutdoorChanged" />
+                    Outdoor seating
+                </label>
+                <label class="tr-preference-option">
+                    <input type="checkbox"
+                           checked="@Search.Accessibility"
+                           @onchange="OnAccessibilityChanged" />
+                    Accessibility
+                </label>
+                <label class="tr-preference-option">
+                    <select aria-label="Filter by dietary needs" value="@Search.DietaryNeeds" @onchange="OnDietaryChanged">
+                        <option value="">Any dietary need</option>
+                        <option value="Vegan">Vegan</option>
+                        <option value="Vegetarian">Vegetarian</option>
+                        <option value="Gluten-Free">Gluten-free</option>
+                        <option value="Halal">Halal</option>
+                        <option value="Nut-Free">Nut-free</option>
+                        <option value="Dairy-Free">Dairy-free</option>
+                    </select>
+                </label>
+            </div>
+        }
+
+        @if (Search.OutdoorSeating || Search.Accessibility || !string.IsNullOrWhiteSpace(Search.DietaryNeeds)
+             || !string.IsNullOrWhiteSpace(Search.Text) || !string.IsNullOrWhiteSpace(Search.LocationText)
+             || !string.IsNullOrWhiteSpace(Search.Price) || Search.MinRating.HasValue
+             || !string.IsNullOrWhiteSpace(Search.DiningOccasion) || Search.City is not null
+             || UiState.GuidFavoritesOnly)
+        {
+            <button type="button" class="tr-clear-filters" @onclick="Reset">Clear all filters</button>
+        }
+
+        @if (_isSearching)
+        {
+            <div class="tr-loading" role="status" aria-live="polite">
+                <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                <span>Searching restaurants and availability…</span>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_searchError))
+        {
+            <div class="tr-empty-state tr-error-state" role="alert">
+                <span class="tr-empty-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                <h3>We could not complete the search.</h3>
+                <p>@_searchError</p>
+                <button type="button" class="tr-outline-button" @onclick="SubmitSearch">Try again</button>
+            </div>
+        }
+        else if (!GetDisplayedRestaurants().Any())
+        {
+            <div class="tr-empty-state">
+                <span class="tr-empty-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                <h3>No matching restaurants found.</h3>
+                <p>Try another city or neighborhood, remove a preference, or clear all filters. Live availability can also vary by date and party size.</p>
+                <button type="button" class="tr-outline-button" @onclick="Reset">Reset search</button>
             </div>
         }
         else
         {
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @for (int index = 0 ; index < RestaurantLsit.Count ; index++)
+            <div class="tr-restaurant-grid">
+                @foreach (var restaurant in GetDisplayedRestaurants())
                 {
-                    RestaurantVO item = RestaurantLsit[index];
-                    <div class="sf-glass sf-card-enter rounded-3xl overflow-hidden shadow-apple-card hover:shadow-apple-hover transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between border border-stone-200/80 dark:border-stone-800 cursor-pointer group"
-                         @onclick='() => OpenRestaurant(item)'
-                         style="animation-delay:@(index * 170)ms">
-                        <div>
-                            <div class="relative h-52 w-full overflow-hidden">
-                                @{
-                                    var photos = GetPhotos(item);
-                                }
-                                <style>@((MarkupString)GetSlideshowCss(index , photos.Count))</style>
-                                <div class="sf-slideshow">
-                                    @if (photos.Count == 0)
-                                    {
-                                        <img src="@item.ImageUrl" alt="@item.Name" class="sf-slide active">
-                                    }
-                                    else
-                                    {
-                                        @for (int p = 0 ; p < photos.Count ; p++)
-                                        {
-                                            <img src="@photos[p].ToImage()" alt="@item.Name" class="sf-slide @(p == 0 ? "active" : "")" style="@GetSlideStyle(index , p , photos.Count)">
-                                        }
-                                    }
+                    var photos = GetPhotos(restaurant);
+                    var cardTimes = GetCardTimes(restaurant);
+                    var amenities = GetAmenities(restaurant);
+
+                    <article class="tr-restaurant-card">
+                        <div class="tr-restaurant-image">
+                            @if (photos.Count > 0)
+                            {
+                                <img src="@photos[0].ToImage()"
+                                     alt="@($"{restaurant.Name} restaurant photo")"
+                                     width="800"
+                                     height="520"
+                                     loading="lazy" />
+                            }
+                            else if (!string.IsNullOrWhiteSpace(restaurant.ImageUrl))
+                            {
+                                <img src="@restaurant.ImageUrl"
+                                     alt="@($"{restaurant.Name} restaurant photo")"
+                                     width="800"
+                                     height="520"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="tr-photo-placeholder" role="img" aria-label="@($"{restaurant.Name} has no photo available")">
+                                    <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+                                    <span>No photo provided</span>
                                 </div>
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
+                            }
 
-                                <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border border-white/20">@item.Badge</span>
+                            @if (!string.IsNullOrWhiteSpace(restaurant.Badge))
+                            {
+                                <span class="tr-card-badge">@restaurant.Badge</span>
+                            }
 
-                                <button @onclick='() => ToggleFavorite(item)' @onclick:stopPropagation class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white backdrop-blur-md flex items-center justify-center hover:scale-110 transition">
-                                    @* <i class="fa-regular fa-heart text-sm @(/*Page.Favorites.Contains(item.Id)*/ true ? "text-apple-red" : "text-white")"></i> *@
-                                    @if (false)
-                                    {
-                                        <i class="fa-solid fa-heart text-sm text-apple-red"></i>
-                                    }
-                                    else
-                                    {
-                                        <i class="fa-regular fa-heart text-sm text-white"></i>
-                                    }
-                                </button>
-
-                                <span class="absolute bottom-3 right-3 bg-[#F8F7F4]/90 dark:bg-black/90 backdrop-blur-md text-stone-900 dark:text-white text-xs font-bold px-2.5 py-1 rounded-full">@item.PriceLevel</span>
-                            </div>
-
-                            <div class="p-5 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-apple-blue uppercase tracking-wide">@item.CuisineNames</span>
-                                    <div class="flex items-center space-x-1 text-xs font-bold text-amber-500">
-                                        <i class="fa-solid fa-star text-xs"></i>
-                                        <span>@item.Rating</span>
-                                        <span class="text-stone-400 font-normal">(@item.ReviewsCount)</span>
-                                    </div>
-                                </div>
-                                <h3 class="text-lg font-bold tracking-tight">@item.Name</h3>
-                                <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">@item.Description</p>
-                                <div class="flex items-center space-x-1.5 text-xs text-stone-400 pt-1">
-                                    <i class="fa-solid fa-location-dot text-xs text-apple-blue"></i>
-                                    <span>@item.Location</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="p-5 pt-0 border-t border-stone-200/50 dark:border-stone-800/50 mt-4 flex items-center justify-between">
-                            <div>
-                                <span class="block text-[10px] text-stone-400 font-medium">AVAILABLE SLOTS</span>
-                                <span class="text-xs font-bold text-apple-green">@*item.Slots.Length*@3 shifts today</span>
-                            </div>
-                            <button @onclick='() => StartBooking(item)' @onclick:stopPropagation class="px-4 py-2 bg-apple-blue hover:bg-apple-blue-hover text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center space-x-1">
-                                <span>Reserve</span>
-                                <i class="fa-solid fa-chevron-right text-xs"></i>
+                            <button type="button"
+                                    class="tr-favorite @(IsFavorite(restaurant) ? "saved" : "")"
+                                    aria-label="@(IsFavorite(restaurant) ? $"Remove {restaurant.Name} from Saved" : $"Save {restaurant.Name}")"
+                                    aria-pressed="@IsFavorite(restaurant)"
+                                    @onclick="() => ToggleFavorite(restaurant)">
+                                <i class="@(IsFavorite(restaurant) ? "fa-solid" : "fa-regular") fa-heart" aria-hidden="true"></i>
                             </button>
                         </div>
-                    </div>
+
+                        <div class="tr-card-content">
+                            <div class="tr-title-row">
+                                <div>
+                                    <h3><a href="/Explore/@restaurant.Id">@restaurant.Name</a></h3>
+                                    <p class="tr-cuisine">@CuisineText(restaurant)</p>
+                                </div>
+                                @if (restaurant.Rating > 0)
+                                {
+                                    <div class="tr-rating" aria-label="Rating @restaurant.Rating.ToString("0.0") from @restaurant.ReviewsCount reviews">
+                                        <span><i class="fa-solid fa-star" aria-hidden="true"></i> @restaurant.Rating.ToString("0.0")</span>
+                                        <small>@restaurant.ReviewsCount @(restaurant.ReviewsCount == 1 ? "review" : "reviews")</small>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="tr-rating-unavailable">No rating provided</span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(restaurant.Description))
+                            {
+                                <p class="tr-restaurant-description">@restaurant.Description</p>
+                            }
+
+                            <div class="tr-facts">
+                                <span>
+                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                    @(string.IsNullOrWhiteSpace(restaurant.Location) ? "Location not provided" : restaurant.Location)
+                                </span>
+                                <span class="tr-price">@PriceText(restaurant)</span>
+                            </div>
+
+                            @if (amenities.Count > 0)
+                            {
+                                <div class="tr-tags">
+                                    @foreach (var amenity in amenities)
+                                    {
+                                        <span>@amenity</span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="tr-times">
+                                <div class="tr-times-head">
+                                    <span>@GetAvailabilityText(restaurant)</span>
+                                    <span>@GetDateLabel(_searchDate)</span>
+                                </div>
+                                @if (cardTimes.Count > 0)
+                                {
+                                    <div class="tr-time-list">
+                                        @foreach (var time in cardTimes)
+                                        {
+                                            <button type="button"
+                                                    @onclick="() => StartBooking(restaurant, time)">
+                                                @FormatTime(time)
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <button type="button"
+                                    class="tr-book-button"
+                                    @onclick="() => StartBooking(restaurant)">
+                                Choose a table
+                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </article>
                 }
             </div>
         }
-    </div>
-</section>
-@* </main> *@
+
+        <p class="tr-inventory-note">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            Restaurant details and table times come from the application data and availability service. Unavailable inventory is not presented as a booking.
+        </p>
+    </section>
+</main>

@@ -30,10 +30,9 @@ public class SiteService
     {
         _js = js;
         _dataProtectionProvider = dataProtectionProvider;
-        _ = Init();
     }
 
-    private async Task Init()
+    public async Task InitializeAsync()
     {
         try
         {
@@ -41,26 +40,18 @@ public class SiteService
                 return;
 
             IsInitialized = true;
-            //City ??= await _js.GetCookieAsync<CityVO>(cityCookie , _dataProtectionProvider);
             if (City is not null)
                 return;
 
-            CityVO city;
-
             var cityDto = await _js.GetCookieAsync<CityDTO>(cityCookie , _dataProtectionProvider);
             if (cityDto is null)
-            {
-                city = await SiteHelper.GetCity(_js , throwException: false);
-                SetCity(city);
                 return;
-            }
 
-            city = ToVO(cityDto);
-            SetCity(city , false);
+            SetCity(ToVO(cityDto) , false);
         }
         catch(Exception ex)
         {
-
+            System.Diagnostics.Debug.WriteLine($"Unable to restore the selected city: {ex.Message}");
         }
     }
 
@@ -82,6 +73,17 @@ public class SiteService
         {
             _ = _js.SetCookieAsync(cityCookie , ToDTO(city) , _dataProtectionProvider);
         }
+    }
+
+    public void ClearCity()
+    {
+        if (City is null)
+            return;
+
+        City = null!;
+        Notify();
+        OnSearch?.Invoke();
+        _ = _js.RemoveCookieAsync(cityCookie);
     }
     private static CityDTO ToDTO(CityVO city) => new()
     {

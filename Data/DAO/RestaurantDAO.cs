@@ -6,7 +6,7 @@ using System.Collections;
 
 namespace Data.DAO;
 
-public sealed class RestaurantDAO : NHibernateRepository
+public class RestaurantDAO : NHibernateRepository
 {
     public async Task<IList> GetRestaurantBy(string slug)
     {
@@ -48,6 +48,7 @@ public sealed class RestaurantDAO : NHibernateRepository
 		await NHibernateUtil.InitializeAsync(restaurant.CuisineList);
 		await NHibernateUtil.InitializeAsync(restaurant.PhotoList);
 		await NHibernateUtil.InitializeAsync(restaurant.OpeningHourList);
+		await NHibernateUtil.InitializeAsync(restaurant.ReviewList);
 
 		foreach (var floor in restaurant.FloorList)
 		{
@@ -55,7 +56,7 @@ public sealed class RestaurantDAO : NHibernateRepository
 		}
 	}
 
-    public async Task<IList> GetRestaurantListBy(RestaurantSH search)
+    public virtual async Task<IList> GetRestaurantListBy(RestaurantSH search)
     {
         IList<string> conditions = new List<string>();
         IList<(string , object)> parameters = new List<(string , object)>();
@@ -73,8 +74,30 @@ public sealed class RestaurantDAO : NHibernateRepository
 
         if (!string.IsNullOrEmpty(search.Text))
         {
-            conditions.Add("restaurant.Name like :text");
+            conditions.Add(@"(
+                lower(restaurant.Name) like :text
+                OR restaurant.Name like :text
+                OR lower(restaurant.Location) like :text
+                OR lower(restaurant.Address) like :text
+                OR lower(restaurant.Description) like :text
+                OR lower(restaurant.Badge) like :text
+                OR EXISTS (
+                    SELECT 1
+                    FROM RestaurantCuisineVO rc
+                    LEFT JOIN rc.Cuisine cuisine
+                    WHERE rc.Restaurant = restaurant
+                      AND lower(cuisine.Name) like :text
+                ))");
             parameters.Add(("text" , $"%{search.Text}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(search.LocationText))
+        {
+            conditions.Add(@"(
+                lower(restaurant.Location) like :locationText
+                OR lower(restaurant.Address) like :locationText
+                OR lower(city.Name) like :locationText
+            )");
+            parameters.Add(("locationText" , $"%{search.LocationText.Trim().ToLowerInvariant()}%"));
         }
         if(search.Cuisine is not null)
         {
@@ -87,27 +110,83 @@ public sealed class RestaurantDAO : NHibernateRepository
                   AND cuisine.Id = :cuisineId)");
             parameters.Add(("cuisineId" , search.Cuisine.Id));
         }
+        if (!string.IsNullOrWhiteSpace(search.Price))
+        {
+            int? priceLevel = search.Price switch
+            {
+                "$" => 1,
+                "$$" => 2,
+                "$$$" => 3,
+                "$$$$" => 4,
+                _ => null
+            };
+
+            if (priceLevel.HasValue)
+            {
+                conditions.Add("restaurant.PriceLevel = :priceLevel");
+                parameters.Add(("priceLevel" , (short)priceLevel.Value));
+            }
+        }
+        if (search.MinRating.HasValue)
+        {
+            conditions.Add("restaurant.Rating >= :minRating");
+            parameters.Add(("minRating" , search.MinRating.Value));
+        }
+        if (search.OutdoorSeating)
+        {
+            conditions.Add("restaurant.OutdoorSeating = true");
+        }
+        if (search.Accessibility)
+        {
+            conditions.Add("restaurant.Accessibility = true");
+        }
+        if (!string.IsNullOrWhiteSpace(search.DietaryNeeds))
+        {
+            conditions.Add("lower(restaurant.DietaryOptions) like :dietaryNeeds");
+            parameters.Add(("dietaryNeeds" , $"%{search.DietaryNeeds.Trim().ToLowerInvariant()}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(search.DiningOccasion))
+        {
+            conditions.Add(@"(
+                lower(restaurant.Description) like :occasion
+                OR lower(restaurant.Badge) like :occasion
+                OR lower(restaurant.DietaryOptions) like :occasion
+            )");
+            parameters.Add(("occasion" , $"%{search.DiningOccasion.Trim().ToLowerInvariant()}%"));
+        }
 
         string where = conditions.Count > 0
             ? "WHERE " + string.Join(" AND " , conditions)
             : string.Empty;
 
+        string order = search.Sort switch
+        {
+            "rating" => "ORDER BY restaurant.Rating DESC, restaurant.Name",
+            "price-low" => "ORDER BY restaurant.PriceLevel, restaurant.Name",
+            "recommended" => "ORDER BY restaurant.Name",
+            _ => "ORDER BY restaurant.Name"
+        };
+
         string query = $@"
-            SELECT 
-                restaurant.Id, restaurant.Name,  restaurant.Location, restaurant.Address,
-                restaurant.Badge, restaurant.Description, restaurant.Parking, restaurant.PriceLevel,
-                owner.Id, owner.Name
-                
+            SELECT restaurant
             FROM RestaurantVO restaurant
                 LEFT JOIN restaurant.Owner owner
                 LEFT JOIN restaurant.City city
             {where}
-            ORDER BY restaurant.Name
+            {order}
         ";
 
-        return await RunHQLAsync(query, parameters, search, (q) => {
+        IList<RestaurantVO> typedResult = await RunHQLAsync<RestaurantVO>(query, parameters, search);
+
+        foreach (RestaurantVO restaurant in typedResult)
+        {
+            await InitializeForBookingAsync(restaurant);
+        }
+
+        return typedResult.ToArray();
+        /*return await RunHQLAsync(query, parameters, search, (q) => {
             q.SetCacheable(true);
-        });
+        });*/
     }
 
     public async Task<IList> GetResturantList()

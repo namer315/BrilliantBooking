@@ -15,13 +15,13 @@ public class RestaurantFDM
 {
     private RestaurantBE _be = new();
 
-    public async Task<RestaurantVO> GetRestaurantBy(Guid id)
+    public virtual async Task<RestaurantVO> GetRestaurantBy(Guid id)
         => await new RestaurantDAO().GetRestaurantBy(id);
 
     public async Task<RestaurantVO> GetNew() 
         => await _be.GetNew();
 
-    public async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
+    public virtual async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
         => await _be.GetRestaurantLsitBy(search);
 
     public async Task<RestaurantVO> Persist(RestaurantVO restaurant)
@@ -42,7 +42,7 @@ public class RestaurantFDM
     public async Task<IList<CityVO>> GetCityList(Guid countryId)
         => await new CityBE().GetByCountry(countryId);
 
-    public async Task<IList<CuisineVO>> GetCuisineList()
+    public virtual async Task<IList<CuisineVO>> GetCuisineList()
         => await new CuisineBE().GetList();
 
     public async Task AddNewCuisineToRestaurant(RestaurantVO restaurant , IList<CuisineVO> cuisineList , string name)

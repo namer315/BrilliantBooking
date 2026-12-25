@@ -21,7 +21,14 @@ public static class NavigationExtensions
         NavigationManager.NavigateTo(uri , true);
     }
 
-    public static void NavigateToBooking(this NavigationManager NavigationManager , Guid? id = null , RestaurantVO restaurant = null, BookingVO rebook = null)
+    public static void NavigateToBooking(
+        this NavigationManager NavigationManager,
+        Guid? id = null,
+        RestaurantVO restaurant = null,
+        BookingVO rebook = null,
+        DateOnly? date = null,
+        TimeOnly? time = null,
+        int? partySize = null)
     {
         IDictionary<string , string?> queryString = new Dictionary<string , string>();
 
@@ -29,6 +36,12 @@ public static class NavigationExtensions
             queryString["qR"] = restaurant.Id.ToString();
         else if(rebook is not null)
             queryString["qRB"] = rebook.Id.ToString();
+        if (date.HasValue)
+            queryString["qD"] = date.Value.ToString("yyyy-MM-dd");
+        if (time.HasValue)
+            queryString["qT"] = time.Value.ToString("HH:mm");
+        if (partySize.HasValue)
+            queryString["qP"] = partySize.Value.ToString();
 
         string uri;
         if (id is null)

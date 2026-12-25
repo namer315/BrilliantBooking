@@ -9,7 +9,7 @@ namespace Data.DAO;
 
 public class RestaurantPhotoDAO : NHibernateRepository
 {
-    public async Task<IList> GetRestaurantPhotos(RestaurantVO restaurant)
+    public virtual async Task<IList> GetRestaurantPhotos(RestaurantVO restaurant)
     {
         IList<string> conditions = new List<string>();
         IList<(string , object)> parameters = new List<(string , object)>();

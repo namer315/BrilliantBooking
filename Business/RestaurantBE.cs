@@ -12,18 +12,39 @@ namespace Business;
 
 public class RestaurantBE
 {
-    private RestaurantDAO _dao = new();
-    private RestaurantPhotoDAO _restaurantPhotoDAO = new();
+    private readonly RestaurantDAO _dao;
+    private readonly RestaurantPhotoDAO _restaurantPhotoDAO;
+
+    public RestaurantBE()
+        : this(new RestaurantDAO(), new RestaurantPhotoDAO())
+    {
+    }
+
+    public RestaurantBE(RestaurantDAO dao, RestaurantPhotoDAO restaurantPhotoDAO)
+    {
+        _dao = dao ?? throw new ArgumentNullException(nameof(dao));
+        _restaurantPhotoDAO = restaurantPhotoDAO ?? throw new ArgumentNullException(nameof(restaurantPhotoDAO));
+    }
 
     public async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
     {
         IList rawData = await _dao.GetRestaurantListBy(search);
         IList<RestaurantVO> restaurantList = new List<RestaurantVO>();
-        int index = 0;
-        //IList<RestaurantVO> restaurantList = GetSampleRestaurantList();
-        foreach (object[] row in rawData)
+        foreach (object item in rawData)
         {
-            index = 0;
+            if (item is RestaurantVO entity)
+            {
+                await GetRestaurantPhotos(entity, search);
+                restaurantList.Add(entity);
+                continue;
+            }
+
+            if (item is not object[] row)
+            {
+                continue;
+            }
+
+            int index = 0;
             RestaurantVO restaurant = new RestaurantVO();
             restaurant.Id = (Guid)row[index++];
             restaurant.Name = Convert.ToString(row[index++]);
@@ -40,8 +61,6 @@ public class RestaurantBE
                 restaurant.Owner.Id = (Guid)row[index++];
                 restaurant.Owner.Name = Convert.ToString(row[index++]);
             }
-            else
-                continue;
 
             restaurantList.Add(restaurant);
             _= GetRestaurantPhotos(restaurant, search);

@@ -1,0 +1,42 @@
+@page "/Support"
+
+@rendermode @(new InteractiveServerRenderMode(false))
+@inherits PageBase
+
+<PageTitle>Concierge Support — Tableau Reserve</PageTitle>
+
+<main class="mx-auto max-w-5xl py-10 space-y-8">
+    <header class="space-y-3">
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#7a332d]">Concierge support</p>
+        <h1 class="font-serif text-4xl font-normal tracking-tight text-stone-900">How can we help?</h1>
+        <p class="max-w-2xl text-sm leading-7 text-stone-600">Use the route below that matches your question. Availability and restaurant policy come from the restaurant record and booking system.</p>
+    </header>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <article class="rounded-lg border border-stone-200 bg-[#fffefa] p-5">
+            <i class="fa-solid fa-calendar-check text-[#7a332d]" aria-hidden="true"></i>
+            <h2 class="mt-3 font-serif text-xl">A current booking</h2>
+            <p class="mt-2 text-sm leading-6 text-stone-600">View, modify, re-book, or cancel a reservation saved to your account.</p>
+            <a href="/Booking" class="mt-4 inline-flex min-h-11 items-center rounded-md border border-[#cdb7a8] px-4 text-sm font-bold text-[#7a332d] hover:bg-[#f7eee8]">Open My Reservations</a>
+        </article>
+
+        <article class="rounded-lg border border-stone-200 bg-[#fffefa] p-5">
+            <i class="fa-solid fa-utensils text-[#7a332d]" aria-hidden="true"></i>
+            <h2 class="mt-3 font-serif text-xl">A restaurant question</h2>
+            <p class="mt-2 text-sm leading-6 text-stone-600">Open a restaurant listing to review the address, parking, contact details, and any policy configured for that venue.</p>
+            <a href="/Explore" class="mt-4 inline-flex min-h-11 items-center rounded-md border border-[#cdb7a8] px-4 text-sm font-bold text-[#7a332d] hover:bg-[#f7eee8]">Browse restaurants</a>
+        </article>
+
+        <article class="rounded-lg border border-stone-200 bg-[#fffefa] p-5">
+            <i class="fa-solid fa-message text-[#7a332d]" aria-hidden="true"></i>
+            <h2 class="mt-3 font-serif text-xl">A special request</h2>
+            <p class="mt-2 text-sm leading-6 text-stone-600">Add dietary needs or a special request during the reservation review. The request is submitted only as part of a server-confirmed booking.</p>
+            <a href="/Explore" class="mt-4 inline-flex min-h-11 items-center rounded-md border border-[#cdb7a8] px-4 text-sm font-bold text-[#7a332d] hover:bg-[#f7eee8]">Choose a restaurant</a>
+        </article>
+    </div>
+
+    <aside class="rounded-lg border border-[#ead9cf] bg-[#f8eee8] p-5 text-sm leading-6 text-[#714439]" role="note">
+        <strong>Direct restaurant contact</strong>
+        <p class="mt-1">If a restaurant publishes a phone number or email, it is displayed on its detail page. Tableau Reserve does not send or invent a support request until a support endpoint is configured.</p>
+    </aside>
+</main>

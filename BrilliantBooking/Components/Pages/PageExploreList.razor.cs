@@ -1,8 +1,5 @@
-using BrilliantBooking.Common;
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
-using Business;
-using Data.DTO;
 using Data.DTO.Common;
 using Data.Extensions;
 using Data.Search;
@@ -11,10 +8,8 @@ using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
 
 namespace BrilliantBooking.Components.Pages;
@@ -23,46 +18,65 @@ namespace BrilliantBooking.Components.Pages;
 [RouteAccess]
 public partial class PageExploreList
 {
-    private RestaurantFDM _fdm = new();
+    private readonly RestaurantFDM _fdm = new();
+    private readonly BookingFDM _bookingFdm = new();
     private RestaurantSH Search = new();
     private IList<RestaurantVO> RestaurantLsit = new List<RestaurantVO>();
-    private LocationDTO? UserLocation;
-    private GeoLocationDTO? GeoLocation;
+    private Dictionary<Guid, IReadOnlyList<TimeSpan>> _availability = new();
+    private HashSet<Guid> _availabilityUnavailable = new();
+    private bool _isSearching;
     private bool IsLocating;
+    private bool _showPreferences;
     private string LocationStatus = string.Empty;
+    private string? _searchError;
+    private GeoLocationDTO? GeoLocation;
+    private DateOnly _searchDate = DateOnly.FromDateTime(DateTime.Today);
+    private TimeOnly _searchTime = new(18, 0);
+    private int _partySize = 2;
+
     public IList<CuisineVO> CuisineList = new List<CuisineVO>();
 
-    public IReadOnlyList<(string Value , string Label)> Prices { get; } = new[]
-    {
-        ("all", "All Prices"), ("$$", "$$ (Moderate)"), ("$$$", "$$$ (Fine)"), ("$$$$", "$$$$ (Luxury)")
-    };
+    public IReadOnlyList<(string Value, string Label)> Prices { get; } =
+    [
+        ("", "Any price"),
+        ("$", "$"),
+        ("$$", "$$"),
+        ("$$$", "$$$"),
+        ("$$$$", "$$$$")
+    ];
 
-    public IReadOnlyList<(string Value , string Label)> Categories { get; } = new[]
-    {
-        ("all", "All Venues"), ("Seafood", "Waterfront & Seafood"), ("French", "Michelin & Fine Dining"),
-        ("Japanese", "Japanese Omakase"), ("Italian", "Terrace Italian")
-    };
+    public IReadOnlyList<(string Value, string Label)> Ratings { get; } =
+    [
+        ("", "Any rating"),
+        ("4.5", "4.5+"),
+        ("4.0", "4.0+"),
+        ("3.5", "3.5+")
+    ];
 
+    public IReadOnlyList<(string Value, string Label)> Occasions { get; } =
+    [
+        ("", "Any occasion"),
+        ("date night", "Date night"),
+        ("family", "Family meal"),
+        ("business", "Business dinner"),
+        ("celebration", "Celebration"),
+        ("group dinner", "Group dinner")
+    ];
+
+    public IReadOnlyList<(string Value, string Label)> SortOptions { get; } =
+    [
+        ("recommended", "Recommended"),
+        ("rating", "Highest rated"),
+        ("price-low", "Price: low to high")
+    ];
 
     [Inject] public BookingUiStateService UiState { get; set; } = null!;
-    [Inject] public SiteService SiteService { get; set; }
+    [Inject] public SiteService SiteService { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            await InitializeSearch();
-            await dgSearch();
-        }
-        catch (Exception ex)
-        {
-            ShowException(ex);
-        }
-    }
-
-    private async Task InitializeSearch()
-    {
         Search.OnChange = async () => await InvokeAsync(StateHasChanged);
+        Search.Sort = "recommended";
         CuisineList = await _fdm.GetCuisineList();
         CuisineList.AddAllPlaceholder();
 
@@ -72,82 +86,121 @@ public partial class PageExploreList
             await dgSearch();
         };
 
-        if (SiteService.City is null)
-        {
-            //CityVO city = await SiteHelper.GetCity(JS , false);
-            //UiState.SetCity(city);
-            //Search.City = city;
-            
-        }
-        else
+        if (SiteService.City is not null)
             Search.City = SiteService.City;
+
+        await dgSearch();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+
         if (firstRender)
         {
-            try
-            {
-                await LocateMeAsync(true);
-            }
-            catch (JSException ex)
-            {
-                ShowException(ex);
-            }
+            UiState.Changed += OnUiStateChanged;
+            await SiteService.InitializeAsync();
+            await UiState.InitializeGuidFavoritesAsync(JS);
+            StateHasChanged();
         }
     }
 
-    private async Task LocateMeAsync(bool highAccuracy = true)
+    private void OnUiStateChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task SubmitSearch()
     {
-        IsLocating = true;
-        LocationStatus = "Detecting your location...";
-        StateHasChanged();
-        try
+        if (_searchDate < DateOnly.FromDateTime(DateTime.Today))
         {
-            GeoLocation = await JS.GetLocationAsync(highAccuracy);
-            LocationStatus = GeoLocation.IsFallback
-                ? $"Approximate location via IP network. GPS: {GeoLocation.FallbackReason}"
-                : "Exact location located.";
-            StateHasChanged();
-
-            GeoLocation.Address = await JS.GetAddressAsync(GeoLocation.Latitude, GeoLocation.Longitude);
-        }
-        catch (JSException ex)
-        {
-            LocationStatus = "Unable to detect your location.";
-            ShowException(ex);
-        }
-        finally
-        {
-            IsLocating = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task dgSearch()
-    {   
-        if(Search.City is null)
-        {
-            RestaurantLsit.Clear();
+            _searchError = "Choose today or a future date.";
             return;
         }
 
-        RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
-        //_ = Task.Run( async () => {
-        //    RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search).ShowProcessing(this);
-        //    await InvokeAsync(StateHasChanged);
-        //});
-    }
+        if (_partySize is < 1 or > 8)
+        {
+            _searchError = "Choose a party size from 1 to 8 guests.";
+            return;
+        }
 
-    public async void Reset()
-    {
-        Search.Text = string.Empty;
+        _searchError = null;
         await dgSearch();
     }
 
-    private bool IsCuisineSelected(CuisineVO cuisine) => cuisine.Id == (Search.Cuisine?.Id ?? Guid.Empty);
+    private async Task dgSearch()
+    {
+        if (_isSearching)
+            return;
+
+        _isSearching = true;
+        _searchError = null;
+        _availability = new Dictionary<Guid, IReadOnlyList<TimeSpan>>();
+        _availabilityUnavailable.Clear();
+
+        try
+        {
+            RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search);
+            _isSearching = false;
+            await InvokeAsync(StateHasChanged);
+            await LoadAvailabilityAsync();
+        }
+        catch (Exception ex)
+        {
+            RestaurantLsit = new List<RestaurantVO>();
+            _searchError = "Restaurant search could not be completed. Try the manual search again.";
+            System.Diagnostics.Debug.WriteLine($"Restaurant search failed: {ex.Message}");
+        }
+        finally
+        {
+            _isSearching = false;
+        }
+    }
+
+    private async Task LoadAvailabilityAsync()
+    {
+        foreach (RestaurantVO restaurant in RestaurantLsit)
+        {
+            try
+            {
+                IList<TimeSpan> times = await _bookingFdm.GetAvailableStartTimesForRestaurant(
+                    restaurant.Id,
+                    _searchDate,
+                    _partySize,
+                    TimeSpan.FromHours(1),
+                    TimeZoneInfo).WaitAsync(TimeSpan.FromSeconds(5));
+
+                _availability[restaurant.Id] = times.ToArray();
+                await InvokeAsync(StateHasChanged);
+            }
+            catch
+            {
+                _availabilityUnavailable.Add(restaurant.Id);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    public async Task Reset()
+    {
+        Search.Text = string.Empty;
+        Search.LocationText = string.Empty;
+        Search.City = null;
+        Search.Cuisine = null!;
+        Search.Price = string.Empty;
+        Search.MinRating = null;
+        Search.OutdoorSeating = false;
+        Search.Accessibility = false;
+        Search.DietaryNeeds = string.Empty;
+        Search.DiningOccasion = string.Empty;
+        Search.Sort = "recommended";
+        _searchDate = DateOnly.FromDateTime(DateTime.Today);
+        _searchTime = new TimeOnly(18, 0);
+        _partySize = 2;
+        _showPreferences = false;
+        LocationStatus = string.Empty;
+        await dgSearch();
+    }
+
+    private bool IsCuisineSelected(CuisineVO cuisine) =>
+        cuisine.Id == (Search.Cuisine?.Id ?? Guid.Empty);
 
     private async Task SetCuisine(CuisineVO cuisine)
     {
@@ -158,11 +211,133 @@ public partial class PageExploreList
         await dgSearch();
     }
 
-    public void ToggleFavorite(RestaurantVO restaurant)
+    private async Task OnPriceChanged(ChangeEventArgs e)
     {
-
+        Search.Price = e.Value?.ToString();
+        await dgSearch();
     }
 
+    private async Task OnRatingChanged(ChangeEventArgs e)
+    {
+        Search.MinRating = decimal.TryParse(
+            e.Value?.ToString(),
+            out decimal rating)
+                ? rating
+                : null;
+        await dgSearch();
+    }
+
+    private async Task OnOccasionChanged(ChangeEventArgs e)
+    {
+        Search.DiningOccasion = e.Value?.ToString();
+        await dgSearch();
+    }
+
+    private async Task OnSortChanged(ChangeEventArgs e)
+    {
+        Search.Sort = e.Value?.ToString() ?? "recommended";
+        await dgSearch();
+    }
+
+    private async Task OnOutdoorChanged(ChangeEventArgs e)
+    {
+        Search.OutdoorSeating = e.Value is bool value && value;
+        await dgSearch();
+    }
+
+    private async Task OnAccessibilityChanged(ChangeEventArgs e)
+    {
+        Search.Accessibility = e.Value is bool value && value;
+        await dgSearch();
+    }
+
+    private async Task OnDietaryChanged(ChangeEventArgs e)
+    {
+        Search.DietaryNeeds = e.Value?.ToString();
+        await dgSearch();
+    }
+
+    private async Task OnLocationChanged(ChangeEventArgs e)
+    {
+        Search.LocationText = e.Value?.ToString() ?? string.Empty;
+        Search.City = null!;
+    }
+
+    private async Task LocateMeAsync(bool highAccuracy = true)
+    {
+        if (IsLocating)
+            return;
+
+        IsLocating = true;
+        LocationStatus = "Finding your location…";
+        StateHasChanged();
+
+        try
+        {
+            GeoLocation = await JS.GetLocationAsync(highAccuracy);
+            GeoLocation.Address = await JS.GetAddressAsync(
+                GeoLocation.Latitude,
+                GeoLocation.Longitude);
+
+            if (GeoLocation.IsFallback)
+            {
+                LocationStatus = "Approximate location via IP network. Manual search is available.";
+            }
+            else
+            {
+                LocationStatus = "Exact location located.";
+            }
+
+            CityVO city = await _fdm.GetCityBy(GeoLocation);
+            if (city is not null)
+            {
+                Search.City = city;
+                Search.LocationText = string.Empty;
+                SiteService.SetCity(city);
+            }
+            else
+            {
+                Search.LocationText = GeoLocation.Address?.City
+                    ?? GeoLocation.Address?.Area
+                    ?? string.Empty;
+            }
+
+            await dgSearch();
+        }
+        catch (JSException ex)
+        {
+            LocationStatus = "Unable to detect your location.";
+            ShowException(ex);
+        }
+        catch (Exception)
+        {
+            LocationStatus = "Location unavailable. Search by city or neighborhood instead.";
+        }
+        finally
+        {
+            IsLocating = false;
+            StateHasChanged();
+        }
+    }
+
+    public async Task ToggleFavorite(RestaurantVO restaurant)
+    {
+        UiState.ToggleGuidFavorite(restaurant.Id);
+        await UiState.PersistGuidFavoritesAsync(JS);
+        StateHasChanged();
+    }
+
+    private bool IsFavorite(RestaurantVO restaurant) =>
+        UiState.GuidFavorites.Contains(restaurant.Id);
+
+    private IEnumerable<RestaurantVO> GetDisplayedRestaurants()
+    {
+        IEnumerable<RestaurantVO> restaurants = RestaurantLsit;
+        if (UiState.GuidFavoritesOnly)
+            restaurants = restaurants.Where(r => UiState.GuidFavorites.Contains(r.Id));
+
+        return restaurants;
+    }
 
     private static List<byte[]> GetPhotos(RestaurantVO restaurant)
     {
@@ -172,27 +347,93 @@ public partial class PageExploreList
             .ToList();
     }
 
+    private string PriceText(RestaurantVO restaurant) =>
+        restaurant.PriceLevel is >= 1 and <= 4
+            ? new string('$', restaurant.PriceLevel)
+            : "Price not provided";
+
+    private string CuisineText(RestaurantVO restaurant) =>
+        string.IsNullOrWhiteSpace(restaurant.CuisineNames)
+            ? "Cuisine not provided"
+            : restaurant.CuisineNames;
+
+    private IReadOnlyList<string> GetAmenities(RestaurantVO restaurant)
+    {
+        List<string> amenities = new();
+        if (restaurant.OutdoorSeating)
+            amenities.Add("Outdoor seating");
+        if (restaurant.Accessibility)
+            amenities.Add("Accessible");
+
+        if (!string.IsNullOrWhiteSpace(restaurant.DietaryOptions))
+        {
+            amenities.AddRange(
+                restaurant.DietaryOptions
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        }
+
+        return amenities.Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+    }
+
+    private IReadOnlyList<TimeSpan> GetCardTimes(RestaurantVO restaurant)
+    {
+        if (!_availability.TryGetValue(restaurant.Id, out IReadOnlyList<TimeSpan>? times))
+            return Array.Empty<TimeSpan>();
+
+        return times
+            .Where(time => time >= _searchTime.ToTimeSpan())
+            .Take(3)
+            .ToList();
+    }
+
+    private string GetAvailabilityText(RestaurantVO restaurant)
+    {
+        if (_availabilityUnavailable.Contains(restaurant.Id))
+            return "Live availability unavailable";
+
+        if (_availability.TryGetValue(restaurant.Id, out IReadOnlyList<TimeSpan>? times))
+            return times.Count == 0
+                ? "No live times returned"
+                : "Live availability";
+
+        return "Availability not loaded";
+    }
+
+    private static string FormatTime(TimeSpan time)
+    {
+        DateTime value = DateTime.Today.Add(time);
+        return value.ToString("h:mm tt");
+    }
+
+    private static string GetDateLabel(DateOnly date)
+    {
+        if (date == DateOnly.FromDateTime(DateTime.Today))
+            return "Today";
+        if (date == DateOnly.FromDateTime(DateTime.Today.AddDays(1)))
+            return "Tomorrow";
+        return date.ToString("ddd, MMM d");
+    }
+
     private static string GetSlideshowCss(int cardIndex, int photoCount)
     {
         if (photoCount < 2)
-        {
             return string.Empty;
-        }
 
-        var slot = 100d / photoCount;
-        var fade = slot * 0.1;
-        var css = new StringBuilder();
-        for (var p = 0; p < photoCount; p++)
+        double slot = 100d / photoCount;
+        double fade = slot * .1;
+        StringBuilder css = new();
+
+        for (int photoIndex = 0; photoIndex < photoCount; photoIndex++)
         {
-            var start = p * slot;
-            var end = start + slot;
-            css.Append($"@keyframes sf-{cardIndex}-{p}{{" +
-                $"0%{{opacity:0;transform:scale(1.08)}}" +
-                $"{F(start)}%{{opacity:0;transform:scale(1.08)}}" +
-                $"{F(start + fade)}%{{opacity:1;transform:scale(1.04)}}" +
-                $"{F(end - fade)}%{{opacity:1;transform:scale(1)}}" +
-                $"{F(end)}%{{opacity:0;transform:scale(1)}}" +
-                "100%{opacity:0;transform:scale(1.08)}}");
+            double start = photoIndex * slot;
+            double end = start + slot;
+            css.Append($"@keyframes sf-{cardIndex}-{photoIndex}{{"
+                + "0%{opacity:0;transform:scale(1.08)}"
+                + $"{FormatPercentage(start)}%{{opacity:0;transform:scale(1.08)}}"
+                + $"{FormatPercentage(start + fade)}%{{opacity:1;transform:scale(1.04)}}"
+                + $"{FormatPercentage(end - fade)}%{{opacity:1;transform:scale(1)}}"
+                + $"{FormatPercentage(end)}%{{opacity:0;transform:scale(1)}}"
+                + "100%{opacity:0;transform:scale(1.08)}}");
         }
 
         return css.ToString();
@@ -201,23 +442,36 @@ public partial class PageExploreList
     private static string GetSlideStyle(int cardIndex, int photoIndex, int photoCount)
     {
         if (photoCount < 2)
-        {
             return string.Empty;
-        }
 
         return $"animation: sf-{cardIndex}-{photoIndex} {photoCount * 5}s linear infinite; animation-delay: {cardIndex * 170}ms;";
     }
 
-    private static string F(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
+    private static string FormatPercentage(double value) =>
+        value.ToString("F3", CultureInfo.InvariantCulture);
 
     private void OpenRestaurant(RestaurantVO restaurant)
     {
         NavigationManager.NavigateTo($"/Explore/{restaurant.Id}");
     }
 
-
-    private void StartBooking(RestaurantVO restaurant)
+    private void StartBooking(RestaurantVO restaurant, TimeSpan? time = null)
     {
-        NavigationManager.NavigateToBooking(restaurant: restaurant);
+        TimeOnly? selectedTime = time.HasValue
+            ? TimeOnly.FromTimeSpan(time.Value)
+            : null;
+
+        NavigationManager.NavigateToBooking(
+            restaurant: restaurant,
+            date: _searchDate,
+            time: selectedTime,
+            partySize: _partySize);
+    }
+
+    public override void Dispose()
+    {
+        UiState.Changed -= OnUiStateChanged;
+        SiteService.OnSearch = null;
+        base.Dispose();
     }
 }

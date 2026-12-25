@@ -41,6 +41,36 @@ public partial class PageBooking
     private Guid? _reBookingId;
     [SupplyParameterFromQuery]
     public string? qRB { set => value.ValidateQueryGuidParameter(NavigationManager , "Rebooking" , guid => _reBookingId = guid); }
+    private DateOnly? _requestedDate;
+    [SupplyParameterFromQuery]
+    public string? qD
+    {
+        set
+        {
+            if (DateOnly.TryParseExact(value , "yyyy-MM-dd" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var date))
+                _requestedDate = date;
+        }
+    }
+    private TimeOnly? _requestedTime;
+    [SupplyParameterFromQuery]
+    public string? qT
+    {
+        set
+        {
+            if (TimeOnly.TryParseExact(value , "HH:mm" , CultureInfo.InvariantCulture , DateTimeStyles.None , out var time))
+                _requestedTime = time;
+        }
+    }
+    private int? _requestedPartySize;
+    [SupplyParameterFromQuery]
+    public string? qP
+    {
+        set
+        {
+            if (int.TryParse(value , out int partySize) && partySize is >= 1 and <= 8)
+                _requestedPartySize = partySize;
+        }
+    }
 
     #endregion
 
@@ -110,7 +140,25 @@ public partial class PageBooking
                 ApplyNextThirtyMinuteDefault();
             }
         }
+
         Booking.TimeZoneInfo = TimeZoneInfo;
+
+        if (!Booking.BookingConfirmed)
+        {
+            if (_requestedPartySize.HasValue)
+            {
+                Booking.GuestCount = _requestedPartySize.Value;
+            }
+
+            if (_requestedDate.HasValue && _requestedTime.HasValue)
+            {
+                DateTime requestedStart = _requestedDate.Value.ToDateTime(_requestedTime.Value);
+                if (requestedStart >= DateTime.Today)
+                {
+                    SetBookingWindow(requestedStart, TimeSpan.FromHours(1));
+                }
+            }
+        }
         if (!Booking.BookingConfirmed)
         {
             await RunAvailabilityUpdateAsync(async () =>
