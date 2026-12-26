@@ -354,11 +354,11 @@ public partial class PageExploreList
         return restaurants;
     }
 
-    private static List<byte[]> GetPhotos(RestaurantVO restaurant)
+    private static List<string> GetPhotos(RestaurantVO restaurant)
     {
         return restaurant.PhotoList
-            .Where(p => p.Photo is { Length: > 0 })
-            .Select(p => p.Photo!)
+            .Where(p => p.Id != Guid.Empty)
+            .Select(p => $"/api/restaurants/photos/{p.Id}")
             .ToList();
     }
 

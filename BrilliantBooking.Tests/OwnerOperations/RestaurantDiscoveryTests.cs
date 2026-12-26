@@ -192,6 +192,43 @@ public sealed class RestaurantDiscoveryTests
     }
 
     [Fact]
+    public void RestaurantLoadingProfiles_LoadOnlyTheCollectionsRequiredByEachPage()
+    {
+        string restaurantDaoSource = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "Data", "DAO", "RestaurantDAO.cs"));
+        string detailPageSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExplore.razor.cs"));
+        string listPageCodeSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExploreList.razor.cs"));
+        string availabilitySource = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "Business", "BookingBE.cs"));
+
+        Assert.DoesNotContain(
+            "await InitializeForBookingAsync(restaurant);",
+            restaurantDaoSource.Substring(
+                restaurantDaoSource.IndexOf("public virtual async Task<IList> GetRestaurantListBy", StringComparison.Ordinal)));
+        Assert.Contains("GetRestaurantForDisplayBy(id.Value)", detailPageSource);
+        Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.CuisineList)", restaurantDaoSource);
+        Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.PhotoList)", restaurantDaoSource);
+        Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.ReviewList)", restaurantDaoSource);
+        Assert.Contains("GetRestaurantForAvailabilityBy(restaurantId)", availabilitySource);
+        Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.OpeningHourList)", restaurantDaoSource);
+        Assert.Contains("NHibernateUtil.InitializeAsync(floor.TableList)", restaurantDaoSource);
+        Assert.Contains("/api/restaurants/photos/", detailPageSource);
+        Assert.Contains("/api/restaurants/photos/", listPageCodeSource);
+    }
+
+    [Fact]
     public async Task PageExploreList_SetCuisine_AllPlaceholderClearsCuisineAndSearches()
     {
         var sut = new PageExploreList();
@@ -249,7 +286,7 @@ public sealed class RestaurantDiscoveryTests
         var restaurant = new RestaurantVO();
         restaurant.PhotoList.Add(new RestaurantPhotoVO { Photo = Array.Empty<byte>() });
 
-        var photos = Assert.IsType<List<byte[]>>(getPhotos.Invoke(null, new object[] { restaurant }));
+        var photos = Assert.IsType<List<string>>(getPhotos.Invoke(null, new object[] { restaurant }));
         Assert.Empty(photos);
         Assert.Equal(string.Empty, Assert.IsType<string>(getCss.Invoke(null,
             new object[] { 2, 1 })!));

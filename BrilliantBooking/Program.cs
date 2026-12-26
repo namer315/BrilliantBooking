@@ -3,6 +3,7 @@ using BrilliantBooking.Services;
 using CommonData.Session;
 using Data.Common;
 using Data.Services;
+using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.SignalR;
@@ -105,6 +106,18 @@ public partial class Program
                 await context.Session.LoadAsync();
                 await context.Session.CommitAsync();
                 return Results.NoContent();
+            });
+
+            app.MapGet("/api/restaurants/photos/{photoId:guid}" , async (Guid photoId, HttpContext context) =>
+            {
+                RestaurantPhotoVO photo = await new RestaurantFDM().GetRestaurantPhotoBy(photoId);
+                if (photo?.Photo is not { Length: > 0 })
+                {
+                    return Results.NotFound();
+                }
+
+                context.Response.Headers.CacheControl = "public, max-age=86400";
+                return Results.File(photo.Photo, "image/jpeg", enableRangeProcessing: true);
             });
 
             app.Use(async (context , next) =>

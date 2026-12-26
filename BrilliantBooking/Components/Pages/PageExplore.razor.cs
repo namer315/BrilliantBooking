@@ -27,7 +27,9 @@ public partial class PageExplore
         try
         {
             var id = GetEntityId();
-            Restaurant = id is null ? null : await _fdm.GetRestaurantBy(id.Value).ShowProcessing(this);
+            Restaurant = id is null
+                ? null
+                : await _fdm.GetRestaurantForDisplayBy(id.Value).ShowProcessing(this);
         }
         catch (Exception ex)
         {
@@ -61,8 +63,8 @@ public partial class PageExplore
         }
 
         var imageSources = Restaurant.PhotoList
-            .Where(photo => photo.Photo is { Length: > 0 })
-            .Select(photo => photo.Photo.ToImage())
+            .Where(photo => photo.Id != Guid.Empty)
+            .Select(photo => $"/api/restaurants/photos/{photo.Id}")
             .ToList();
 
         if (imageSources.Count == 0 && !string.IsNullOrWhiteSpace(Restaurant.ImageUrl))

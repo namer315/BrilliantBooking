@@ -18,6 +18,12 @@ public class RestaurantFDM
     public virtual async Task<RestaurantVO> GetRestaurantBy(Guid id)
         => await new RestaurantDAO().GetRestaurantBy(id);
 
+    public virtual async Task<RestaurantVO> GetRestaurantForDisplayBy(Guid id)
+        => await _be.GetRestaurantForDisplayBy(id);
+
+    public virtual async Task<RestaurantPhotoVO> GetRestaurantPhotoBy(Guid id)
+        => await _be.GetRestaurantPhotoBy(id);
+
     public async Task<RestaurantVO> GetNew() 
         => await _be.GetNew();
 

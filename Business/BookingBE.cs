@@ -297,7 +297,7 @@ public class BookingBE
         if (restaurantId == Guid.Empty)
             return Array.Empty<TimeSpan>();
 
-        RestaurantVO restaurant = await new RestaurantDAO().GetRestaurantBy(restaurantId);
+        RestaurantVO restaurant = await new RestaurantDAO().GetRestaurantForAvailabilityBy(restaurantId);
         if (restaurant is null)
             return Array.Empty<TimeSpan>();
 

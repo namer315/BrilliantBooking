@@ -1,6 +1,7 @@
 using Data.Managers;
 using Data.Search;
 using Data.VO.Restaurant;
+using Data.VO.Operations;
 using NHibernate;
 using System.Collections;
 
@@ -32,6 +33,70 @@ public class RestaurantDAO : NHibernateRepository
 		if (restaurant != null)
 		{
 			await InitializeForBookingAsync(restaurant);
+		}
+
+		return restaurant;
+	}
+
+	public async Task<RestaurantVO> GetRestaurantForDisplayBy(Guid id)
+	{
+		IQuery q = Session.CreateQuery(@"
+			FROM RestaurantVO restaurant
+			WHERE restaurant.Id = :id
+			")
+			.SetParameter("id", id)
+			.SetMaxResults(1);
+
+		RestaurantVO restaurant = await q.UniqueResultAsync<RestaurantVO>();
+
+		if (restaurant is not null)
+		{
+			await NHibernateUtil.InitializeAsync(restaurant.CuisineList);
+			await NHibernateUtil.InitializeAsync(restaurant.ReviewList);
+
+			IQuery photoQuery = Session.CreateQuery(@"
+				SELECT photo.Id, photo.Sequence
+				FROM RestaurantPhotoVO photo
+				WHERE photo.Restaurant.Id = :id
+				ORDER BY photo.Sequence
+				")
+				.SetParameter("id", id);
+
+			IList photoRows = await photoQuery.ListAsync();
+			restaurant.PhotoList = photoRows
+				.Cast<object[]>()
+				.Select(row => new RestaurantPhotoVO
+				{
+					Id = (Guid)row[0],
+					Sequence = Convert.ToInt16(row[1]),
+					Restaurant = restaurant
+				})
+				.ToList();
+		}
+
+		return restaurant;
+	}
+
+	public async Task<RestaurantVO> GetRestaurantForAvailabilityBy(Guid id)
+	{
+		IQuery q = Session.CreateQuery(@"
+			FROM RestaurantVO restaurant
+			WHERE restaurant.Id = :id
+			")
+			.SetParameter("id", id)
+			.SetMaxResults(1);
+
+		RestaurantVO restaurant = await q.UniqueResultAsync<RestaurantVO>();
+
+		if (restaurant is not null)
+		{
+			await NHibernateUtil.InitializeAsync(restaurant.OpeningHourList);
+			await NHibernateUtil.InitializeAsync(restaurant.FloorList);
+
+			foreach (FloorVO floor in restaurant.FloorList)
+			{
+				await NHibernateUtil.InitializeAsync(floor.TableList);
+			}
 		}
 
 		return restaurant;
@@ -177,12 +242,6 @@ public class RestaurantDAO : NHibernateRepository
         ";
 
         IList<RestaurantVO> typedResult = await RunHQLAsync<RestaurantVO>(query, parameters, search);
-
-        foreach (RestaurantVO restaurant in typedResult)
-        {
-            await InitializeForBookingAsync(restaurant);
-        }
-
         return typedResult.ToArray();
         /*return await RunHQLAsync(query, parameters, search, (q) => {
             q.SetCacheable(true);

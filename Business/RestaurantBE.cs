@@ -30,12 +30,13 @@ public class RestaurantBE
     {
         IList rawData = await _dao.GetRestaurantListBy(search);
         IList<RestaurantVO> restaurantList = new List<RestaurantVO>();
+        bool returnedEntities = false;
         foreach (object item in rawData)
         {
             if (item is RestaurantVO entity)
             {
-                await GetRestaurantPhotos(entity, search);
                 restaurantList.Add(entity);
+                returnedEntities = true;
                 continue;
             }
 
@@ -61,12 +62,57 @@ public class RestaurantBE
                 restaurant.Owner.Id = (Guid)row[index++];
                 restaurant.Owner.Name = Convert.ToString(row[index++]);
             }
-
             restaurantList.Add(restaurant);
-            _= GetRestaurantPhotos(restaurant, search);
+        }
+
+        if (returnedEntities)
+        {
+            await GetRestaurantPhotos(restaurantList, search);
+        }
+        else
+        {
+            foreach (RestaurantVO restaurant in restaurantList)
+            {
+                await GetRestaurantPhotos(restaurant, search);
+            }
         }
 
         return restaurantList;
+    }
+
+    public async Task<RestaurantVO> GetRestaurantForDisplayBy(Guid id)
+        => await _dao.GetRestaurantForDisplayBy(id);
+
+    public async Task<RestaurantPhotoVO> GetRestaurantPhotoBy(Guid id)
+        => await new RestaurantPhotoDAO().GetRestaurantPhotoBy(id);
+
+    private async Task GetRestaurantPhotos(IList<RestaurantVO> restaurants, RestaurantSH search)
+    {
+        IList rawData = await _restaurantPhotoDAO.GetRestaurantPhotos(restaurants);
+        Dictionary<Guid, RestaurantVO> restaurantsById = restaurants.ToDictionary(x => x.Id);
+        Dictionary<Guid, int> photoCounts = restaurants.ToDictionary(x => x.Id, _ => 0);
+
+        foreach (object[] row in rawData)
+        {
+            Guid restaurantId = (Guid)row[2];
+            if (!restaurantsById.TryGetValue(restaurantId, out RestaurantVO restaurant)
+                || photoCounts[restaurantId] >= 5)
+            {
+                continue;
+            }
+
+            RestaurantPhotoVO restaurantPhoto = new RestaurantPhotoVO
+            {
+                Id = (Guid)row[0],
+                Sequence = Convert.ToInt16(row[1]),
+                Restaurant = restaurant
+            };
+
+            restaurant.PhotoList.Add(restaurantPhoto);
+            photoCounts[restaurantId]++;
+        }
+
+        search.OnChange?.Invoke();
     }
 
     private async Task GetRestaurantPhotos(RestaurantVO restaurant , RestaurantSH search)
