@@ -77,8 +77,18 @@ public partial class PageExploreList
     {
         Search.OnChange = async () => await InvokeAsync(StateHasChanged);
         Search.Sort = "recommended";
-        CuisineList = await _fdm.GetCuisineList();
-        CuisineList.AddAllPlaceholder();
+        try
+        {
+            CuisineList = await _fdm.GetCuisineList();
+            CuisineList.AddAllPlaceholder();
+        }
+        catch (Exception ex)
+        {
+            CuisineList = new List<CuisineVO>();
+            CuisineList.AddAllPlaceholder();
+            _searchError = "Restaurant discovery is temporarily unavailable.";
+            System.Diagnostics.Debug.WriteLine($"Cuisine loading failed: {ex.Message}");
+        }
 
         SiteService.OnSearch = async () =>
         {
@@ -96,7 +106,7 @@ public partial class PageExploreList
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        if (firstRender)
+        if (firstRender && RendererInfo.IsInteractive)
         {
             UiState.Changed += OnUiStateChanged;
             await SiteService.InitializeAsync();
@@ -140,7 +150,10 @@ public partial class PageExploreList
             RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search);
             _isSearching = false;
             await InvokeAsync(StateHasChanged);
-            await LoadAvailabilityAsync();
+            if (RendererInfo.IsInteractive)
+            {
+                _ = LoadAvailabilityAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -156,26 +169,28 @@ public partial class PageExploreList
 
     private async Task LoadAvailabilityAsync()
     {
-        foreach (RestaurantVO restaurant in RestaurantLsit)
-        {
-            try
-            {
-                IList<TimeSpan> times = await _bookingFdm.GetAvailableStartTimesForRestaurant(
-                    restaurant.Id,
-                    _searchDate,
-                    _partySize,
-                    TimeSpan.FromHours(1),
-                    TimeZoneInfo).WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(RestaurantLsit.Select(LoadRestaurantAvailabilityAsync));
+    }
 
-                _availability[restaurant.Id] = times.ToArray();
-                await InvokeAsync(StateHasChanged);
-            }
-            catch
-            {
-                _availabilityUnavailable.Add(restaurant.Id);
-                await InvokeAsync(StateHasChanged);
-            }
+    private async Task LoadRestaurantAvailabilityAsync(RestaurantVO restaurant)
+    {
+        try
+        {
+            IList<TimeSpan> times = await _bookingFdm.GetAvailableStartTimesForRestaurant(
+                restaurant.Id,
+                _searchDate,
+                _partySize,
+                TimeSpan.FromHours(1),
+                TimeZoneInfo).WaitAsync(TimeSpan.FromSeconds(5));
+
+            _availability[restaurant.Id] = times.ToArray();
         }
+        catch
+        {
+            _availabilityUnavailable.Add(restaurant.Id);
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     public async Task Reset()

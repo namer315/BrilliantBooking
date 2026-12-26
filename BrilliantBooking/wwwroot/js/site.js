@@ -61,7 +61,6 @@ window.sessionHeartbeat = {
 
             const status = await statusResponse.json();
             if (status.authenticated === false) {
-                window.dispatchEvent(new CustomEvent('brilliant-session-expired'));
                 return;
             }
 

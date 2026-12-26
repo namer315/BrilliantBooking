@@ -5,6 +5,7 @@ using Data.Common;
 using Data.Services;
 using FDM;
 using Microsoft.AspNetCore.Components.Server;
+using Microsoft.AspNetCore.SignalR;
 
 public partial class Program
 {
@@ -35,6 +36,12 @@ public partial class Program
             {
                 options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromHours(1);
             });
+            builder.Services.Configure<HubOptions>(options =>
+            {
+                options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+                options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+                options.HandshakeTimeout = TimeSpan.FromSeconds(15);
+            });
 
             builder.Services.AddScoped<GlobalPreProcessor>();
             builder.Services.AddScoped<SessionService>();
@@ -51,11 +58,19 @@ public partial class Program
             //    Password = "123456"
             //};
             //await connection.SessionConnect();
-            await Connection.DataBaseConnect(new Connection()
+            try
             {
-                DataBaseName = "BrilliantBooking"
-            });
-            _= Task.Run( () => new FDM.StartFDM().Init());
+                await Connection.DataBaseConnect(new Connection()
+                {
+                    DataBaseName = "BrilliantBooking"
+                });
+                _ = Task.Run(() => new FDM.StartFDM().Init());
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(
+                    $"Database initialization failed; continuing with discovery error handling: {ex.Message}");
+            }
             // update DB
 
             var app = builder.Build();

@@ -6,11 +6,78 @@ using Data.Search;
 using Data.VO.Location;
 using Data.VO.Restaurant;
 using BrilliantBooking.Components.Pages;
+using CommonData.Session;
 
 namespace BrilliantBooking.Tests.OwnerOperations;
 
 public sealed class RestaurantDiscoveryTests
 {
+    [Fact]
+    public void SQLServerConnection_WithConfiguredCredentials_UsesSQLAuthentication()
+    {
+        var connection = new Connection
+        {
+            Server = "sql.example.com,1433",
+            DataBaseName = "BrilliantBooking",
+            User = "sa",
+            Password = "test-password"
+        };
+
+        string connectionString = connection.BuildConnectionString();
+
+        Assert.Contains("User Id=sa", connectionString);
+        Assert.Contains("Password=test-password", connectionString);
+        Assert.DoesNotContain("Integrated Security=True", connectionString);
+    }
+
+    [Fact]
+    public void ExplorePages_ArePublicAndPrerendered()
+    {
+        string listPageSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExploreList.razor"));
+        string listCodeSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExploreList.razor.cs"));
+        string detailPageSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExplore.razor"));
+
+        Assert.Contains(
+            "@rendermode @(new InteractiveServerRenderMode(true))",
+            listPageSource);
+        Assert.Contains("[RouteAccess]", listCodeSource);
+        Assert.DoesNotContain("[RouteAccess(", listCodeSource);
+        Assert.Contains(
+            "@rendermode @(new InteractiveServerRenderMode(true))",
+            detailPageSource);
+
+        Assert.Contains("RendererInfo.IsInteractive", listCodeSource);
+        Assert.Contains("Task.WhenAll(RestaurantLsit.Select(LoadRestaurantAvailabilityAsync))", listCodeSource);
+        Assert.Contains("Restaurant discovery is temporarily unavailable.", listCodeSource);
+
+        string pageBaseSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageBase.razor.cs"));
+        Assert.Contains("!RendererInfo.IsInteractive", pageBaseSource);
+    }
+
     [Fact]
     public void RestaurantSH_SearchFiltersPaginationAndChangeCallback_CaptureDiscoveryCriteria()
     {

@@ -8,6 +8,37 @@ retryButton.addEventListener("click", retry);
 const resumeButton = document.getElementById("components-resume-button");
 resumeButton.addEventListener("click", resume);
 
+const reconnectReloadKey = "brilliant-booking-reconnect-reloaded";
+
+function reloadOnceForRecovery() {
+    let reloaded = false;
+    try {
+        reloaded = sessionStorage.getItem(reconnectReloadKey) === "true";
+    } catch {
+        // Session storage can be unavailable in privacy modes.
+    }
+
+    if (reloaded) {
+        reconnectModal.className = "components-reconnect-failed";
+        return;
+    }
+
+    try {
+        sessionStorage.setItem(reconnectReloadKey, "true");
+        window.setTimeout(() => {
+            try {
+                sessionStorage.removeItem(reconnectReloadKey);
+            } catch {
+                // The reload itself remains the recovery fallback.
+            }
+        }, 30 * 1000);
+    } catch {
+        // Continue with a reload even when session storage is unavailable.
+    }
+
+    location.reload();
+}
+
 function handleReconnectStateChanged(event) {
     if (event.detail.state === "show") {
         reconnectModal.showModal();
@@ -16,7 +47,7 @@ function handleReconnectStateChanged(event) {
     } else if (event.detail.state === "failed") {
         document.addEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
     } else if (event.detail.state === "rejected") {
-        location.reload();
+        reloadOnceForRecovery();
     }
 }
 
@@ -34,7 +65,7 @@ async function retry() {
             // We'll reload the page so the user can continue using the app as quickly as possible.
             const resumeSuccessful = await Blazor.resumeCircuit();
             if (!resumeSuccessful) {
-                location.reload();
+                reloadOnceForRecovery();
             } else {
                 reconnectModal.close();
             }
@@ -49,7 +80,7 @@ async function resume() {
     try {
         const successful = await Blazor.resumeCircuit();
         if (!successful) {
-            location.reload();
+            reloadOnceForRecovery();
         }
     } catch {
         reconnectModal.classList.replace("components-reconnect-paused", "components-reconnect-resume-failed");

@@ -42,6 +42,32 @@ public sealed class SessionReservationStabilityTests
         Assert.Contains("fetch('/session/status'", javascriptSource);
         Assert.Contains("fetch('/session/touch'", javascriptSource);
         Assert.Contains("5 * 60 * 1000", javascriptSource);
+        Assert.DoesNotContain(
+            "window.dispatchEvent(new CustomEvent('brilliant-session-expired'))",
+            javascriptSource);
+    }
+
+    [Fact]
+    public void BlazorCircuitConfiguration_UsesRetainedCircuitsAndSignalRTiming()
+    {
+        string programSource = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "BrilliantBooking", "Program.cs"));
+
+        Assert.Contains(
+            "options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromHours(1)",
+            programSource);
+        Assert.Contains(
+            "options.ClientTimeoutInterval = TimeSpan.FromSeconds(60)",
+            programSource);
+        Assert.Contains(
+            "options.KeepAliveInterval = TimeSpan.FromSeconds(15)",
+            programSource);
+        Assert.Contains(
+            "options.HandshakeTimeout = TimeSpan.FromSeconds(15)",
+            programSource);
+        Assert.Contains(
+            "Database initialization failed; continuing with discovery error handling",
+            programSource);
     }
 
     [Fact]
@@ -109,7 +135,9 @@ public sealed class SessionReservationStabilityTests
         Assert.Contains("Retry", razorSource);
         Assert.Contains("The session has been paused", razorSource);
         Assert.Contains("Resume", razorSource);
-        Assert.Contains("location.reload()", scriptSource);
+        Assert.Contains("reloadOnceForRecovery", scriptSource);
+        Assert.Contains("sessionStorage", scriptSource);
+        Assert.Contains("30 * 1000", scriptSource);
         Assert.Contains("visibilitychange", scriptSource);
         Assert.Contains("resumeCircuit", scriptSource);
     }

@@ -86,7 +86,7 @@ public partial class PageBase : IDisposable
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        if (!firstRender || _timeZoneInitialized)
+        if (!firstRender || _timeZoneInitialized || !RendererInfo.IsInteractive)
         {
             return;
         }

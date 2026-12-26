@@ -15,6 +15,7 @@ public class Connection
     public string DataBaseName { get; set; } = string.Empty;
     public string User { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+    public bool IntegratedSecurity { get; set; } = false;
     public DataBaseKinds DataBaseKind { get; set; } = DataBaseKinds.SQLServer;
 
     public static Connection CurrentConnection { get; set; }
@@ -37,7 +38,9 @@ public class Connection
         return DataBaseKind switch
         {
             DataBaseKinds.SQLServer =>
-                $"Server={Server};Database={DataBaseName};User Id={User};Password={Password};TrustServerCertificate=True;",
+                !IntegratedSecurity && !string.IsNullOrWhiteSpace(User)
+                    ? $"Server={Server};Database={DataBaseName};User Id={User};Password={Password};TrustServerCertificate=True;"
+                    : $"Server={Server};Database={DataBaseName};Integrated Security=True;TrustServerCertificate=True;",
             DataBaseKinds.MySql =>
                 $"Server={Server};Database={DataBaseName};Uid={User};Pwd={Password};Default Command Timeout={command_timeout};",
             DataBaseKinds.PostgreSQL =>
