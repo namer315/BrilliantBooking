@@ -3,9 +3,9 @@
 
 @if (!IsAuthenticated)
 {
-    <button type="button" @onclick="NavigateToLogin" aria-label="Log in" class="min-h-11 px-4 py-1.5 rounded-full bg-apple-blue text-white text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-apple-blue/30 hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-apple-blue">
+    <button type="button" @onclick="NavigateToLogin" aria-label="Log in" class="public-layout-login min-h-11 px-4 py-1.5 rounded-full bg-apple-blue text-white text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-apple-blue/30 hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-apple-blue">
         <i class="fa-solid fa-right-to-bracket w-3.5 h-3.5"></i>
-        <span>Log in</span>
+        <span class="public-layout-login-label">Log in</span>
     </button>
 }
 else

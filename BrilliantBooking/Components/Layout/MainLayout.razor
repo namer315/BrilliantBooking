@@ -3,24 +3,24 @@
 @using Data.Managers
 @inherits LayoutComponentBase
 
-<div class="min-h-screen flex flex-col antialiased selection:bg-apple-blue selection:text-white">
+<div class="public-layout flex flex-col antialiased selection:bg-apple-blue selection:text-white">
     <SiteHeader />
 
-    <main class="flex-grow w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main class="public-layout-main flex-grow">
         @Body
     </main>
+
+    <footer class="mt-auto border-t border-stone-200 dark:border-stone-800 py-6 text-center text-xs text-stone-500">
+        <div class="public-layout-footer-inner mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 Tableau Reserve Inc. Engineered with Apple Human Interface Guidelines.</p>
+            <div class="flex space-x-4 text-stone-400">
+                <a href="/Support" class="hover:underline">Concierge Support</a>
+            </div>
+        </div>
+    </footer>
 </div>
 
 <CommonComponents />
-
-<footer class="mt-auto border-t border-stone-200 dark:border-stone-800 py-6 text-center text-xs text-stone-500">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p>© 2026 Tableau Reserve Inc. Engineered with Apple Human Interface Guidelines.</p>
-        <div class="flex space-x-4 text-stone-400">
-            <a href="/Support" class="hover:underline">Concierge Support</a>
-        </div>
-    </div>
-</footer>
 
 
 @code {

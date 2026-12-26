@@ -1,8 +1,63 @@
 html, body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
-html, body { margin: 0; min-height: 100%; }
+.public-layout {
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: clip;
+}
+
+.public-layout-main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.public-layout-header-inner {
+    width: 100%;
+    padding-inline: clamp(16px, 2.5vw, 36px);
+}
+
+.public-layout-footer-inner {
+    width: 100%;
+    padding-inline: clamp(16px, 2.5vw, 36px);
+}
+
+@media (max-width: 639.98px) {
+    .public-layout-saved-label,
+    .public-layout-login-label {
+        display: none;
+    }
+
+    .public-layout-actions {
+        gap: 0.5rem;
+    }
+
+    .public-layout-actions > :not([hidden]) ~ :not([hidden]) {
+        margin-left: 0;
+    }
+
+    .public-layout-actions > :not(.public-layout-saved-label) {
+        flex-shrink: 0;
+    }
+
+    .public-layout-login {
+        min-width: 44px;
+        justify-content: center;
+        padding-inline: 10px;
+    }
+}
+
+@media (max-width: 400px) {
+    .public-layout-brand-reserve {
+        display: none;
+    }
+}
 .sf-slideshow { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .sf-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .sf-slide.active { opacity: 1; }
@@ -96,8 +151,10 @@ h1:focus {
 }
 
 .tr-discovery {
-    width: min(1180px, 100%);
-    margin: 0 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-inline: clamp(16px, 2.5vw, 36px);
     color: var(--tr-ink);
     background: var(--tr-paper);
 }
