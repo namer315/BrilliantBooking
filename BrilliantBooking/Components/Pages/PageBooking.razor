@@ -90,10 +90,11 @@
                                     @for (var offset = 0; offset < DateStripDayCount; offset++)
                                     {
                                         var dayOffset = offset;
-                                        var stripDate = GetShortcutDate(dayOffset);
-                                        <button type="button" class="reservation-date-card @(IsDateShortcutSelected(dayOffset) ? "selected" : "")"
-                                                aria-pressed="@IsDateShortcutSelected(dayOffset)"
-                                                @onclick="() => RunAvailabilityUpdateAsync(() => SelectDateShortcut(dayOffset))">
+                                        var stripDate = GetStripDate(dayOffset);
+                                        var stripSelected = Booking.FromDateTimeLocal.Date == stripDate.Date;
+                                        <button type="button" class="reservation-date-card @(stripSelected ? "selected" : "")"
+                                                aria-pressed="@stripSelected"
+                                                @onclick="() => RunAvailabilityUpdateAsync(() => SelectDateStripDay(dayOffset))">
                                             <span class="reservation-date-weekday">@(dayOffset == 0 ? "Today" : stripDate.ToString("ddd"))</span>
                                             <span class="reservation-date-day">@stripDate.Day</span>
                                             <span class="reservation-date-month">@stripDate.ToString("MMM")</span>

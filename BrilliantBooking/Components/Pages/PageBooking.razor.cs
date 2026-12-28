@@ -52,6 +52,17 @@ public partial class PageBooking
 
     private void ToggleFloorPlan() => _floorPlanExpanded = !_floorPlanExpanded;
 
+    // Presentation-only: sequential day strip (today + n days) in the restaurant
+    // timezone. Unlike GetShortcutDate(2) ("This Friday"), the strip stays in
+    // chronological order; selection still flows through OnFromDateChanged.
+    private DateTime GetStripDate(int offset) => GetShortcutDate(0).AddDays(offset);
+
+    private async Task SelectDateStripDay(int offset)
+    {
+        DateTime stripDate = GetStripDate(offset);
+        await OnFromDateChanged(stripDate.Date + Booking.FromDateTimeLocal.TimeOfDay);
+    }
+
     public sealed record DiningTimeSlot(
         TimeOnly Start ,
         DateTime End ,

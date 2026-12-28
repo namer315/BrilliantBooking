@@ -48,6 +48,7 @@
 .reservation-progress .done b { border-color: #cbd9cd; background: var(--green-light); color: var(--green); }
 .reservation-progress > i { flex: 1; max-width: 65px; height: 1px; background: #d9ddd6; }
 .reservation-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+.reservation-sections { min-width: 0; }
 .reservation-panel, .reservation-summary { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 18px 55px rgba(34, 47, 39, .09); }
 .reservation-panel { margin-bottom: 16px; padding: 25px; }
 .reservation-section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
@@ -141,7 +142,7 @@
 
 /* ---------- Tablet: 768px - 1023px ---------- */
 @media (max-width: 1023px) {
-    .reservation-layout { grid-template-columns: 1fr; }
+    .reservation-layout { grid-template-columns: minmax(0, 1fr); }
     .reservation-summary { position: static; grid-row: 1; }
 }
 
@@ -264,13 +265,13 @@
     .reservation-date-card.selected .reservation-date-month { color: #fff; }
 
     /* Native date input + shortcut chips are replaced by the strip; calendar stays */
-    .reservation-date-control label,
-    .reservation-date-control input,
-    .reservation-shortcuts { display: none; }
+    .reservation-fields .reservation-date-control label,
+    .reservation-fields .reservation-date-control input,
+    .reservation-fields .reservation-shortcuts { display: none; }
     .reservation-calendar { margin-top: 0; font-size: 13px; }
     .reservation-calendar summary { min-height: 44px; display: inline-flex; align-items: center; }
 
-    .reservation-controls { grid-template-columns: 1fr; gap: 14px; }
+    .reservation-controls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
     .reservation-full { grid-column: auto; }
 
     /* Touch-friendly guest counter */
@@ -284,7 +285,8 @@
     .reservation-slot span, .reservation-slot small { display: none; }
     .reservation-slot strong { font-size: 14px; }
     .reservation-slot.selected:not(:disabled) { background: var(--booking-primary); border-color: var(--booking-primary); }
-    .reservation-time-inputs { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .reservation-time-inputs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .reservation-time-inputs input { min-width: 0; }
 
     /* Compact expandable floor plan */
     .reservation-table-toggle {
@@ -393,17 +395,17 @@
     }
 }
 
-:global(.dark) .reservation-page { --ink: #f1f4ef; --muted: #c0c9bd; --green: #9ac7a9; --green-light: #263d30; --paper: #1c2820; --line: #39483c; --booking-surface: #1c2820; --booking-text: #f1f4ef; --booking-muted: #aeb8ac; --booking-border: #39483c; color: var(--ink); }
-:global(.dark) .reservation-primary { background: #315b46; color: white; }
-:global(.dark) .reservation-floor, :global(.dark) .reservation-table-choice, :global(.dark) .reservation-success-details > div { background: #29362c; border-color: #435345; }
-:global(.dark) .reservation-fields input:not([type="checkbox"]), :global(.dark) .reservation-fields textarea, :global(.dark) .reservation-party, :global(.dark) .reservation-shortcuts button, :global(.dark) .reservation-choices button, :global(.dark) .reservation-floor-tabs button, :global(.dark) .reservation-slot { border-color: #59675b; background: #29362c; color: #f1f4ef; }
-:global(.dark) .reservation-slot.selected:not(:disabled), :global(.dark) .reservation-floor-tabs button.active, :global(.dark) .reservation-choices button.selected { background: #315b46; color: white; }
-:global(.dark) .reservation-table.selected { background: #564729; }
-:global(.dark) .reservation-table:disabled { background: #39423a; color: #bbc4ba; }
-:global(.dark) .reservation-party button { background: #39483c; }
-:global(.dark) .booking-mobile-back, :global(.dark) .booking-restaurant-card, :global(.dark) .reservation-date-card, :global(.dark) .reservation-table-toggle, :global(.dark) .booking-action-bar { background: #1c2820; border-color: #39483c; }
-:global(.dark) .reservation-date-card.selected { background: #315b46; border-color: #315b46; }
-:global(.dark) .booking-action-button { background: #315b46; }
-:global(.dark) .booking-action-button:hover:not(:disabled) { background: #3d6b52; }
-:global(.dark) .reservation-date-card:disabled { background: #29362c; }
-:global(.dark) .reservation-slot:disabled { background: #29362c; color: #8b958b; }
+.dark .reservation-page { --ink: #f1f4ef; --muted: #c0c9bd; --green: #9ac7a9; --green-light: #263d30; --paper: #1c2820; --line: #39483c; --booking-surface: #1c2820; --booking-text: #f1f4ef; --booking-muted: #aeb8ac; --booking-border: #39483c; color: var(--ink); }
+.dark .reservation-primary { background: #315b46; color: white; }
+.dark .reservation-floor, .dark .reservation-table-choice, .dark .reservation-success-details > div { background: #29362c; border-color: #435345; }
+.dark .reservation-fields input:not([type="checkbox"]), .dark .reservation-fields textarea, .dark .reservation-party, .dark .reservation-shortcuts button, .dark .reservation-choices button, .dark .reservation-floor-tabs button, .dark .reservation-slot { border-color: #59675b; background: #29362c; color: #f1f4ef; }
+.dark .reservation-slot.selected:not(:disabled), .dark .reservation-floor-tabs button.active, .dark .reservation-choices button.selected { background: #315b46; color: white; }
+.dark .reservation-table.selected { background: #564729; }
+.dark .reservation-table:disabled { background: #39423a; color: #bbc4ba; }
+.dark .reservation-party button { background: #39483c; }
+.dark .booking-mobile-back, .dark .booking-restaurant-card, .dark .reservation-date-card, .dark .reservation-table-toggle, .dark .booking-action-bar { background: #1c2820; border-color: #39483c; }
+.dark .reservation-date-card.selected { background: #315b46; border-color: #315b46; }
+.dark .booking-action-button { background: #315b46; }
+.dark .booking-action-button:hover:not(:disabled) { background: #3d6b52; }
+.dark .reservation-date-card:disabled { background: #29362c; }
+.dark .reservation-slot:disabled { background: #29362c; color: #8b958b; }
