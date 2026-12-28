@@ -87,7 +87,7 @@ public class BookingUiStateService
     {
         try
         {
-            string[] values = await js.InvokeAsync<string[]>("tableauFavorites.get");
+            string[] values = await js.InvokeAsync<string[]>("mySpotFavorites.get");
             GuidFavorites.Clear();
             foreach (string value in values ?? Array.Empty<string>())
             {
@@ -109,7 +109,7 @@ public class BookingUiStateService
         try
         {
             await js.InvokeVoidAsync(
-                "tableauFavorites.set",
+                "mySpotFavorites.set",
                 GuidFavorites.Select(id => id.ToString()).ToArray());
         }
         catch (JSException)

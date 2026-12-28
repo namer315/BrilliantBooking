@@ -26,8 +26,8 @@ window.removeCookie = function (name) {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
 };
 
-window.tableauFavorites = {
-    key: 'tableau-reserve:favorites',
+window.mySpotFavorites = {
+    key: 'my-spot:favorites',
     get: function () {
         try {
             const value = localStorage.getItem(this.key);

@@ -54,7 +54,7 @@ html, body {
 }
 
 @media (max-width: 400px) {
-    .public-layout-brand-reserve {
+    .public-layout-brand-myspot {
         display: none;
     }
 }
@@ -137,7 +137,7 @@ h1:focus {
     text-align: start;
 }
 
-/* Tableau Reserve discovery experience */
+/* My Spot discovery experience */
 :root {
     --tr-ink: #24221f;
     --tr-muted: #737069;

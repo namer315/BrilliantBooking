@@ -3,7 +3,7 @@
 @rendermode @(new InteractiveServerRenderMode(false))
 @using Data.VO.Operations
 
-<PageTitle>@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "Reserve a Table" : $"Reserve at {Booking.Restaurant.Name}") - Tableau Reserve</PageTitle>
+<PageTitle>@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "Reserve a Table" : $"Reserve at {Booking.Restaurant.Name}") - My Spot</PageTitle>
 
 @if (IsCustomer)
 {
