@@ -25,6 +25,11 @@ public partial class PageExploreList
     private Dictionary<Guid, IReadOnlyList<TimeSpan>> _availability = new();
     private HashSet<Guid> _availabilityUnavailable = new();
     private bool _isSearching;
+    private CancellationTokenSource? _searchCts;
+    private CancellationTokenSource? _availabilityCts;
+    private int _searchVersion;
+    private int _availabilityVersion;
+    private TimeZoneInfo? _availabilityZone;
     private bool IsLocating;
     private bool _showPreferences;
     private string LocationStatus = string.Empty;
@@ -113,6 +118,13 @@ public partial class PageExploreList
             await UiState.InitializeGuidFavoritesAsync(JS);
             StateHasChanged();
         }
+
+        if (RendererInfo.IsInteractive
+            && RestaurantLsit.Count > 0
+            && !ReferenceEquals(_availabilityZone, TimeZoneInfo))
+        {
+            _ = LoadAvailabilityAsync(RestaurantLsit.Select(restaurant => restaurant.Id).ToArray());
+        }
     }
 
     private void OnUiStateChanged() => InvokeAsync(StateHasChanged);
@@ -135,62 +147,155 @@ public partial class PageExploreList
         await dgSearch();
     }
 
-    private async Task dgSearch()
+    private async Task dgSearch(bool append = false)
     {
         if (_isSearching)
             return;
 
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        CancellationToken cancellationToken = _searchCts.Token;
+        int searchVersion = ++_searchVersion;
+
+        if (!append)
+            Search.PageNumber = 1;
+
+        _availabilityCts?.Cancel();
+        _availabilityCts?.Dispose();
+        _availabilityCts = null;
+        _availabilityVersion++;
+
         _isSearching = true;
         _searchError = null;
-        _availability = new Dictionary<Guid, IReadOnlyList<TimeSpan>>();
-        _availabilityUnavailable.Clear();
+        if (!append)
+        {
+            _availability = new Dictionary<Guid, IReadOnlyList<TimeSpan>>();
+            _availabilityUnavailable.Clear();
+        }
 
         try
         {
-            RestaurantLsit = await _fdm.GetRestaurantLsitBy(Search);
+            IList<RestaurantVO> nextRestaurants =
+                await _fdm.GetRestaurantLsitBy(Search, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (searchVersion != _searchVersion)
+                return;
+
+            if (append)
+            {
+                IList<RestaurantVO> combined = RestaurantLsit.ToList();
+                foreach (RestaurantVO restaurant in nextRestaurants)
+                {
+                    if (!combined.Any(existing => existing.Id == restaurant.Id))
+                        combined.Add(restaurant);
+                }
+                RestaurantLsit = combined;
+            }
+            else
+            {
+                RestaurantLsit = nextRestaurants;
+            }
+
             _isSearching = false;
             await InvokeAsync(StateHasChanged);
             if (RendererInfo.IsInteractive)
             {
-                _ = LoadAvailabilityAsync();
+                _ = LoadAvailabilityAsync(nextRestaurants.Select(restaurant => restaurant.Id).ToArray());
             }
+        }
+        catch (OperationCanceledException)
+        {
+            if (searchVersion == _searchVersion)
+                RestaurantLsit = append ? RestaurantLsit : new List<RestaurantVO>();
         }
         catch (Exception ex)
         {
-            RestaurantLsit = new List<RestaurantVO>();
-            _searchError = "Restaurant search could not be completed. Try the manual search again.";
+            if (searchVersion == _searchVersion)
+            {
+                if (!append)
+                    RestaurantLsit = new List<RestaurantVO>();
+                _searchError = "Restaurant search could not be completed. Try the manual search again.";
+            }
             System.Diagnostics.Debug.WriteLine($"Restaurant search failed: {ex.Message}");
         }
         finally
         {
-            _isSearching = false;
+            if (searchVersion == _searchVersion)
+                _isSearching = false;
         }
     }
 
-    private async Task LoadAvailabilityAsync()
+    private async Task LoadAvailabilityAsync(IReadOnlyList<Guid> restaurantIds)
     {
-        await Task.WhenAll(RestaurantLsit.Select(LoadRestaurantAvailabilityAsync));
-    }
+        Guid[] ids = restaurantIds
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
 
-    private async Task LoadRestaurantAvailabilityAsync(RestaurantVO restaurant)
-    {
+        if (ids.Length == 0)
+            return;
+
+        _availabilityCts?.Cancel();
+        _availabilityCts?.Dispose();
+        _availabilityCts = new CancellationTokenSource();
+        CancellationToken cancellationToken = _availabilityCts.Token;
+        int availabilityVersion = ++_availabilityVersion;
+        _availabilityZone = TimeZoneInfo;
+
         try
         {
-            IList<TimeSpan> times = await _bookingFdm.GetAvailableStartTimesForRestaurant(
-                restaurant.Id,
+            IReadOnlyDictionary<Guid, IList<TimeSpan>> availability =
+                await _bookingFdm.GetAvailableStartTimesForRestaurants(
+                ids,
                 _searchDate,
                 _partySize,
                 TimeSpan.FromHours(1),
-                TimeZoneInfo).WaitAsync(TimeSpan.FromSeconds(5));
+                TimeZoneInfo,
+                cancellationToken).WaitAsync(TimeSpan.FromSeconds(5));
 
-            _availability[restaurant.Id] = times.ToArray();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (availabilityVersion != _availabilityVersion)
+                return;
+
+            foreach (Guid id in ids)
+            {
+                if (availability.TryGetValue(id, out IList<TimeSpan>? times))
+                    _availability[id] = times.ToArray();
+                else
+                    _availabilityUnavailable.Add(id);
+            }
+        }
+        catch (Exception ex) when (
+            ex is OperationCanceledException
+            or TimeoutException)
+        {
+            if (availabilityVersion == _availabilityVersion)
+            {
+                foreach (Guid id in ids)
+                    _availabilityUnavailable.Add(id);
+            }
         }
         catch
         {
-            _availabilityUnavailable.Add(restaurant.Id);
+            if (availabilityVersion == _availabilityVersion)
+            {
+                foreach (Guid id in ids)
+                    _availabilityUnavailable.Add(id);
+            }
         }
 
-        await InvokeAsync(StateHasChanged);
+        if (availabilityVersion == _availabilityVersion)
+            await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadMore()
+    {
+        if (_isSearching || Search.PageNumber >= Search.PageCount)
+            return;
+
+        Search.PageNumber++;
+        await dgSearch(append: true);
     }
 
     public async Task Reset()
@@ -211,6 +316,7 @@ public partial class PageExploreList
         _partySize = 2;
         _showPreferences = false;
         LocationStatus = string.Empty;
+        Search.PageNumber = 1;
         await dgSearch();
     }
 
@@ -485,6 +591,10 @@ public partial class PageExploreList
 
     public override void Dispose()
     {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _availabilityCts?.Cancel();
+        _availabilityCts?.Dispose();
         UiState.Changed -= OnUiStateChanged;
         SiteService.OnSearch = null;
         base.Dispose();

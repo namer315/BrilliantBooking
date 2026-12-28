@@ -33,6 +33,21 @@ public class BookingFDM
             diningDuration,
             zone);
 
+    public async Task<IReadOnlyDictionary<Guid, IList<TimeSpan>>> GetAvailableStartTimesForRestaurants(
+        IReadOnlyList<Guid> restaurantIds,
+        DateOnly date,
+        int partySize,
+        TimeSpan? diningDuration,
+        TimeZoneInfo zone,
+        CancellationToken cancellationToken = default)
+        => await _be.GetAvailableStartTimesForRestaurants(
+            restaurantIds,
+            date,
+            partySize,
+            diningDuration,
+            zone,
+            cancellationToken);
+
     public async Task<IList<BookingVO>> GetBookingBy(BookingSH search)
         => await _be.GetBookingBy(search);
 

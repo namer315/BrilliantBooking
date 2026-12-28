@@ -195,15 +195,16 @@ public class BookingMap : EntityBaseWithIdCodeMapping<BookingVO>
     {
         Map(x => x.Reference).Length(int.MaxValue);
         //Map(x => x.Date).Not.Nullable();
-        Map(x => x.FromDateTimeUTC);
-        Map(x => x.ToDateTimeUTC);
+        Map(x => x.FromDateTimeUTC).Index("IX_Bookings_FromDateTimeUTC");
+        Map(x => x.ToDateTimeUTC).Index("IX_Bookings_ToDateTimeUTC");
         //Map(x => x.FromTime).Not.Nullable();
         //Map(x => x.ToTime).Not.Nullable();
         Map(x => x.GuestCount).Not.Nullable();
         Map(x => x.Status)
             .CustomType<EnumStringType<BookingVO.BookingStatus>>()
             .Length(50)
-            .Not.Nullable();
+            .Not.Nullable()
+            .Index("IX_Bookings_Status");
 
         Map(x => x.Occasion).Length(100).Not.Nullable();
         Map(x => x.DietaryRequirements).Length(1000).Nullable();

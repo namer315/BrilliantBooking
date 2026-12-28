@@ -1,7 +1,10 @@
-﻿using Data.Search;
+﻿using Data.DTO;
+using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Restaurant;
 using NHibernate;
+using System.Collections;
+using System.Collections.Generic;
 using static Data.VO.MenuVO;
 
 namespace Data.DAO;
@@ -172,5 +175,51 @@ public class BookingDAO : NHibernateRepository
         ";
 
         return await RunHQLAsync<BookingVO>(query , parameters , search);
+    }
+
+    public virtual async Task<IList<BookingAvailabilityDTO>> GetBookingAvailabilityBy(
+        IReadOnlyList<Guid> restaurantIds,
+        DateTime fromUtc,
+        DateTime toUtc,
+        IList<BookingVO.BookingStatus> statuses)
+    {
+        if (restaurantIds is not { Count: > 0 })
+        {
+            return Array.Empty<BookingAvailabilityDTO>();
+        }
+
+        Guid[] ids = restaurantIds.Distinct().ToArray();
+        IQuery query = Session.CreateQuery(@"
+            SELECT restaurant.Id,
+                   bookingTable.Id,
+                   booking.FromDateTimeUTC,
+                   booking.ToDateTimeUTC
+            FROM BookingVO booking
+                LEFT JOIN booking.Restaurant restaurant
+                LEFT JOIN booking.BookingTable bookingTable
+            WHERE restaurant.Id in (:restaurantIds)
+              AND booking.FromDateTimeUTC < :toUtc
+              AND booking.ToDateTimeUTC > :fromUtc
+              AND booking.Status in (:statuses)
+        ")
+            .SetParameterList("restaurantIds", ids)
+            .SetParameter("fromUtc", fromUtc)
+            .SetParameter("toUtc", toUtc)
+            .SetParameterList("statuses", statuses);
+
+        IList rows = await query.ListAsync();
+        var result = new List<BookingAvailabilityDTO>(rows.Count);
+        foreach (object[] row in rows)
+        {
+            result.Add(new BookingAvailabilityDTO
+            {
+                RestaurantId = (Guid)row[0],
+                TableId = row[1] is Guid tableId ? tableId : null,
+                FromDateTimeUTC = (DateTime)row[2],
+                ToDateTimeUTC = (DateTime)row[3]
+            });
+        }
+
+        return result;
     }
 }

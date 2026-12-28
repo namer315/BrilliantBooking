@@ -28,7 +28,16 @@ public class RestaurantBE
 
     public async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
     {
-        IList rawData = await _dao.GetRestaurantListBy(search);
+        return await GetRestaurantLsitBy(search, CancellationToken.None);
+    }
+
+    public async Task<IList<RestaurantVO>> GetRestaurantLsitBy(
+        RestaurantSH search,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IList rawData = await _dao.GetRestaurantListBy(search, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         IList<RestaurantVO> restaurantList = new List<RestaurantVO>();
         bool returnedEntities = false;
         foreach (object item in rawData)

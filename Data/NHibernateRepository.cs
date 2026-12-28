@@ -71,6 +71,35 @@ public class NHibernateRepository
         session?.Dispose();
     }
 
+    public static async Task<T> RunWithDedicatedSessionAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var sessionFactory = NHibernateSessionFactory.SessionFactory;
+        if (sessionFactory is null || sessionFactory.IsClosed)
+        {
+            throw new InvalidOperationException("The NHibernate session factory is not initialized or has been closed.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ISession previousSession = _session.Value;
+        ISession dedicatedSession = sessionFactory.OpenSession();
+        _session.Value = dedicatedSession;
+
+        try
+        {
+            return await operation().ConfigureAwait(false);
+        }
+        finally
+        {
+            _session.Value = previousSession;
+            dedicatedSession.Dispose();
+        }
+    }
+
     /// <summary>
     /// Gets a dedicated session for an async operation
     /// </summary>
@@ -433,6 +462,32 @@ public class NHibernateRepository
         q.SetMaxResults(pagination.PageSize);     // use model property
 
         return await q.ListAsync<T>();
+    }
+
+    public async Task<IList<T>> RunHQLAsync<T>(
+        string hqlQuery,
+        IList<(string, object)> parameters,
+        Pagination pagination,
+        CancellationToken cancellationToken) where T : EntityBase
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var currentSession = GetSession();
+        using var transaction = currentSession.BeginTransaction();
+
+        IQuery countQuery = currentSession.CreateQuery(ToCountQuery(hqlQuery));
+        BindHqlParameters(countQuery, parameters);
+        pagination.TotalRecords = await countQuery.UniqueResultAsync<long>(cancellationToken).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IQuery q = currentSession.CreateQuery(hqlQuery);
+        BindHqlParameters(q, parameters);
+
+        q.SetFirstResult(pagination.Offset);
+        q.SetMaxResults(pagination.PageSize);
+
+        return await q.ListAsync<T>(cancellationToken).ConfigureAwait(false);
     }
     private static void BindHqlParameters(IQuery query , IEnumerable<(string , object)> parameters)
     {

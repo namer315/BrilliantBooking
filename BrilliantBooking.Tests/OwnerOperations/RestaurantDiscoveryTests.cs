@@ -65,7 +65,16 @@ public sealed class RestaurantDiscoveryTests
             detailPageSource);
 
         Assert.Contains("RendererInfo.IsInteractive", listCodeSource);
-        Assert.Contains("Task.WhenAll(RestaurantLsit.Select(LoadRestaurantAvailabilityAsync))", listCodeSource);
+        Assert.Contains(
+            "GetAvailableStartTimesForRestaurants",
+            listCodeSource);
+        Assert.DoesNotContain("Task.WhenAll", listCodeSource);
+        Assert.DoesNotContain(
+            "LoadRestaurantAvailabilityAsync",
+            listCodeSource);
+        Assert.DoesNotContain(
+            "GetAvailableStartTimesForRestaurant(",
+            listCodeSource);
         Assert.Contains("Restaurant discovery is temporarily unavailable.", listCodeSource);
 
         string pageBaseSource = File.ReadAllText(
@@ -108,6 +117,63 @@ public sealed class RestaurantDiscoveryTests
 
         search.OnChange();
         Assert.Equal(1, callbackCount);
+    }
+
+    [Fact]
+    public void RestaurantSH_DefaultPageAndSortingState_AreStable()
+    {
+        var search = new RestaurantSH();
+
+        Assert.Equal(1, search.PageNumber);
+        Assert.Equal(10, search.PageSize);
+        Assert.Equal(0, search.Offset);
+        Assert.Equal(0, search.TotalRecords);
+        Assert.Equal(0, search.PageCount);
+    }
+
+    [Fact]
+    public void PageExploreList_LoadMoreAndCancellationState_PreventStaleUpdates()
+    {
+        string source = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExploreList.razor.cs"));
+
+        Assert.Contains("if (_isSearching || Search.PageNumber >= Search.PageCount)", source);
+        Assert.Contains("Search.PageNumber++;", source);
+        Assert.Contains("dgSearch(append: true)", source);
+        Assert.Contains("if (!combined.Any(existing => existing.Id == restaurant.Id))", source);
+        Assert.Contains("_searchCts?.Cancel();", source);
+        Assert.Contains("_searchCts?.Dispose();", source);
+        Assert.Contains("_availabilityCts?.Cancel();", source);
+        Assert.Contains("searchVersion != _searchVersion", source);
+        Assert.Contains("availabilityVersion != _availabilityVersion", source);
+        Assert.Contains("ThrowIfCancellationRequested()", source);
+    }
+
+    [Fact]
+    public void PageExploreList_RestaurantCard_ShowsAvailabilityBeforeLocation()
+    {
+        string source = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageExploreList.razor"));
+
+        int availabilityIndex = source.IndexOf(
+            "<div class=\"tr-times\">",
+            StringComparison.Ordinal);
+        int locationIndex = source.IndexOf(
+            "<div class=\"tr-facts\">",
+            StringComparison.Ordinal);
+
+        Assert.True(availabilityIndex >= 0);
+        Assert.True(locationIndex > availabilityIndex);
     }
 
     [Fact]
@@ -160,7 +226,7 @@ public sealed class RestaurantDiscoveryTests
                 {
                     Guid.NewGuid(), "Venue A", "Camps Bay", "88 Victoria Rd",
                     "Badge", "Description", "Parking", (short)3,
-                    null, null
+                    null!, null!
                 }
             }
         };
@@ -170,6 +236,34 @@ public sealed class RestaurantDiscoveryTests
 
         var restaurant = Assert.Single(restaurants);
         Assert.Null(restaurant.Owner);
+    }
+
+    [Fact]
+    public async Task RestaurantBE_GetRestaurantLsitBy_ExistingEntityRowsRemainMappedWithoutReconstruction()
+    {
+        var restaurantId = Guid.NewGuid();
+        var entity = new RestaurantVO
+        {
+            Id = restaurantId,
+            Name = "Entity Venue",
+            Location = "Sea Point",
+            Address = "1 Beach Road"
+        };
+        var dao = new RecordingRestaurantDao
+        {
+            RawRows = new ArrayList { entity }
+        };
+        var photoDao = new RecordingRestaurantPhotoDao();
+        var sut = new RestaurantBE(dao, photoDao);
+
+        IList<RestaurantVO> restaurants =
+            await sut.GetRestaurantLsitBy(new RestaurantSH());
+
+        var returned = Assert.Single(restaurants);
+        Assert.Same(entity, returned);
+        Assert.Equal("Entity Venue", returned.Name);
+        Assert.Equal(1, photoDao.BulkCallCount);
+        Assert.Equal(0, photoDao.PerRestaurantCallCount);
     }
 
     [Fact]
@@ -189,6 +283,33 @@ public sealed class RestaurantDiscoveryTests
         Assert.Contains("search.Cuisine is not null", source);
         Assert.Contains("cuisine.Id = :cuisineId", source);
         Assert.Contains("ORDER BY restaurant.Name", source);
+        Assert.Contains(
+            "ORDER BY restaurant.Rating DESC, restaurant.Name, restaurant.Id",
+            source);
+        Assert.Contains(
+            "ORDER BY restaurant.PriceLevel, restaurant.Name, restaurant.Id",
+            source);
+        Assert.Contains("search.Sort switch", source);
+    }
+
+    [Fact]
+    public void FdmContracts_ExposeBatchAvailabilityAndCancellationSearchApis()
+    {
+        string restaurantFdmSource = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "FDM", "RestaurantFDM.cs"));
+        string bookingFdmSource = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "FDM", "BookingFDM.cs"));
+
+        Assert.Contains(
+            "GetRestaurantLsitBy(",
+            restaurantFdmSource);
+        Assert.Contains("CancellationToken cancellationToken", restaurantFdmSource);
+        Assert.Contains(
+            "GetAvailableStartTimesForRestaurants",
+            bookingFdmSource);
+        Assert.Contains(
+            "GetAvailableStartTimesForRestaurant",
+            bookingFdmSource);
     }
 
     [Fact]
@@ -221,7 +342,10 @@ public sealed class RestaurantDiscoveryTests
         Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.CuisineList)", restaurantDaoSource);
         Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.PhotoList)", restaurantDaoSource);
         Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.ReviewList)", restaurantDaoSource);
-        Assert.Contains("GetRestaurantForAvailabilityBy(restaurantId)", availabilitySource);
+        Assert.Contains("GetAvailableStartTimesForRestaurants", availabilitySource);
+        Assert.Contains("GetRestaurantsForAvailabilityBy", availabilitySource);
+        Assert.Contains("GetBookingAvailabilityBy", availabilitySource);
+        Assert.DoesNotContain("GetRestaurantForAvailabilityBy(restaurantId)", availabilitySource);
         Assert.Contains("NHibernateUtil.InitializeAsync(restaurant.OpeningHourList)", restaurantDaoSource);
         Assert.Contains("NHibernateUtil.InitializeAsync(floor.TableList)", restaurantDaoSource);
         Assert.Contains("/api/restaurants/photos/", detailPageSource);
@@ -310,11 +434,19 @@ public sealed class RestaurantDiscoveryTests
 
     private sealed class RecordingRestaurantPhotoDao : RestaurantPhotoDAO
     {
-        public int CallCount { get; private set; }
+        public int CallCount => PerRestaurantCallCount + BulkCallCount;
+        public int PerRestaurantCallCount { get; private set; }
+        public int BulkCallCount { get; private set; }
 
         public override Task<IList> GetRestaurantPhotos(RestaurantVO restaurant)
         {
-            CallCount++;
+            PerRestaurantCallCount++;
+            return Task.FromResult<IList>(new ArrayList());
+        }
+
+        public override Task<IList> GetRestaurantPhotos(IList<RestaurantVO> restaurants)
+        {
+            BulkCallCount++;
             return Task.FromResult<IList>(new ArrayList());
         }
     }

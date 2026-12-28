@@ -5,8 +5,53 @@ using NHibernate;
 
 namespace BrilliantBooking.Tests;
 
+[Collection(NHibernateStaticSessionTestCollection.Name)]
 public sealed class NHibernateRepositorySessionTests
 {
+    [Fact]
+    public async Task RunWithDedicatedSessionAsync_RestoresAmbientAndDisposesDedicatedSession()
+    {
+        var factoryField = typeof(NHibernateSessionFactory).GetField(
+            "_sessionFactory",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        var oldFactory = factoryField.GetValue(null);
+        var asyncLocal = GetAmbientSession();
+        var oldSession = asyncLocal.Value;
+
+        var previousSession = new Mock<ISession>();
+        previousSession.SetupGet(x => x.IsOpen).Returns(true);
+        var dedicatedSession = new Mock<ISession>();
+        dedicatedSession.SetupGet(x => x.IsOpen).Returns(true);
+
+        var factory = new Mock<ISessionFactory>();
+        factory.SetupGet(x => x.IsClosed).Returns(false);
+        factory.Setup(x => x.OpenSession()).Returns(dedicatedSession.Object);
+
+        try
+        {
+            factoryField.SetValue(null, factory.Object);
+            asyncLocal.Value = previousSession.Object;
+
+            string result = await NHibernateRepository.RunWithDedicatedSessionAsync(
+                async () =>
+                {
+                    Assert.Same(dedicatedSession.Object, asyncLocal.Value);
+                    await Task.Yield();
+                    return "completed";
+                });
+
+            Assert.Equal("completed", result);
+            Assert.Same(previousSession.Object, asyncLocal.Value);
+            dedicatedSession.Verify(x => x.Dispose(), Times.Once);
+            previousSession.Verify(x => x.Dispose(), Times.Never);
+        }
+        finally
+        {
+            asyncLocal.Value = oldSession!;
+            factoryField.SetValue(null, oldFactory);
+        }
+    }
+
     [Fact]
     public void CloseSession_DisposesAndClearsAmbientSession()
     {
@@ -105,4 +150,10 @@ public sealed class NHibernateRepositorySessionTests
 
         return (AsyncLocal<ISession>)field.GetValue(null)!;
     }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class NHibernateStaticSessionTestCollection
+{
+    public const string Name = "NHibernate static session tests";
 }

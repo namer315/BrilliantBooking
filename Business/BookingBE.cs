@@ -1,4 +1,5 @@
 ﻿using Business.Common;
+using Data;
 using Business.Extensions;
 using Data.DAO;
 using Data.DTO;
@@ -20,15 +21,22 @@ public class BookingBE
 {
     private static readonly ConcurrentDictionary<string, byte> PersistLocks = new();
     private readonly BookingDAO _dao;
+    private readonly RestaurantDAO _restaurantDao;
 
     public BookingBE()
-        : this(new BookingDAO())
+        : this(new BookingDAO(), new RestaurantDAO())
     {
     }
 
     public BookingBE(BookingDAO dao)
+        : this(dao, new RestaurantDAO())
+    {
+    }
+
+    public BookingBE(BookingDAO dao, RestaurantDAO restaurantDao)
     {
         _dao = dao ?? throw new ArgumentNullException(nameof(dao));
+        _restaurantDao = restaurantDao ?? throw new ArgumentNullException(nameof(restaurantDao));
     }
 
     public bool CanChangeBookingStatus(BookingVO booking , BookingStatus status)
@@ -294,32 +302,174 @@ public class BookingBE
         TimeSpan? diningDuration,
         TimeZoneInfo zone)
     {
-        if (restaurantId == Guid.Empty)
-            return Array.Empty<TimeSpan>();
+        IReadOnlyDictionary<Guid, IList<TimeSpan>> availability =
+            await GetAvailableStartTimesForRestaurants(
+                [restaurantId],
+                date,
+                partySize,
+                diningDuration,
+                zone);
 
-        RestaurantVO restaurant = await new RestaurantDAO().GetRestaurantForAvailabilityBy(restaurantId);
-        if (restaurant is null)
-            return Array.Empty<TimeSpan>();
+        return availability.TryGetValue(restaurantId, out IList<TimeSpan> times)
+            ? times
+            : Array.Empty<TimeSpan>();
+    }
+
+    public virtual async Task<IReadOnlyDictionary<Guid, IList<TimeSpan>>> GetAvailableStartTimesForRestaurants(
+        IReadOnlyList<Guid> restaurantIds,
+        DateOnly date,
+        int partySize,
+        TimeSpan? diningDuration,
+        TimeZoneInfo zone,
+        CancellationToken cancellationToken = default)
+    {
+        Guid[] ids = restaurantIds?
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray() ?? Array.Empty<Guid>();
+
+        Dictionary<Guid, IList<TimeSpan>> emptyResult = ids.ToDictionary(
+            id => id,
+            _ => (IList<TimeSpan>)Array.Empty<TimeSpan>());
+
+        if (ids.Length == 0)
+        {
+            return emptyResult;
+        }
+
+        if (partySize < 1)
+        {
+            return emptyResult;
+        }
 
         TimeSpan duration = diningDuration is { } requested
             && requested > TimeSpan.Zero
                 ? requested
                 : TimeSpan.FromHours(1);
+        TimeZoneInfo effectiveZone = zone ?? TimeZoneInfo.Local;
 
-        zone ??= TimeZoneInfo.Local;
+        return await NHibernateRepository.RunWithDedicatedSessionAsync(
+            async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
 
-        BookingVO booking = new()
+                IList<RestaurantAvailabilityDTO> restaurants =
+                    await _restaurantDao.GetRestaurantsForAvailabilityBy(ids);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                DateTime localDayStart = date.ToDateTime(TimeOnly.MinValue);
+                DateTime localDayEnd = localDayStart.AddDays(1);
+                DateTime utcDayStart = TimeZoneInfo.ConvertTimeToUtc(
+                    DateTime.SpecifyKind(localDayStart, DateTimeKind.Unspecified),
+                    effectiveZone);
+                DateTime utcDayEnd = TimeZoneInfo.ConvertTimeToUtc(
+                    DateTime.SpecifyKind(localDayEnd, DateTimeKind.Unspecified),
+                    effectiveZone);
+
+                IList<BookingAvailabilityDTO> bookings =
+                    await _dao.GetBookingAvailabilityBy(
+                        ids,
+                        utcDayStart,
+                        utcDayEnd,
+                        new List<BookingVO.BookingStatus>
+                        {
+                            BookingVO.BookingStatus.Active,
+                            BookingVO.BookingStatus.CheckedIn
+                        });
+                cancellationToken.ThrowIfCancellationRequested();
+
+                ILookup<Guid, BookingAvailabilityDTO> bookingsByRestaurant =
+                    bookings.ToLookup(booking => booking.RestaurantId);
+
+                Dictionary<Guid, IList<TimeSpan>> result = ids.ToDictionary(
+                    id => id,
+                    _ => (IList<TimeSpan>)Array.Empty<TimeSpan>());
+
+                foreach (RestaurantAvailabilityDTO restaurant in restaurants)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    result[restaurant.RestaurantId] = CalculateAvailableStartTimes(
+                        restaurant,
+                        bookingsByRestaurant[restaurant.RestaurantId].ToArray(),
+                        date,
+                        partySize,
+                        duration,
+                        effectiveZone);
+                }
+
+                return (IReadOnlyDictionary<Guid, IList<TimeSpan>>)result;
+            },
+            cancellationToken);
+    }
+
+    private static IList<TimeSpan> CalculateAvailableStartTimes(
+        RestaurantAvailabilityDTO restaurant,
+        IList<BookingAvailabilityDTO> bookingList,
+        DateOnly date,
+        int partySize,
+        TimeSpan duration,
+        TimeZoneInfo zone)
+    {
+        DateTime localDate = date.ToDateTime(TimeOnly.MinValue);
+        RestaurantHourAvailabilityDTO? openingHour =
+            restaurant.Hours.FirstOrDefault(hour => hour.Day == localDate.DayOfWeek);
+
+        if (openingHour?.IsClosed == true)
         {
-            Restaurant = restaurant,
-            GuestCount = partySize,
-            TimeZoneInfo = zone
-        };
+            return Array.Empty<TimeSpan>();
+        }
 
-        booking.SetFromDateTimeLocalWithDuration(
-            date.ToDateTime(TimeOnly.MinValue),
-            duration);
+        TimeSpan openingTime = openingHour?.OpenTime ?? TimeSpan.FromHours(10);
+        TimeSpan closingTime = openingHour?.CloseTime ?? TimeSpan.FromHours(22);
+        if (closingTime <= openingTime)
+        {
+            return Array.Empty<TimeSpan>();
+        }
 
-        return await GetAvailableStartTimes(booking, restaurant.FloorList, duration);
+        if (duration <= TimeSpan.Zero)
+        {
+            duration = TimeSpan.FromHours(1);
+        }
+
+        DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone);
+        var available = new List<TimeSpan>();
+
+        for (TimeSpan start = openingTime; start.Add(duration) <= closingTime; start += TimeSpan.FromMinutes(30))
+        {
+            DateTime startLocal = localDate + start;
+            if (startLocal <= localNow)
+            {
+                continue;
+            }
+
+            DateTime endLocal = startLocal.Add(duration);
+            DateTime startUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(startLocal, DateTimeKind.Unspecified),
+                zone);
+            DateTime endUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(endLocal, DateTimeKind.Unspecified),
+                zone);
+
+            bool hasAvailableTable = restaurant.Tables.Any(table =>
+            {
+                if (table.Capacity < partySize)
+                {
+                    return false;
+                }
+
+                return !bookingList.Any(existing =>
+                    existing.TableId == table.TableId
+                    && existing.FromDateTimeUTC < endUtc
+                    && existing.ToDateTimeUTC > startUtc);
+            });
+
+            if (hasAvailableTable)
+            {
+                available.Add(start);
+            }
+        }
+
+        return available;
     }
 
     private static int GetEffectiveCapacity(TableVO table)

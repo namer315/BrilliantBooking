@@ -18,7 +18,7 @@ public class FloorMap : EntityBaseWithNameMapping<FloorVO>
         Map(x => x.Description).Length(500).Nullable();
 
         //References(x => x.Restaurant , "Restaurant").Not.Nullable();
-        References(x => x.Restaurant , "Restaurant").Not.Nullable();
+        References(x => x.Restaurant , "Restaurant").Not.Nullable().Index("IX_Floors_RestaurantId");
 
         HasMany(x => x.TableList).KeyColumn("Floor").Inverse().Cascade.AllDeleteOrphan().LazyLoad();
 

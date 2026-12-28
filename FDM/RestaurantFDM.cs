@@ -30,6 +30,11 @@ public class RestaurantFDM
     public virtual async Task<IList<RestaurantVO>> GetRestaurantLsitBy(RestaurantSH search)
         => await _be.GetRestaurantLsitBy(search);
 
+    public virtual async Task<IList<RestaurantVO>> GetRestaurantLsitBy(
+        RestaurantSH search,
+        CancellationToken cancellationToken)
+        => await _be.GetRestaurantLsitBy(search, cancellationToken);
+
     public async Task<RestaurantVO> Persist(RestaurantVO restaurant)
         => await _be.Persist(restaurant);
 

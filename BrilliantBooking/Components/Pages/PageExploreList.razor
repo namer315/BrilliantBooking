@@ -323,14 +323,6 @@
                                 <p class="tr-restaurant-description">@restaurant.Description</p>
                             }
 
-                            <div class="tr-facts">
-                                <span>
-                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                    @(string.IsNullOrWhiteSpace(restaurant.Location) ? "Location not provided" : restaurant.Location)
-                                </span>
-                                <span class="tr-price">@PriceText(restaurant)</span>
-                            </div>
-
                             @if (amenities.Count > 0)
                             {
                                 <div class="tr-tags">
@@ -360,6 +352,14 @@
                                 }
                             </div>
 
+                            <div class="tr-facts">
+                                <span>
+                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                    @(string.IsNullOrWhiteSpace(restaurant.Location) ? "Location not provided" : restaurant.Location)
+                                </span>
+                                <span class="tr-price">@PriceText(restaurant)</span>
+                            </div>
+
                             <button type="button"
                                     class="tr-book-button"
                                     @onclick="() => StartBooking(restaurant)">
@@ -370,6 +370,18 @@
                     </article>
                 }
             </div>
+
+            @if (Search.PageNumber < Search.PageCount)
+            {
+                <div class="tr-load-more">
+                    <button type="button"
+                            class="tr-outline-button"
+                            disabled="@_isSearching"
+                            @onclick="LoadMore">
+                        @(_isSearching ? "Loading…" : "Load more restaurants")
+                    </button>
+                </div>
+            }
         }
 
         <p class="tr-inventory-note">
