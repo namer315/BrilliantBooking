@@ -5,8 +5,6 @@
 
 <PageTitle>@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "Reserve a Table" : $"Reserve at {Booking.Restaurant.Name}") - My Spot</PageTitle>
 
-@if (IsCustomer)
-{
     <section class="reservation-page">
         <div class="reservation-hero">
             <a href="/Explore" class="reservation-back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Back to Restaurants</a>
@@ -39,7 +37,15 @@
                         <div><dt>Reference</dt><dd>@Booking.ConfirmationCode</dd></div>
                     </dl>
                     <div class="reservation-confirmation-code"><span>Booking Reference Code</span><strong>@Booking.ConfirmationCode</strong><small>Present this code when you arrive at the host stand.</small></div>
-                    <button type="button" class="reservation-primary" @onclick="ViewMyBookings">View My Reservations</button>
+                    <div class="reservation-confirmation-actions">
+                        <button type="button" class="reservation-primary" @onclick="DownloadCalendarAsync"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Add to calendar</button>
+                        <button type="button" class="reservation-secondary" @onclick="EditBooking">Edit booking</button>
+                        <button type="button" class="reservation-danger" @onclick="CancelConfirmedBookingAsync">Cancel booking</button>
+                        @if (IsCustomer)
+                        {
+                            <button type="button" class="reservation-secondary" @onclick="ViewMyBookings">View My Reservations</button>
+                        }
+                    </div>
                 </section>
             }
             else
@@ -177,9 +183,19 @@
                                 <span class="reservation-tag">STEP 3 OF 3</span>
                             </div>
                             <div class="reservation-controls reservation-contact">
-                                <div><span class="reservation-label">Full name</span><p>@(Booking.Customer?.Name ?? "Signed-in customer")</p></div>
-                                <div><span class="reservation-label">Mobile number</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Phone) ? "Not provided" : Booking.Customer.Phone)</p></div>
-                                <div class="reservation-full"><span class="reservation-label">Email address</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Email) ? "Not provided" : Booking.Customer.Email)</p></div>
+                                @if (IsCustomer)
+                                {
+                                    <div><span class="reservation-label">Full name</span><p>@Booking.Customer?.Name</p></div>
+                                    <div><span class="reservation-label">Mobile number</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Phone) ? "Not provided" : Booking.Customer.Phone)</p></div>
+                                    <div class="reservation-full"><span class="reservation-label">Email address</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Email) ? "Not provided" : Booking.Customer.Email)</p></div>
+                                }
+                                else
+                                {
+                                    <div><label for="booking-guest-name">Full name <strong aria-hidden="true">*</strong></label><input id="booking-guest-name" name="guest-name" required autocomplete="name" @bind="Booking.Customer.Name" @bind:event="oninput" /></div>
+                                    <div><label for="booking-guest-phone">Mobile number <strong aria-hidden="true">*</strong></label><input id="booking-guest-phone" name="guest-phone" required type="tel" autocomplete="tel" @bind="Booking.Customer.Phone" @bind:event="oninput" /></div>
+                                    <div class="reservation-full"><label for="booking-guest-email">Email address <strong aria-hidden="true">*</strong></label><input id="booking-guest-email" name="guest-email" required type="email" autocomplete="email" @bind="Booking.Customer.Email" @bind:event="oninput" /></div>
+                                    <p class="reservation-full reservation-auth-note">Your reservation can be completed without an account. <a href="/login?returnUrl=@Uri.EscapeDataString(new Uri(NavigationManager.Uri).PathAndQuery)">Sign in instead</a>.</p>
+                                }
                             </div>
                             <fieldset disabled="@ControlsDisabled" class="reservation-fields reservation-preferences">
                                 <div><label for="booking-reference">Booking reference <span>(optional)</span></label><input id="booking-reference" name="booking-reference" type="text" @bind="Booking.Reference" @bind:event="oninput" maxlength="100" autocomplete="off" placeholder="Company name or event reference" /></div>
@@ -221,15 +237,10 @@
                         </div>
                         <button type="button" class="reservation-primary" @onclick="ConfirmBooking"
                                 disabled="@(ControlsDisabled || !HasAvailableWindow || Booking.BookingTable is null)"
-                                aria-busy="@_isSubmitting"><span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm reservation")</span></button>
+                                aria-busy="@_isSubmitting"><span role="status" aria-live="polite">@(_isSubmitting ? "Confirming…" : "Confirm booking")</span></button>
                         @if (_isUpdatingAvailability) { <p class="reservation-hint" role="status">Checking availability…</p> }
                     </aside>
                 </div>
             }
         </div>
     </section>
-}
-else
-{
-    <SignInPromptSection />
-}

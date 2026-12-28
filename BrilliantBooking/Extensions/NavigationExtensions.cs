@@ -28,7 +28,8 @@ public static class NavigationExtensions
         BookingVO rebook = null,
         DateOnly? date = null,
         TimeOnly? time = null,
-        int? partySize = null)
+        int? partySize = null,
+        bool edit = false)
     {
         IDictionary<string , string?> queryString = new Dictionary<string , string>();
 
@@ -42,6 +43,8 @@ public static class NavigationExtensions
             queryString["qT"] = time.Value.ToString("HH:mm");
         if (partySize.HasValue)
             queryString["qP"] = partySize.Value.ToString();
+        if (edit)
+            queryString["qE"] = "1";
 
         string uri;
         if (id is null)

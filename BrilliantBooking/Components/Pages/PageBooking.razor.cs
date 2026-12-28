@@ -1,11 +1,14 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
+using Data.Services;
 using Data.VO.Booking;
+using Data.VO.Customer;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
 using FDM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using System.Globalization;
 using static BrilliantBooking.Components.Pages.HomeBase;
 using static Data.VO.MenuVO;
@@ -16,7 +19,7 @@ namespace BrilliantBooking.Components.Pages;
 [RouteAccess]
 public partial class PageBooking
 {
-    private BookingVO Booking = new();
+    private BookingVO Booking = new() { Customer = new CustomerVO() };
     private BookingFDM _fdm = new();
     private bool _isSubmitting;
     private bool _isUpdatingAvailability;
@@ -69,6 +72,15 @@ public partial class PageBooking
         {
             if (int.TryParse(value , out int partySize) && partySize is >= 1 and <= 8)
                 _requestedPartySize = partySize;
+        }
+    }
+    private bool _editRequested;
+    [SupplyParameterFromQuery(Name = "qE")]
+    public string? qE
+    {
+        set
+        {
+            _editRequested = string.Equals(value, "1", StringComparison.Ordinal);
         }
     }
 
@@ -126,6 +138,10 @@ public partial class PageBooking
         if (GetEntityId() is Guid id && id != Guid.Empty)
         {
             Booking = await _fdm.GetBookingBy(id).ShowProcessing(this);
+            if (_editRequested)
+            {
+                Booking.BookingConfirmed = false;
+            }
         }
         else
         {
@@ -571,6 +587,27 @@ public partial class PageBooking
             ShowWarning("Please select a table before confirming.");
             return;
         }
+        if (Booking.Customer is null)
+        {
+            ShowWarning("Please enter the guest details.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Booking.Customer.Name))
+        {
+            ShowWarning("Full name is required.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Booking.Customer.Phone))
+        {
+            ShowWarning("Mobile number is required.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Booking.Customer.Email)
+            || !Booking.Customer.Email.Contains('@'))
+        {
+            ShowWarning("A valid email address is required.");
+            return;
+        }
 
         _isSubmitting = true;
 
@@ -615,6 +652,80 @@ public partial class PageBooking
     private void ViewMyBookings()
     {
         NavigateTo(NavigationRoutes.Booking);
+    }
+    public void EditBooking()
+    {
+        Booking.BookingConfirmed = false;
+        StateHasChanged();
+    }
+
+    public async Task CancelConfirmedBookingAsync()
+    {
+        if (Booking.Id == Guid.Empty)
+        {
+            ShowWarning("This reservation cannot be cancelled because it has not been saved.");
+            return;
+        }
+
+        try
+        {
+            await _fdm.ChangeBookingStatus(
+                Booking,
+                BookingVO.BookingStatus.Cancelled).ShowProcessing(this, "Cancelling reservation");
+            ShowMessage(
+                $"Reservation {Booking.ConfirmationCode} was cancelled.",
+                "Reservation cancelled");
+            if (IsCustomer)
+                ViewMyBookings();
+            else
+                NavigationManager.NavigateTo(RouteUrlService.Url(NavigationRoutes.Explore), true);
+        }
+        catch (Exception ex)
+        {
+            ShowException(ex);
+        }
+    }
+
+    public async Task DownloadCalendarAsync()
+    {
+        if (Booking.FromDateTimeUTC == default || Booking.ToDateTimeUTC == default)
+            return;
+
+        string escapeIcs(string value) => value
+            .Replace("\\", "\\\\")
+            .Replace(",", "\\,", StringComparison.Ordinal)
+            .Replace(";", "\\;", StringComparison.Ordinal)
+            .Replace("\r\n", "\\n", StringComparison.Ordinal)
+            .Replace("\n", "\\n", StringComparison.Ordinal);
+
+        string formatUtc(DateTime value) =>
+            value.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+
+        string restaurantName = escapeIcs(Booking.Restaurant?.Name ?? "Restaurant");
+        string title = escapeIcs($"Reservation at {Booking.Restaurant?.Name}");
+        string location = escapeIcs(Booking.Restaurant?.Address ?? Booking.Restaurant?.Location ?? "");
+        string description = escapeIcs(
+            $"Booking reference: {Booking.ConfirmationCode}\\nGuests: {Booking.GuestCount}\\nTable: {Booking.BookingTable?.Name}");
+
+        string ics = string.Join("\r\n",
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//BrilliantBooking//Reservation//EN",
+            "BEGIN:VEVENT",
+            $"UID:{Booking.ConfirmationCode}-{Booking.Id}@brilliantbooking",
+            $"DTSTAMP:{formatUtc(DateTime.UtcNow)}",
+            $"DTSTART:{formatUtc(Booking.FromDateTimeUTC)}",
+            $"DTEND:{formatUtc(Booking.ToDateTimeUTC)}",
+            $"SUMMARY:{title}",
+            $"LOCATION:{location}",
+            $"DESCRIPTION:{description}",
+            "END:VEVENT",
+            "END:VCALENDAR");
+
+        await JS.InvokeVoidAsync(
+            "downloadBookingCalendar",
+            $"reservation-{Booking.ConfirmationCode.TrimStart('#').Replace('/', '-')}.ics",
+            ics);
     }
 
     public static IReadOnlyList<DiningTimeSlot> BuildDiningTimeSlots(

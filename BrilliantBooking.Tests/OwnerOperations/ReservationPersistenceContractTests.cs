@@ -3,6 +3,55 @@ namespace BrilliantBooking.Tests.OwnerOperations;
 public sealed class ReservationPersistenceContractTests
 {
     [Fact]
+    public void GuestBookingContract_AllowsPublicCreationAndRequiresGuestContactDetails()
+    {
+        string bookingSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "Business",
+                "BookingBE.cs"));
+        string pageSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageBooking.razor"));
+        string loginSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageLogin.razor"));
+        string pageCodeSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageBooking.razor.cs"));
+        string loginCodeSource = File.ReadAllText(
+            Path.Combine(
+                FindRepositoryRoot(),
+                "BrilliantBooking",
+                "Components",
+                "Pages",
+                "PageLogin.razor.cs"));
+
+        Assert.Contains("booking.Customer = new CustomerVO();", bookingSource);
+        Assert.Contains("booking.Customer.Id == Guid.Empty", bookingSource);
+        Assert.Contains("Full name <strong", pageSource);
+        Assert.Contains("Mobile number <strong", pageSource);
+        Assert.Contains("Email address <strong", pageSource);
+        Assert.Contains("Confirm booking", pageSource);
+        Assert.Contains("Reservation summary", loginSource);
+        Assert.Contains("private BookingVO Booking = new() { Customer = new CustomerVO() };", pageCodeSource);
+        Assert.Contains("absoluteUri.Authority", loginCodeSource);
+        Assert.Contains("absoluteUri.PathAndQuery", loginCodeSource);
+    }
+
+    [Fact]
     public void RepeatedConfirmation_UsesSubmittingGuardAndStableNewBookingCodeContract()
     {
         string pageSource = File.ReadAllText(

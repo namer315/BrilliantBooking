@@ -91,6 +91,20 @@ window.sessionHeartbeat = {
     }
 };
 
+window.downloadBookingCalendar = function (fileName, calendar) {
+    const blob = new Blob([calendar.replace(/\r?\n/g, '\r\n') + '\r\n'], {
+        type: 'text/calendar;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+};
+
 window.downloadOwnerBookingsCsv = function (fileName, csv) {
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);

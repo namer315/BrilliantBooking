@@ -130,6 +130,43 @@
     font-size: 0.95rem;
 }
 
+.login-reservation-summary {
+    margin: -10px 0 var(--space-lg);
+    padding: 14px 16px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-control);
+    background: var(--stone-50);
+}
+
+.login-reservation-summary > strong {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.login-reservation-summary dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0;
+}
+
+.login-reservation-summary dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+}
+
+.login-reservation-summary dt {
+    color: var(--stone-500);
+}
+
+.login-reservation-summary dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+}
+
 .auth-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;

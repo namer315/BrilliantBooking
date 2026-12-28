@@ -45,6 +45,19 @@
                 </p>
             </div>
 
+            @if (_draftBooking?.Restaurant is not null)
+            {
+                <aside class="login-reservation-summary" aria-label="Reservation summary">
+                    <strong>Reservation summary</strong>
+                    <dl>
+                        <div><dt>Restaurant</dt><dd>@_draftBooking.Restaurant.Name</dd></div>
+                        <div><dt>Date</dt><dd>@_draftBooking.FromDateTimeLocal.ToString("ddd, dd MMM yyyy")</dd></div>
+                        <div><dt>Time</dt><dd>@_draftBooking.FromDateTimeLocal.ToString("HH:mm")</dd></div>
+                        <div><dt>Guests</dt><dd>@_draftBooking.GuestCount</dd></div>
+                    </dl>
+                </aside>
+            }
+
             <div class="sf-segmented auth-tabs"
                  role="tablist"
                  aria-label="Account action">

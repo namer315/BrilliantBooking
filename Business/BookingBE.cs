@@ -10,6 +10,7 @@ using Data.Localization;
 using Data.Managers;
 using Data.Search;
 using Data.VO.Booking;
+using Data.VO.Customer;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
 using static Data.VO.Booking.BookingVO;
@@ -564,9 +565,6 @@ public class BookingBE
 
     public async Task<BookingVO> GetNew(Guid restaurantId)
     {
-        if (!UserSessionManager.IskeyExist || UserSessionManager.CurrentUser.Customer is null)
-            throw new AppException(ErrorCode.AccessDenied);
-
         BookingVO booking = new();
 
         await _dao.GetNextUniqueCode(booking);
@@ -582,7 +580,15 @@ public class BookingBE
         //booking.FromTime = utcNow.TimeOfDay;
         //booking.ToTime = utcNow.AddHours(1).TimeOfDay;
 
-        booking.Customer = UserSessionManager.CurrentUser.Customer;
+        if (UserSessionManager.IskeyExist
+            && UserSessionManager.CurrentUser?.Customer is not null)
+        {
+            booking.Customer = UserSessionManager.CurrentUser.Customer;
+        }
+        else
+        {
+            booking.Customer = new CustomerVO();
+        }
 
         //booking.Restaurant = (await new RestaurantBE().GetRestaurantLsitBy(new()))[0];
         booking.Restaurant = await new RestaurantDAO().GetRestaurantBy(restaurantId);
@@ -598,6 +604,16 @@ public class BookingBE
     {
         if (booking is null)
             throw new AppException(ErrorCode.FieldIsRequired , nameof(BookingVO));
+        if (booking.Customer is null)
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.Customer));
+        if (string.IsNullOrWhiteSpace(booking.Customer.Name))
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.Customer.Name));
+        if (booking.Customer.Id == Guid.Empty
+            && string.IsNullOrWhiteSpace(booking.Customer.Email))
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.Customer.Email));
+        if (booking.Customer.Id == Guid.Empty
+            && string.IsNullOrWhiteSpace(booking.Customer.Phone))
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.Customer.Phone));
 
         string persistKey = string.Join(
             ":" ,
@@ -619,6 +635,10 @@ public class BookingBE
         {
             await Validation(booking);
             bool isNew = booking.Id == Guid.Empty;
+            if (booking.Customer.Id == Guid.Empty)
+            {
+                booking.Customer = await _dao.Merge(booking.Customer);
+            }
             booking.BookingConfirmed = true;
             if (isNew && string.IsNullOrWhiteSpace(booking.ConfirmationCode))
             {
@@ -738,17 +758,14 @@ public class BookingBE
 
     private void Validation1Tap(BookingVO booking)
     {
-        if (UserSessionManager.IskeyExist && UserSessionManager.CurrentUser.Type == Data.VO.UserVO.UserType.Client)
-        {
-            if (booking.GuestCount <= 0)
-                throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
-            if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
-                throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
-            if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
-                throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
-            if (booking.ToDateTimeUTC - booking.FromDateTimeUTC <= TimeSpan.Zero)
-                throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , "the end time must be after the start time");
-        }
+        if (booking.GuestCount <= 0)
+            throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
+        if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
+            throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
+        if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
+            throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());
+        if (booking.ToDateTimeUTC - booking.FromDateTimeUTC <= TimeSpan.Zero)
+            throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , "the end time must be after the start time");
     }
 
     public async Task<BookingVO> ReBook(Guid bookingId)

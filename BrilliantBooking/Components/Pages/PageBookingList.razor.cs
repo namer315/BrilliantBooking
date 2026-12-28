@@ -178,7 +178,7 @@ public partial class PageBookingList
     }
 
     public void ModifyBooking(BookingVO booking) =>
-        NavigationManager.NavigateToBooking(booking.Id);
+        NavigationManager.NavigateToBooking(booking.Id, edit: true);
 
     public void RebookRestaurant(BookingVO booking) =>
         NavigationManager.NavigateToBooking(rebook: booking);
