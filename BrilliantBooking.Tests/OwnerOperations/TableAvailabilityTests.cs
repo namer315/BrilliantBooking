@@ -295,6 +295,171 @@ public sealed class TableAvailabilityTests
 
 
     [Fact]
+    public async Task CheckAvilableTables_NoSelection_AutomaticallySelectsSmallestSuitableAvailableTable()
+    {
+        var tableForTwo = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T2",
+            GuestCount = 2,
+            Status = TableVO.TableStatus.Available
+        };
+        var tableForFour = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T4",
+            GuestCount = 4,
+            Status = TableVO.TableStatus.Available
+        };
+        var floor = new FloorVO { TableList = new List<TableVO> { tableForFour, tableForTwo } };
+        var requestedBooking = new BookingVO
+        {
+            Id = Guid.Empty,
+            Restaurant = new RestaurantVO { Id = Guid.NewGuid() },
+            GuestCount = 2,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 30, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 19, 30, 0, DateTimeKind.Utc)
+        };
+        var dao = new TableRecordingBookingDao
+        {
+            SearchResults = new List<BookingVO>()
+        };
+        var sut = new BookingBE(dao);
+
+        await sut.CheckAvilableTables(requestedBooking, new List<FloorVO> { floor });
+
+        Assert.Same(tableForTwo, requestedBooking.BookingTable);
+        Assert.Equal(TableVO.TableStatus.Selected, tableForTwo.Status);
+        Assert.Equal(TableVO.TableStatus.Available, tableForFour.Status);
+    }
+
+    [Fact]
+    public async Task CheckAvilableTables_SelectionIsTooSmall_AutomaticallySelectsNextSuitableTable()
+    {
+        var smallTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T2",
+            GuestCount = 2,
+            Status = TableVO.TableStatus.Selected
+        };
+        var largeTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T6",
+            GuestCount = 6,
+            Status = TableVO.TableStatus.Available
+        };
+        var floor = new FloorVO { TableList = new List<TableVO> { smallTable, largeTable } };
+        var requestedBooking = new BookingVO
+        {
+            Id = Guid.Empty,
+            Restaurant = new RestaurantVO { Id = Guid.NewGuid() },
+            GuestCount = 5,
+            BookingTable = smallTable,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 30, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 19, 30, 0, DateTimeKind.Utc)
+        };
+        var dao = new TableRecordingBookingDao
+        {
+            SearchResults = new List<BookingVO>()
+        };
+        var sut = new BookingBE(dao);
+
+        await sut.CheckAvilableTables(requestedBooking, new List<FloorVO> { floor });
+
+        Assert.Same(largeTable, requestedBooking.BookingTable);
+        Assert.Equal(TableVO.TableStatus.Available, smallTable.Status);
+        Assert.Equal(TableVO.TableStatus.Selected, largeTable.Status);
+    }
+
+    [Fact]
+    public async Task CheckAvilableTables_ValidSelectionExists_PreservesManualTable()
+    {
+        var preferredTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T6",
+            GuestCount = 6,
+            Status = TableVO.TableStatus.Available
+        };
+        var smallerTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T4",
+            GuestCount = 4,
+            Status = TableVO.TableStatus.Available
+        };
+        var floor = new FloorVO { TableList = new List<TableVO> { smallerTable, preferredTable } };
+        var requestedBooking = new BookingVO
+        {
+            Id = Guid.Empty,
+            Restaurant = new RestaurantVO { Id = Guid.NewGuid() },
+            GuestCount = 4,
+            BookingTable = preferredTable,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 30, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 19, 30, 0, DateTimeKind.Utc)
+        };
+        var dao = new TableRecordingBookingDao
+        {
+            SearchResults = new List<BookingVO>()
+        };
+        var sut = new BookingBE(dao);
+
+        await sut.CheckAvilableTables(requestedBooking, new List<FloorVO> { floor });
+
+        Assert.Same(preferredTable, requestedBooking.BookingTable);
+        Assert.Equal(TableVO.TableStatus.Selected, preferredTable.Status);
+        Assert.Equal(TableVO.TableStatus.Available, smallerTable.Status);
+    }
+
+    [Fact]
+    public async Task CheckAvilableTables_NoSuitableTable_RemainsUnselected()
+    {
+        var smallTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T2",
+            GuestCount = 2,
+            Status = TableVO.TableStatus.Available
+        };
+        var reservedTable = new TableVO
+        {
+            Id = Guid.NewGuid(),
+            Name = "T6",
+            GuestCount = 6,
+            Status = TableVO.TableStatus.Available
+        };
+        var floor = new FloorVO { TableList = new List<TableVO> { smallTable, reservedTable } };
+        var existingBooking = new BookingVO
+        {
+            Id = Guid.NewGuid(),
+            BookingTable = reservedTable,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 0, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 20, 0, 0, DateTimeKind.Utc)
+        };
+        var requestedBooking = new BookingVO
+        {
+            Id = Guid.Empty,
+            Restaurant = new RestaurantVO { Id = Guid.NewGuid() },
+            GuestCount = 5,
+            FromDateTimeUTC = new DateTime(2026, 12, 14, 18, 30, 0, DateTimeKind.Utc),
+            ToDateTimeUTC = new DateTime(2026, 12, 14, 19, 30, 0, DateTimeKind.Utc)
+        };
+        var dao = new TableRecordingBookingDao
+        {
+            SearchResults = new List<BookingVO> { existingBooking }
+        };
+        var sut = new BookingBE(dao);
+
+        await sut.CheckAvilableTables(requestedBooking, new List<FloorVO> { floor });
+
+        Assert.Null(requestedBooking.BookingTable);
+        Assert.Equal(TableVO.TableStatus.Available, smallTable.Status);
+        Assert.Equal(TableVO.TableStatus.Reserved, reservedTable.Status);
+    }
+
+    [Fact]
     public async Task CheckAvilableTables_PartySizeExceedsSelectedTableCapacity_ClearsSelectionAndKeepsTableAvailable()
     {
         var table = new TableVO

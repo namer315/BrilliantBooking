@@ -536,6 +536,22 @@ public class BookingBE
         {
             booking.BookingTable = null;
         }
+
+        if (booking.BookingTable is null && booking.GuestCount >= 1)
+        {
+            TableVO defaultTable = tableList
+                .Where(table =>
+                    table.Status == TableVO.TableStatus.Available
+                    && GetEffectiveCapacity(table) >= booking.GuestCount)
+                .OrderBy(table => GetEffectiveCapacity(table))
+                .FirstOrDefault();
+
+            if (defaultTable is not null)
+            {
+                booking.BookingTable = defaultTable;
+                defaultTable.Status = TableVO.TableStatus.Selected;
+            }
+        }
     }
 
     public virtual async Task<IList<BookingVO>> GetBookingBy(BookingSH search)

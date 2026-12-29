@@ -912,22 +912,32 @@ public partial class PageBooking
         if (Booking.Restaurant is null || Floors.Count == 0)
             return;
 
-        await _fdm.CheckAvilableTables(Booking , Floors).ShowProcessing(this);
-        if(SelectedFloorTables is { Count: > 0})
+        TimeOnly selectedStart = TimeOnly.FromDateTime(Booking.FromDateTimeLocal);
+        if (!_diningTimeSlots.Any(slot =>
+                slot.IsAvailable && slot.Start == selectedStart))
         {
-            if(Booking.Id == Guid.Empty)
+            Booking.BookingTable = null;
+            return;
+        }
+
+        TableVO? previousTable = Booking.BookingTable;
+        await _fdm.CheckAvilableTables(Booking , Floors).ShowProcessing(this);
+        if (Booking.Id == Guid.Empty
+            && previousTable is not null
+            && Booking.BookingTable is null)
+        {
+            ShowWarning("Sorry, the table you selected is no longer available for your party size. Please choose a different table from the floor plan.");
+        }
+
+        if (Booking.BookingTable is not null)
+        {
+            for (int floorIndex = 0; floorIndex < Floors.Count; floorIndex++)
             {
-                if (Booking.BookingTable is not null
-                    && SelectedFloorTables.FirstOrDefault(x => x.Id == Booking.BookingTable.Id) is TableVO bookingTable
-                    && (bookingTable.Status != TableVO.TableStatus.Available
-                        && bookingTable.Status != TableVO.TableStatus.Selected
-                        || GetEffectiveCapacity(bookingTable) < Booking.GuestCount))
+                if (Floors[floorIndex].TableList.Any(table => table.Id == Booking.BookingTable.Id))
                 {
-                    ShowWarning("Sorry, the table you selected is no longer available for your party size. Please choose a different table from the floor plan.");
-                    Booking.BookingTable = null;
+                    SelectedFloorIndex = floorIndex;
+                    break;
                 }
-
-
             }
         }
     }
