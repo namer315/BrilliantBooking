@@ -26,7 +26,42 @@ public partial class PageBooking
     private bool _availabilityReady;
     private bool _availabilityError;
     private bool _isLoadingBooking = true;
+    private bool _floorPlanExpanded;
     private IReadOnlyList<DiningTimeSlot> _diningTimeSlots = Array.Empty<DiningTimeSlot>();
+
+    // Presentation-only: number of days shown in the mobile quick-date strip.
+    public const int DateStripDayCount = 7;
+
+    // Presentation-only: mobile restaurant card image source, reusing the same
+    // photo endpoint / ImageUrl fallback convention as the explore page.
+    protected string? RestaurantImageSrc
+    {
+        get
+        {
+            var restaurant = Booking.Restaurant;
+            if (restaurant is null)
+                return null;
+
+            var photo = restaurant.PhotoList?.FirstOrDefault(p => p.Id != Guid.Empty);
+            if (photo is not null)
+                return $"/api/restaurants/photos/{photo.Id}";
+
+            return string.IsNullOrWhiteSpace(restaurant.ImageUrl) ? null : restaurant.ImageUrl;
+        }
+    }
+
+    private void ToggleFloorPlan() => _floorPlanExpanded = !_floorPlanExpanded;
+
+    // Presentation-only: sequential day strip (today + n days) in the restaurant
+    // timezone. Unlike GetShortcutDate(2) ("This Friday"), the strip stays in
+    // chronological order; selection still flows through OnFromDateChanged.
+    private DateTime GetStripDate(int offset) => GetShortcutDate(0).AddDays(offset);
+
+    private async Task SelectDateStripDay(int offset)
+    {
+        DateTime stripDate = GetStripDate(offset);
+        await OnFromDateChanged(stripDate.Date + Booking.FromDateTimeLocal.TimeOfDay);
+    }
 
     public sealed record DiningTimeSlot(
         TimeOnly Start ,
