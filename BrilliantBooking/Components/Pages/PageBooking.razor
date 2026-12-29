@@ -67,7 +67,7 @@
                     <div class="reservation-confirmation-actions">
                         <button type="button" class="reservation-primary" @onclick="DownloadCalendarAsync"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Add to calendar</button>
                         <button type="button" class="reservation-secondary" @onclick="EditBooking">Edit booking</button>
-                        <button type="button" class="reservation-danger" @onclick="CancelConfirmedBookingAsync">Cancel booking</button>
+                        <button type="button" class="reservation-secondary" @onclick="GoHome"><i class="fa-solid fa-house" aria-hidden="true"></i> Home</button>
                         @if (IsCustomer)
                         {
                             <button type="button" class="reservation-secondary" @onclick="ViewMyBookings">View My Reservations</button>

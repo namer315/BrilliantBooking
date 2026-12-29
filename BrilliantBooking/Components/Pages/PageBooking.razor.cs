@@ -688,6 +688,12 @@ public partial class PageBooking
     {
         NavigateTo(NavigationRoutes.Booking);
     }
+    public void GoHome()
+    {
+        NavigationManager.NavigateTo(
+            RouteUrlService.Url(NavigationRoutes.Explore),
+            forceLoad: true);
+    }
     public void EditBooking()
     {
         Booking.BookingConfirmed = false;

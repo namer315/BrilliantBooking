@@ -10,6 +10,7 @@ using Data.VO.Booking;
 using Data.VO.Customer;
 using Data.VO.Operations;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
@@ -36,6 +37,7 @@ public sealed class PageBookingTimeTests : TestContext
             CurrentUser = new UserVO
             {
                 Id = _userKey,
+                Type = UserVO.UserType.Client,
                 Customer = new CustomerVO()
             }
         };
@@ -45,6 +47,7 @@ public sealed class PageBookingTimeTests : TestContext
         Services.AddSingleton<NHibernateSessionScope>();
         Services.AddSingleton<LoadingService>();
         Services.AddSingleton(_messageBox.Object);
+        Renderer.SetRendererInfo(new RendererInfo("Server", true));
     }
 
     [Fact]
@@ -470,6 +473,51 @@ public sealed class PageBookingTimeTests : TestContext
 
         Assert.Contains("Reservation Confirmed", cut.Markup);
         Assert.Contains("#TBL-0042-CPT", cut.Markup);
+        Assert.Contains("Home", cut.Markup);
+        Assert.DoesNotContain("Cancel booking", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ConfirmationSuccessState_HomeButton_NavigatesToExploreWithoutChangingBooking()
+    {
+        var cut = RenderComponent<PageBooking>(parameters => parameters
+            .Add(page => page.Id, "New"));
+        var booking = new BookingVO
+        {
+            TimeZoneInfo = TimeZoneInfo.Utc,
+            Step = 4,
+            GuestCount = 2,
+            BookingConfirmed = true,
+            ConfirmationCode = "#TBL-0043-CPT",
+            Status = BookingVO.BookingStatus.Active,
+            BookingTable = new TableVO
+            {
+                Id = Guid.NewGuid(),
+                Name = "Window 3",
+                GuestCount = 2
+            },
+            Restaurant = new Data.VO.Restaurant.RestaurantVO
+            {
+                Id = Guid.NewGuid(),
+                Name = "Venue B"
+            }
+        };
+        booking.SetFromDateTimeLocalWithOneHourDuration(
+            new DateTime(2026, 12, 14, 18, 30, 0, DateTimeKind.Unspecified));
+        typeof(PageBooking)
+            .GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(cut.Instance, booking);
+        cut.Render();
+
+        var homeButton = cut.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Home");
+
+        await cut.InvokeAsync(() => homeButton.Click());
+
+        Assert.Equal("/Explore", new Uri(cut.Instance.NavigationManager.Uri).AbsolutePath);
+        Assert.True(booking.BookingConfirmed);
+        Assert.Equal(BookingVO.BookingStatus.Active, booking.Status);
+        Assert.NotNull(booking.BookingTable);
     }
 
     [Fact]
