@@ -13,16 +13,32 @@
                 <h1 class="text-2xl font-bold tracking-tight">My Reservations</h1>
                 <p class="text-xs text-stone-500">Manage upcoming and past restaurant table bookings</p>
             </div>
-            <form class="flex items-center gap-2" role="search" @onsubmit="LookupBooking" @onsubmit:preventDefault>
-                <label for="booking-lookup" class="sr-only">Reference code or phone number</label>
-                <input id="booking-lookup"
-                       type="search"
-                       @bind="LookupCode"
-                       placeholder="Ref code (#TBL-...) or phone"
-                       autocomplete="off"
-                       class="bg-[#F8F7F4] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 rounded-xl px-3 py-2 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-apple-blue" />
-                <button type="submit" class="px-3 py-2 bg-apple-blue text-white rounded-xl text-xs font-semibold hover:bg-apple-blue-hover transition focus-visible:ring-2 focus-visible:ring-apple-blue">Lookup</button>
-            </form>
+            <div class="w-full sm:w-auto">
+                <form class="flex items-center gap-2" role="search" @onsubmit="LookupBooking" @onsubmit:preventDefault>
+                    <label for="booking-lookup" class="sr-only">Reference code or phone number</label>
+                    <input id="booking-lookup"
+                           type="search"
+                           @bind="LookupCode"
+                           placeholder="Reference or phone"
+                           autocomplete="off"
+                           class="min-w-0 flex-1 sm:w-56 bg-[#F8F7F4] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-800 rounded-xl px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-apple-blue" />
+                    <button type="submit"
+                            class="min-h-11 px-4 py-2 bg-apple-blue text-white rounded-xl text-xs font-semibold hover:bg-apple-blue-hover transition focus-visible:ring-2 focus-visible:ring-apple-blue">
+                        Lookup
+                    </button>
+                </form>
+                @if (LookupAttempted)
+                {
+                    <div class="mt-2 rounded-xl border px-3 py-2 text-xs @(LookupFound ? "border-apple-green/30 bg-apple-green/10 text-apple-green" : "border-apple-red/30 bg-apple-red/10 text-apple-red")"
+                         role="status"
+                         aria-live="polite">
+                        <div class="flex items-start justify-between gap-3">
+                            <span>@LookupMessage</span>
+                            <button type="button" @onclick="ClearLookup" class="font-bold" aria-label="Clear lookup">Clear</button>
+                        </div>
+                    </div>
+                }
+            </div>
         </header>
 
         <div class="flex justify-center">
@@ -41,31 +57,65 @@
         </div>
 
         <div class="sf-glass rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    Date
-                    <input type="date"
-                           @bind="FilterDate"
-                           class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-xs" />
-                </label>
-                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    From
-                    <input type="time"
-                           step="1800"
-                           @bind="FilterFromTime"
-                           class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-xs" />
-                </label>
-                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    To
-                    <input type="time"
-                           step="1800"
-                           @bind="FilterToTime"
-                           class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-xs" />
-                </label>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-stone-600 dark:text-stone-300">History</span>
+                    @if (BookingsTab == BookingVO.BookingStatus.Past)
+                    {
+                        <span class="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-700">@HistoryCompletedCount Completed</span>
+                        <span class="rounded-full bg-apple-red/10 px-2 py-1 text-[10px] font-semibold text-apple-red">@HistoryCancelledCount Cancelled</span>
+                        @if (HistoryCheckedInCount > 0)
+                        {
+                            <span class="rounded-full bg-sky-100 px-2 py-1 text-[10px] font-semibold text-sky-700">@HistoryCheckedInCount Checked in</span>
+                        }
+                        @if (HistoryPastCount > 0)
+                        {
+                            <span class="rounded-full bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700">@HistoryPastCount Past</span>
+                        }
+                    }
+                </div>
+                <button type="button"
+                        @onclick="ToggleFilters"
+                        class="lg:hidden min-h-11 rounded-xl border border-stone-300/80 px-3 text-xs font-semibold"
+                        aria-expanded="@FiltersOpen">
+                    Filters
+                </button>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2" aria-label="Date range presets">
+                @foreach ((string Value, string Label) in new[] { ("All", "All history"), ("30", "Last 30 days"), ("90", "Last 3 months"), ("Year", "This year"), ("Custom", "Custom") })
+                {
+                    <button type="button"
+                            @onclick="() => SetDateRangePreset(Value)"
+                            class="@(DateRangePreset == Value ? "bg-apple-blue text-white" : "border border-stone-300/80 text-stone-600 dark:text-stone-300") min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold">
+                        @Label
+                    </button>
+                }
+            </div>
+
+            @if (DateRangePreset == "Custom")
+            {
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                        From date
+                        <input type="date"
+                               @bind="FilterFromDate"
+                               class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11" />
+                    </label>
+                    <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                        To date
+                        <input type="date"
+                               @bind="FilterToDate"
+                               class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11" />
+                    </label>
+                </div>
+            }
+
+            <div class="@(FiltersOpen ? "grid" : "hidden lg:grid") mt-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
                     Table
                     <select @bind="TableFilter"
-                            class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-xs">
+                            class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11">
                         <option>All</option>
                         @foreach (var table in TableOptions)
                         {
@@ -76,13 +126,44 @@
                 <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
                     Status
                     <select @bind="StatusFilter"
-                            class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-xs">
+                            class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11">
                         <option>All</option>
                         @foreach (var status in Enum.GetNames<BookingVO.BookingStatus>())
                         {
                             <option value="@status">@status</option>
                         }
                     </select>
+                </label>
+                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                    Sort
+                    <select @bind="SortOption"
+                            class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11">
+                        <option value="Newest">Newest first</option>
+                        <option value="Oldest">Oldest first</option>
+                        <option value="Completed">Completed first</option>
+                        <option value="Cancelled">Cancelled first</option>
+                    </select>
+                </label>
+                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                    Exact date
+                    <input type="date"
+                           @bind="FilterDate"
+                           class="mt-1 w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-3 py-2 text-sm min-h-11" />
+                </label>
+                <label class="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                    Time
+                    <div class="mt-1 grid grid-cols-2 gap-2">
+                        <input type="time"
+                               aria-label="From time"
+                               step="1800"
+                               @bind="FilterFromTime"
+                               class="w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-2 py-2 text-sm min-h-11" />
+                        <input type="time"
+                               aria-label="To time"
+                               step="1800"
+                               @bind="FilterToTime"
+                               class="w-full rounded-xl border border-stone-300/80 dark:border-stone-700 bg-[#F8F7F4] dark:bg-stone-900 px-2 py-2 text-sm min-h-11" />
+                    </div>
                 </label>
             </div>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -109,9 +190,26 @@
         <div role="tabpanel">
             @if (!VisibleBookings.Any())
             {
-                <div class="text-center py-12 space-y-3">
-                    <i class="fa-solid fa-calendar-xmark w-10 h-10 text-stone-400 mx-auto"></i>
-                    <p class="text-sm font-semibold text-stone-500">No @BookingsTab reservations found</p>
+                <div class="text-center py-12 px-4 space-y-3 rounded-2xl border border-dashed border-stone-300/80 dark:border-stone-700">
+                    <i class="fa-solid fa-calendar-xmark text-3xl text-stone-400"></i>
+                    @if (HasActiveFilters)
+                    {
+                        <p class="text-sm font-semibold">No reservations match your filters</p>
+                        <p class="text-xs text-stone-500">Try a wider date range or clear the current filters.</p>
+                    }
+                    else
+                    {
+                        <p class="text-sm font-semibold">No @BookingsTab reservations yet</p>
+                        <p class="text-xs text-stone-500">Your @(BookingsTab == BookingVO.BookingStatus.Active ? "upcoming" : "past") reservations will appear here.</p>
+                    }
+                    @if (HasActiveFilters)
+                    {
+                        <button type="button"
+                                @onclick="ClearFilters"
+                                class="min-h-11 mt-1 rounded-xl bg-apple-blue px-4 py-2 text-xs font-semibold text-white">
+                            Clear filters
+                        </button>
+                    }
                 </div>
             }
             else if (ViewMode == "Cards")
@@ -122,10 +220,17 @@
                         <article class="sf-glass rounded-2xl p-5 shadow-apple-card border border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div class="space-y-1">
                                 <div class="flex items-center space-x-2">
-                                    <span class="font-mono text-xs font-bold text-apple-blue">@booking.Reference</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold @(booking.Status == BookingVO.BookingStatus.Active ? "bg-apple-green/20 text-apple-green" : "bg-stone-200 text-stone-600")">@booking.Status</span>
+                                    <span class="font-mono text-xs font-bold text-apple-blue">@FormatReference(booking)</span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold @GetStatusBadgeClass(booking.Status)">
+                                        <i class="fa-solid @GetStatusIcon(booking.Status)"></i>
+                                        @booking.Status
+                                    </span>
                                 </div>
                                 <h2 class="text-base font-bold">@booking.Restaurant?.Name</h2>
+                                @if (!string.IsNullOrWhiteSpace(booking.Restaurant?.Location))
+                                {
+                                    <p class="text-xs text-stone-500"><i class="fa-solid fa-location-dot mr-1"></i>@booking.Restaurant.Location</p>
+                                }
                                 <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 list-none">
                                     <li><i class="fa-solid fa-calendar w-3.5 h-3.5 inline mr-1"></i>@FormatDate(booking.FromDateTimeLocal)</li>
                                     <li><i class="fa-solid fa-clock w-3.5 h-3.5 inline mr-1"></i>@booking.FromDateTimeLocal.ToString("HH:mm") - @booking.ToDateTimeLocal.ToString("HH:mm")</li>
@@ -134,15 +239,15 @@
                                 <div class="text-xs text-apple-blue font-medium">@booking.BookingTable?.Name</div>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex w-full sm:w-auto items-center gap-2">
                                 @if (booking.Status == BookingVO.BookingStatus.Active)
                                 {
-                                    <button type="button" @onclick="() => CancelBooking(booking)" class="px-3 py-1.5 border border-apple-red/30 text-apple-red hover:bg-apple-red/10 rounded-xl text-xs font-semibold transition">Cancel</button>
-                                    <button type="button" @onclick="() => ModifyBooking(booking)" class="px-3 py-1.5 bg-[#F0EEE9] dark:bg-stone-800 rounded-xl text-xs font-semibold hover:bg-stone-200 transition">Modify</button>
+                                    <button type="button" @onclick="() => CancelBooking(booking)" class="min-h-11 flex-1 sm:flex-none px-3 py-2 border border-apple-red/30 text-apple-red hover:bg-apple-red/10 rounded-xl text-xs font-semibold transition">Cancel</button>
+                                    <button type="button" @onclick="() => ModifyBooking(booking)" class="min-h-11 flex-1 sm:flex-none px-3 py-2 bg-[#F0EEE9] dark:bg-stone-800 rounded-xl text-xs font-semibold hover:bg-stone-200 transition">Modify</button>
                                 }
                                 else
                                 {
-                                    <button type="button" @onclick="() => RebookRestaurant(booking)" class="px-3 py-1.5 bg-apple-blue text-white rounded-xl text-xs font-semibold hover:bg-apple-blue-hover transition">Re-book Table</button>
+                                    <button type="button" @onclick="() => RebookRestaurant(booking)" class="min-h-11 w-full sm:w-auto px-4 py-2 bg-apple-blue text-white rounded-xl text-xs font-semibold hover:bg-apple-blue-hover transition">Book again</button>
                                 }
                             </div>
                         </article>
@@ -169,13 +274,18 @@
                             @foreach (var booking in VisibleBookings.ToList())
                             {
                                 <tr class="bg-[#F8F7F4] dark:bg-stone-950">
-                                    <td class="px-4 py-3 font-mono font-bold text-apple-blue">@booking.Reference</td>
+                                    <td class="px-4 py-3 font-mono font-bold text-apple-blue">@FormatReference(booking)</td>
                                     <td class="px-4 py-3 font-semibold">@booking.Restaurant?.Name</td>
                                     <td class="px-4 py-3">@FormatDate(booking.FromDateTimeLocal)</td>
                                     <td class="px-4 py-3">@booking.FromDateTimeLocal.ToString("HH:mm") - @booking.ToDateTimeLocal.ToString("HH:mm")</td>
                                     <td class="px-4 py-3">@booking.BookingTable?.Name</td>
                                     <td class="px-4 py-3">@booking.GuestCount</td>
-                                    <td class="px-4 py-3">@booking.Status</td>
+                                    <td class="px-4 py-3">
+                                        <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold @GetStatusBadgeClass(booking.Status)">
+                                            <i class="fa-solid @GetStatusIcon(booking.Status)"></i>
+                                            @booking.Status
+                                        </span>
+                                    </td>
                                     <td class="px-4 py-3">
                                         <div class="flex justify-end gap-2">
                                             @if (booking.Status == BookingVO.BookingStatus.Active)
@@ -185,7 +295,7 @@
                                             }
                                             else
                                             {
-                                                <button type="button" @onclick="() => RebookRestaurant(booking)" class="text-apple-blue">Re-book</button>
+                                                <button type="button" @onclick="() => RebookRestaurant(booking)" class="min-h-11 rounded-xl px-3 font-semibold text-apple-blue hover:bg-apple-blue/10">Book again</button>
                                             }
                                         </div>
                                     </td>
@@ -200,25 +310,30 @@
                 <div class="space-y-5">
                     @foreach (var dateGroup in VisibleBookings
                         .GroupBy(booking => DateOnly.FromDateTime(booking.FromDateTimeLocal))
-                        .OrderBy(group => group.Key))
+                        .OrderByDescending(group => group.Key))
                     {
                         <section class="space-y-2">
                             <h2 class="text-xs font-bold uppercase tracking-wide text-stone-500">
                                 @dateGroup.Key.ToString("dddd, dd MMM yyyy")
                             </h2>
-                            @foreach (var booking in dateGroup.OrderBy(item => item.FromDateTimeLocal))
+                            @foreach (var booking in (SortOption == "Oldest"
+                                ? dateGroup.OrderBy(item => item.FromDateTimeLocal)
+                                : dateGroup.OrderByDescending(item => item.FromDateTimeLocal)))
                             {
-                                <article class="sf-glass flex items-center gap-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4">
-                                    <div class="w-20 shrink-0 text-sm font-bold text-apple-blue">
+                                <article class="sf-glass relative flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4">
+                                    <div class="w-full sm:w-20 shrink-0 text-sm font-bold text-apple-blue">
                                         @booking.FromDateTimeLocal.ToString("HH:mm")
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-2">
                                             <h3 class="truncate text-sm font-bold">@booking.Restaurant?.Name</h3>
-                                            <span class="text-[10px] text-stone-500">@booking.Status</span>
+                                            <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold @GetStatusBadgeClass(booking.Status)">
+                                                <i class="fa-solid @GetStatusIcon(booking.Status)"></i>
+                                                @booking.Status
+                                            </span>
                                         </div>
                                         <p class="mt-1 text-xs text-stone-500">
-                                            @booking.BookingTable?.Name · @booking.GuestCount @(booking.GuestCount == 1 ? "guest" : "guests") · @booking.Reference
+                                            @booking.BookingTable?.Name · @booking.GuestCount @(booking.GuestCount == 1 ? "guest" : "guests") · @FormatReference(booking)
                                         </p>
                                     </div>
                                     @if (booking.Status == BookingVO.BookingStatus.Active)
@@ -227,7 +342,7 @@
                                     }
                                     else
                                     {
-                                        <button type="button" @onclick="() => RebookRestaurant(booking)" class="text-xs font-semibold text-apple-blue">Re-book</button>
+                                        <button type="button" @onclick="() => RebookRestaurant(booking)" class="min-h-11 w-full sm:w-auto rounded-xl px-3 text-xs font-semibold text-apple-blue hover:bg-apple-blue/10">Book again</button>
                                     }
                                 </article>
                             }

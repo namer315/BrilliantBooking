@@ -1,6 +1,7 @@
 using System.Reflection;
 using Data.Search;
 using Data.VO.Booking;
+using Data.VO.Customer;
 using Data.VO.Operations;
 using Data.VO.Restaurant;
 
@@ -137,11 +138,89 @@ public sealed class MyReservationsTests
         Assert.Contains("\"Table\"", razorSource);
         Assert.Contains("\"Timeline\"", razorSource);
         Assert.Contains("Clear filters", razorSource);
+        Assert.Contains("Last 30 days", razorSource);
+        Assert.Contains("Filters", razorSource);
+        Assert.Contains("Sort", razorSource);
+        Assert.Contains("Book again", razorSource);
+        Assert.Contains("LookupAttempted", razorSource);
 
         Assert.Contains("SetStatusFilter", pageSource);
         Assert.Contains("SetTableFilter", pageSource);
         Assert.Contains("ClearFilters", pageSource);
         Assert.Contains("SetViewMode", pageSource);
+        Assert.Contains("SetDateRangePreset", pageSource);
+        Assert.Contains("FilterFromDate", pageSource);
+        Assert.Contains("SortOption", pageSource);
+        Assert.Contains("FormatReference", pageSource);
+    }
+
+    [Fact]
+    public void FormatReference_PrefersConfirmationCodeAndFallsBackSafely()
+    {
+        var sut = new BrilliantBooking.Components.Pages.PageBookingList();
+        var booking = CreateBooking("LEGACY-1", BookingVO.BookingStatus.Past);
+        booking.ConfirmationCode = "#TBL-0042-CPT";
+
+        Assert.Equal("#TBL-0042-CPT", BrilliantBooking.Components.Pages.PageBookingList.FormatReference(booking));
+
+        booking.ConfirmationCode = string.Empty;
+        Assert.Equal("LEGACY-1", BrilliantBooking.Components.Pages.PageBookingList.FormatReference(booking));
+
+        booking.Reference = string.Empty;
+        Assert.Equal(booking.Id.ToString(), BrilliantBooking.Components.Pages.PageBookingList.FormatReference(booking));
+    }
+
+    [Fact]
+    public void DateRangePreset_LastThirtyDaysSetsInclusiveRange()
+    {
+        var sut = new BrilliantBooking.Components.Pages.PageBookingList();
+
+        sut.SetDateRangePreset("30");
+
+        Assert.Equal("30", sut.DateRangePreset);
+        Assert.Equal(DateTime.Today.AddDays(-30), sut.FilterFromDate);
+        Assert.Equal(DateTime.Today, sut.FilterToDate);
+    }
+
+    [Fact]
+    public void VisibleBookings_SortOptionsOrderNewestAndOldestFirst()
+    {
+        var sut = new BrilliantBooking.Components.Pages.PageBookingList();
+        var older = CreateBooking("OLDER", BookingVO.BookingStatus.Completed);
+        older.FromDateTimeUTC = new DateTime(2026, 12, 1, 18, 30, 0, DateTimeKind.Utc);
+        older.ToDateTimeUTC = older.FromDateTimeUTC.AddHours(1);
+        var newer = CreateBooking("NEWER", BookingVO.BookingStatus.Cancelled);
+        newer.FromDateTimeUTC = new DateTime(2026, 12, 20, 18, 30, 0, DateTimeKind.Utc);
+        newer.ToDateTimeUTC = newer.FromDateTimeUTC.AddHours(1);
+
+        SetBookingList(sut, new List<BookingVO> { older, newer });
+        sut.SetBookingsTab(BookingVO.BookingStatus.Past);
+        sut.SortOption = "Newest";
+        Assert.Equal(new[] { newer, older }, sut.VisibleBookings.ToArray());
+
+        sut.SortOption = "Oldest";
+        Assert.Equal(new[] { older, newer }, sut.VisibleBookings.ToArray());
+    }
+
+    [Fact]
+    public void LookupBooking_MatchesConfirmationCodeOrPhone()
+    {
+        var sut = new BrilliantBooking.Components.Pages.PageBookingList();
+        var booking = CreateBooking("LEGACY-1", BookingVO.BookingStatus.Past);
+        booking.ConfirmationCode = "#TBL-0042-CPT";
+        booking.Customer = new CustomerVO { Phone = "+27 82 123 4567" };
+        SetBookingList(sut, new List<BookingVO> { booking });
+
+        sut.LookupCode = "0042";
+        sut.LookupBooking();
+
+        Assert.True(sut.LookupAttempted);
+        Assert.True(sut.LookupFound);
+        Assert.Contains("#TBL-0042-CPT", sut.LookupMessage);
+
+        sut.LookupCode = "27821234567";
+        sut.LookupBooking();
+        Assert.True(sut.LookupFound);
     }
 
     private static BookingVO CreateBooking(string reference, BookingVO.BookingStatus status)
