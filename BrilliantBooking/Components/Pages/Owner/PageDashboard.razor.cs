@@ -289,7 +289,7 @@ public partial class PageDashboard : PageBase, IDisposable
 
         try
         {
-            await Task.Delay(350, debounce.Token);
+            await Task.Delay(TimeSpan.FromSeconds(1), debounce.Token);
             await RefreshBooking();
         }
         catch (TaskCanceledException)
