@@ -5,6 +5,7 @@ using Data.Search;
 using Data.VO;
 using Data.VO.Booking;
 using Data.VO.Operations;
+using Data.VO.Restaurant;
 using Moq;
 using static Data.VO.Operations.ArrivalVO;
 
@@ -12,6 +13,29 @@ namespace BrilliantBooking.Tests.OwnerOperations;
 
 public sealed class ArrivalStatusTransitionTests
 {
+    [Fact]
+    public async Task GetOperationsArrivalsAsync_RequestsAllActiveArrivalsForTheVenue()
+    {
+        var restaurant = new RestaurantVO { Id = Guid.NewGuid() };
+        var arrivals = Enumerable.Range(0, 12)
+            .Select(_ => CreateArrival(ArrivalStatus.Seated, new TableVO { Id = Guid.NewGuid() }))
+            .ToList();
+        ArrivalSH? captured = null;
+        var dao = new Mock<ArrivalDAO>();
+        dao.Setup(value => value.GetArrivalList(It.IsAny<ArrivalSH>()))
+            .Callback<ArrivalSH>(search => captured = search)
+            .ReturnsAsync(arrivals);
+        var sut = new ArrivalBE(dao.Object, new Mock<BookingBE>().Object);
+
+        var result = await sut.GetOperationsArrivalsAsync(restaurant);
+
+        Assert.Equal(12, result.Count);
+        Assert.NotNull(captured);
+        Assert.Same(restaurant, captured!.Restaurant);
+        Assert.Equal(int.MaxValue, captured.PageSize);
+        Assert.Equal(new[] { ArrivalStatus.Arrived, ArrivalStatus.Seated }, captured.StatusList);
+    }
+
     [Fact]
     public async Task ChangeStatus_ArrivedToSeated_SetsSeatedStatusAndPersistsArrival()
     {

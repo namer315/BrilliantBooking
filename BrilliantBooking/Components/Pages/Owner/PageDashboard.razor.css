@@ -756,6 +756,30 @@
     grid-column: 1 / -1;
 }
 
+.booking-search-filter {
+    order: -1;
+    grid-column: 1 / -1;
+}
+
+.table-node.highlighted circle {
+    stroke: #005fcc;
+    stroke-width: 6;
+}
+
+.mobile-floor-table.highlighted {
+    outline: 3px solid #005fcc;
+    outline-offset: 2px;
+}
+
+.analytics-section > summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.analytics-section[open] > * + * {
+    margin-top: 1rem;
+}
+
 .booking-filter label,
 .booking-filter-label {
     color: #78716c;

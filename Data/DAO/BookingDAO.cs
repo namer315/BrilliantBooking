@@ -89,8 +89,7 @@ public class BookingDAO : NHibernateRepository
                 + "OR EXISTS (SELECT 1 FROM RestaurantCuisineVO restaurantCuisine WHERE restaurantCuisine.Restaurant = restaurant AND lower(restaurantCuisine.Cuisine.Name) like :text) "
                 + "OR lower(restaurant.Location) like :text "
                 + "OR lower(restaurant.Address) like :text "
-                + "OR lower(bookingTable.Name) like :text "
-                + "OR lower(bookingTable.Zone) like :text)");
+                + "OR lower(bookingTable.Name) like :text)");
             parameters.Add(("text" , $"%{search.Text.Trim().ToLowerInvariant()}%"));
         }
 
@@ -150,7 +149,7 @@ public class BookingDAO : NHibernateRepository
         switch (search.Route)
         {
             case NavigationRoutes.Dashboard:
-                //order = "ORDER BY booking.Date , booking.FromTime";
+                order = "ORDER BY booking.FromDateTimeUTC, booking.Id";
                 break;
             case NavigationRoutes.Booking:
                 //order = "ORDER BY booking.Date DESC , booking.FromTime";

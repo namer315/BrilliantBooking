@@ -9,6 +9,7 @@ using Data.VO;
 using Data.VO.Booking;
 using Data.VO.Customer;
 using Data.VO.Operations;
+using Data.VO.Restaurant;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -197,7 +198,7 @@ public sealed class PageBookingTimeTests : TestContext
 
         var overlap = Assert.Single(slots, slot => slot.Start == new TimeOnly(18, 30));
         Assert.False(overlap.IsAvailable);
-        Assert.Equal("Reserved", overlap.Reason);
+        Assert.Equal("Unavailable", overlap.Reason);
         Assert.Contains(slots, slot =>
             slot.Start == new TimeOnly(20, 30)
             && slot.IsAvailable
@@ -645,5 +646,66 @@ public sealed class PageBookingTimeTests : TestContext
         Assert.True(cut.Find("#booking-mobile-date").Closest("fieldset")!.HasAttribute("disabled"));
         Assert.True(cut.Find("button.reservation-primary").HasAttribute("disabled"));
         Assert.Contains("Checking availability", cut.Markup);
+    }
+
+    [Fact]
+    public void StaffRequest_ClientIsDeniedInsteadOfFallingBackToGuestBooking()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/Booking/New?qStaff=1&qR={Guid.NewGuid()}");
+        var cut = RenderComponent<PageBooking>(parameters => parameters
+            .Add(page => page.Id, "New"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Staff booking unavailable", cut.Markup);
+            Assert.Contains("Back to dashboard", cut.Markup);
+            Assert.Empty(cut.FindAll("#booking-guest-name"));
+        });
+    }
+
+    [Fact]
+    public void VerifiedStaffBooking_ShowsGuestInputsAndDashboardReturn()
+    {
+        var ownerId = Guid.NewGuid();
+        var restaurantId = Guid.NewGuid();
+        UserSessionManager.UserSessionList[_userKey].CurrentUser = new UserVO
+        {
+            Id = _userKey,
+            Type = UserVO.UserType.Owner,
+            Owner = new RestaurantOwnerVO { Id = ownerId },
+            Customer = new CustomerVO { Name = "Owner" }
+        };
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/Booking/New?qStaff=1");
+        var cut = RenderComponent<PageBooking>(parameters => parameters.Add(page => page.Id, "New"));
+        var booking = new BookingVO
+        {
+            TimeZoneInfo = TimeZoneInfo.Utc,
+            GuestCount = 2,
+            Customer = new CustomerVO(),
+            Restaurant = new RestaurantVO { Id = restaurantId, Name = "Venue A" }
+        };
+        booking.SetFromDateTimeLocalWithOneHourDuration(new DateTime(2099, 1, 4, 18, 30, 0));
+        var type = typeof(PageBooking);
+        type.GetField("Booking", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, booking);
+        type.GetField("_restaurantId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, restaurantId);
+        type.GetField("_staffUserId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, _userKey);
+        type.GetField("_staffOwnerId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, ownerId);
+        type.GetField("_staffRestaurantId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, restaurantId);
+        cut.Render();
+
+        Assert.NotEmpty(cut.FindAll("#booking-guest-name"));
+        Assert.DoesNotContain("Sign in instead", cut.Markup);
+        Assert.Contains(cut.FindAll("a"), link => link.GetAttribute("href") == "/Owner/Dashboard");
+        booking.BookingConfirmed = true;
+        cut.Render();
+        Assert.Contains("Booking created", cut.Markup);
+        Assert.Contains(cut.FindAll("a"), link => link.TextContent.Trim() == "Back to dashboard"
+            && link.GetAttribute("href") == "/Owner/Dashboard");
+        Assert.DoesNotContain("Add to calendar", cut.Markup);
+
+        type.GetField("_restaurantId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(cut.Instance, Guid.NewGuid());
+        cut.Render();
+        Assert.Empty(cut.FindAll("#booking-guest-name"));
+        Assert.DoesNotContain("Booking created", cut.Markup);
     }
 }

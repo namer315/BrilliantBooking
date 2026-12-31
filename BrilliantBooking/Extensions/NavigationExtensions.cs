@@ -56,4 +56,15 @@ public static class NavigationExtensions
 
         NavigationManager.NavigateTo(uri , true);
     }
+
+    public static void NavigateToStaffBooking(this NavigationManager navigationManager, RestaurantVO restaurant)
+    {
+        ArgumentNullException.ThrowIfNull(restaurant);
+        var query = new Dictionary<string, string?>
+        {
+            ["qR"] = restaurant.Id.ToString(),
+            ["qStaff"] = "1"
+        };
+        navigationManager.NavigateTo(RouteUrlService.UrlNew(Data.VO.MenuVO.NavigationRoutes.Booking, query), true);
+    }
 }

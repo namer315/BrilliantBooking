@@ -31,6 +31,7 @@ public partial class PageDashboard : PageBase, IDisposable
 
     private IList<RestaurantVO> ResturantList = new List<RestaurantVO>();
     private IList<BookingVO> BookingList = new List<BookingVO>();
+    private IList<BookingVO> OperationsBookingList = new List<BookingVO>();
     private IList<ArrivalVO> ArrivalList = new List<ArrivalVO>();
 
     private int _selectedVenueIndex;
@@ -38,10 +39,15 @@ public partial class PageDashboard : PageBase, IDisposable
     private ArrivalVO? _selectedArrival;
     private bool _isArrivalDialogOpen;
     private BookingVO? _selectedBooking;
+    private Guid? _highlightedTableId;
     private bool _isBookingDetailOpen;
     private readonly HashSet<Guid> _selectedBookingIds = new();
     private OperationsView _lowerView = OperationsView.Floor;
     private CancellationTokenSource? _searchDebounceCts;
+    private readonly SemaphoreSlim _searchLock = new(1, 1);
+    private long _searchVersion;
+    private long _bookingTotalRecords;
+    private long BookingPageCount => _bookingTotalRecords == 0 ? 0 : (_bookingTotalRecords - 1) / Search.PageSize + 1;
     private bool _isSearching;
 
     private enum OperationsView
@@ -72,22 +78,16 @@ public partial class PageDashboard : PageBase, IDisposable
 
     private BookingDashboardSummaryDTO BookingSummary { get; set; } = new();
 
-    private int ActiveTableCount => TableList.Count(table => table.Status != TableVO.TableStatus.Available);
-    private int ReservedTableCount => TableList.Count(table => table.Status == TableVO.TableStatus.Reserved);
+    private int ActiveTableCount => FloorList.SelectMany(floor => floor.TableList).Count(table => table.Status == TableVO.TableStatus.Seated);
+    private int ReservedTableCount => FloorList.SelectMany(floor => floor.TableList).Count(table => table.Status == TableVO.TableStatus.Reserved);
     private string NextArrivalTime => ArrivalList is not { Count: > 0 } ? "--:--" : ArrivalList.Min(arrival => arrival.Time).ToString(@"hh\:mm");
     private IReadOnlyList<BookingVO> AttentionBookings =>
-        BookingSummary.PendingConfirmation
-            .Concat(BookingSummary.NextTwoHours.Where(booking =>
-                booking.Status == BookingVO.BookingStatus.Active
-                && booking.ToDateTimeUTC > DateTime.UtcNow))
-            .DistinctBy(booking => booking.Id)
-            .Take(5)
-            .ToList();
+        BookingSummary.LateBookings.ToList();
     private string AttentionSummary => AttentionBookings.Count switch
     {
         0 => "No immediate booking exceptions",
-        1 => "1 booking needs review",
-        _ => $"{AttentionBookings.Count} bookings need review"
+        1 => "1 booking is at least 15 minutes late",
+        _ => $"{AttentionBookings.Count} bookings are at least 15 minutes late"
     };
 
     private string ActiveFilterSummary
@@ -97,14 +97,18 @@ public partial class PageDashboard : PageBase, IDisposable
             var filters = new List<string>();
             if (!string.IsNullOrWhiteSpace(Search.Text))
                 filters.Add($"Search: {Search.Text.Trim()}");
+            if (!Search.FromDateTimeLocal.HasValue && !Search.ToDateTimeLocal.HasValue)
+                filters.Add("All dates");
             if (Search.FromDateTimeLocal.HasValue)
-                filters.Add(Search.FromDateTimeLocal.Value.Date == DateTime.Today
+                filters.Add(Search.FromDateTimeLocal.Value.Date == TimeZoneInfo.LocalNow.Date
                     ? "Today"
                     : Search.FromDateTimeLocal.Value.ToString("dd MMM yyyy"));
             if (Search.ToDateTimeLocal.HasValue)
                 filters.Add($"Through {Search.ToDateTimeLocal.Value:dd MMM yyyy}");
             if (Search.BookingStatusList.Count > 0)
                 filters.Add(string.Join(", ", Search.BookingStatusList.Select(GetBookingStatusLabel)));
+            else
+                filters.Add("All statuses");
             return string.Join(" · ", filters);
         }
     }
@@ -148,90 +152,92 @@ public partial class PageDashboard : PageBase, IDisposable
 
     private async Task dgSearch()
     {
-        await Task.Run(async () =>
+        await _searchLock.WaitAsync();
+        try
         {
-            FloorList = (await _fdm.GetFloorListBy(Search.Resturant))
-                .Where(x => x.TableList is { Count: > 0 })
-                .ToList();
-            Search.TimeZoneInfo = TimeZoneInfo;
-            BookingList = await _fdm.GetBookingList(Search);
-            ArrivalList = await _fdm.GetArrivalList(Search.Resturant);
-            _fdm.LinkSeatedArrivalsToTables(
-                FloorList.SelectMany(floor => floor.TableList).ToList(),
-                ArrivalList);
-            BookingSummary = await _fdm.GetBookingSummary(BookingList , Search);
+            var version = _searchVersion;
+            var search = new BookingSH
+            {
+                Resturant = Search.Resturant,
+                Route = Search.Route,
+                TimeZoneInfo = TimeZoneInfo,
+                Text = Search.Text,
+                FromDateTimeUTC = Search.FromDateTimeUTC,
+                ToDateTimeUTC = Search.ToDateTimeUTC,
+                PageNumber = Search.PageNumber,
+                PageSize = Search.PageSize,
+                BookingStatusList = Search.BookingStatusList.ToList()
+            };
+            var data = await Task.Run(async () =>
+            {
+                var floors = (await _fdm.GetFloorListBy(search.Resturant))
+                    .Where(x => x.TableList is { Count: > 0 })
+                    .ToList();
+                var bookings = await _fdm.GetBookingList(search);
+                if (bookings.Count == 0 && search.PageNumber > 1 && search.TotalRecords > 0)
+                {
+                    search.PageNumber = (int)search.PageCount;
+                    bookings = await _fdm.GetBookingList(search);
+                }
+                var localToday = TimeZoneInfo.LocalNow.Date;
+                var operationsSearch = new BookingSH
+                {
+                    Resturant = search.Resturant,
+                    Route = MenuVO.NavigationRoutes.Dashboard,
+                    TimeZoneInfo = TimeZoneInfo,
+                    FromDateTimeLocal = localToday,
+                    ToDateTimeLocal = localToday.AddDays(1),
+                    PageSize = int.MaxValue
+                };
+                var operationsBookings = await _fdm.GetBookingList(operationsSearch);
+                var arrivals = await _fdm.GetOperationsArrivalsAsync(search.Resturant);
+                _fdm.LinkSeatedArrivalsToTables(
+                    floors.SelectMany(floor => floor.TableList).ToList(),
+                    arrivals);
+                var summary = await _fdm.GetBookingSummary(
+                    operationsBookings.Where(booking => booking.FromDateTimeLocal.Date == localToday).ToList(),
+                    operationsSearch);
 
-            
-            _= _fdm.ProcessSite();
+                _ = _fdm.ProcessSite();
+                return (floors, bookings, operationsBookings, arrivals, summary);
+            }).ShowProcessing(this);
 
-        }).ShowProcessing(this);
-
-        _selectedFloorIndex = 0;
-        _selectedBookingIds.RemoveWhere(id => BookingList.All(booking => booking.Id != id));
-        if (_selectedBooking is not null
-            && BookingList.All(booking => booking.Id != _selectedBooking.Id))
-        {
-            _isBookingDetailOpen = false;
-            _selectedBooking = null;
+            if (version != _searchVersion)
+                return;
+            FloorList = data.floors;
+            BookingList = data.bookings;
+            OperationsBookingList = data.operationsBookings;
+            ArrivalList = data.arrivals;
+            BookingSummary = data.summary;
+            Search.PageNumber = search.PageNumber;
+            _bookingTotalRecords = search.TotalRecords;
+            if (_selectedFloorIndex >= FloorList.Count)
+                _selectedFloorIndex = 0;
+            _selectedBookingIds.RemoveWhere(id => BookingList.All(booking => booking.Id != id));
+            if (_selectedBooking is not null)
+            {
+                _selectedBooking = BookingList.Concat(OperationsBookingList)
+                    .FirstOrDefault(booking => booking.Id == _selectedBooking.Id);
+                if (_selectedBooking is null)
+                    _isBookingDetailOpen = false;
+            }
+            ApplyActiveBookingReservations(DateTime.UtcNow);
         }
-        ApplyActiveBookingReservations(DateTime.Now);
+        finally
+        {
+            _searchLock.Release();
+        }
     }
 
     private void ApplyActiveBookingReservations(DateTime now)
-    {
-        var today = DateOnly.FromDateTime(now);
-        var currentTime = now.TimeOfDay;
-        var activeTableIds = new HashSet<Guid>();
-
-        foreach (var booking in BookingList)
-        {
-            if (booking.BookingTable is null)
-                continue;
-
-            var bookingDate = booking.Date != default
-                ? booking.Date
-                : booking.FromDateTimeUTC == default
-                    ? today
-                    : DateOnly.FromDateTime(booking.FromDateTimeUTC);
-
-            var fromTime = booking.FromTime != default
-                ? booking.FromTime
-                : booking.FromDateTimeUTC == default
-                    ? TimeSpan.Zero
-                    : booking.FromDateTimeUTC.TimeOfDay;
-
-            var toTime = booking.ToTime != default
-                ? booking.ToTime
-                : booking.ToDateTimeUTC == default
-                    ? fromTime
-                    : booking.ToDateTimeUTC.TimeOfDay;
-
-            var isInsideWindow = bookingDate == today
-                && fromTime <= currentTime
-                && currentTime < toTime;
-
-            if (!isInsideWindow)
-                continue;
-
-            if (booking.Status == BookingVO.BookingStatus.Active)
-                activeTableIds.Add(booking.BookingTable.Id);
-        }
-
-        foreach (var table in FloorList.SelectMany(floor => floor.TableList))
-        {
-            if (table.Arrival is not null)
-                table.Status = TableVO.TableStatus.Seated;
-            else if (activeTableIds.Contains(table.Id))
-                table.Status = TableVO.TableStatus.Reserved;
-            else
-                table.Status = TableVO.TableStatus.Available;
-        }
-    }
+        => _fdm.ApplyFloorStatuses(FloorList.SelectMany(floor => floor.TableList),
+            OperationsBookingList, ArrivalList, now);
 
     private async Task beginEdit()
     {
+        Search.TimeZoneInfo = TimeZoneInfo;
         Search.FromDateTimeLocal = TimeZoneInfo.LocalNow.Date;
-        Search.ToDateTimeLocal = Search.ToDateTimeLocal.ToEndOfDay();
+        Search.ToDateTimeLocal = TimeZoneInfo.LocalNow.Date.ToEndOfDay();
 
         ResturantList = await _fdm.GetResturantList();
 
@@ -247,6 +253,10 @@ public partial class PageDashboard : PageBase, IDisposable
         if (ResturantList is { Count: > 0 } && Guid.TryParse(args.Value?.ToString() , out Guid resturantId))
         {
             Search.Resturant = ResturantList.FirstOrDefault(x => x.Id == resturantId);
+            _searchVersion++;
+            Search.PageNumber = 1;
+            _highlightedTableId = null;
+            _selectedFloorIndex = 0;
             _selectedVenueIndex = ResturantList
                 .Select((restaurant , index) => (restaurant , index))
                 .FirstOrDefault(item => item.restaurant.Id == resturantId).index;
@@ -268,15 +278,18 @@ public partial class PageDashboard : PageBase, IDisposable
     {
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
-        _searchDebounceCts = new CancellationTokenSource();
+        var debounce = new CancellationTokenSource();
+        _searchDebounceCts = debounce;
 
         Search.Text = args.Value?.ToString() ?? string.Empty;
+        _searchVersion++;
+        Search.PageNumber = 1;
         _isSearching = true;
         StateHasChanged();
 
         try
         {
-            await Task.Delay(350, _searchDebounceCts.Token);
+            await Task.Delay(350, debounce.Token);
             await RefreshBooking();
         }
         catch (TaskCanceledException)
@@ -285,7 +298,7 @@ public partial class PageDashboard : PageBase, IDisposable
         }
         finally
         {
-            if (!_searchDebounceCts.IsCancellationRequested)
+            if (ReferenceEquals(_searchDebounceCts, debounce))
             {
                 _isSearching = false;
                 await InvokeAsync(StateHasChanged);
@@ -297,18 +310,21 @@ public partial class PageDashboard : PageBase, IDisposable
     {
         _searchDebounceCts?.Cancel();
         Search.Text = string.Empty;
+        Search.PageNumber = 1;
         await RefreshBooking();
     }
 
     private async Task OnFromDateChanged(ChangeEventArgs args)
     {
         Search.FromDateTimeLocal = args.Value.ParseDateTimeOrNull();
+        Search.PageNumber = 1;
         await RefreshBooking();
     }
 
     private async Task OnToDateChanged(ChangeEventArgs args)
     {
-        Search.ToDateTimeLocal = args.Value.ParseDateTimeOrNull();
+        Search.ToDateTimeLocal = args.Value.ParseDateTimeOrNull().ToEndOfDay();
+        Search.PageNumber = 1;
         await RefreshBooking();
     }
 
@@ -316,9 +332,25 @@ public partial class PageDashboard : PageBase, IDisposable
     {
         _searchDebounceCts?.Cancel();
         Search.Text = string.Empty;
-        Search.FromDateTimeLocal = DateOnly.Date.ToDateTime(TimeOnly.MinValue);
-        Search.ToDateTimeLocal = null;
+        Search.FromDateTimeLocal = TimeZoneInfo.LocalNow.Date;
+        Search.ToDateTimeLocal = TimeZoneInfo.LocalNow.Date.ToEndOfDay();
         Search.BookingStatusList = DefaultStatus;
+        Search.PageNumber = 1;
+        await RefreshBooking();
+    }
+
+    private async Task SearchAllBookingsAsync()
+    {
+        Search.FromDateTimeLocal = null;
+        Search.ToDateTimeLocal = null;
+        Search.BookingStatusList.Clear();
+        Search.PageNumber = 1;
+        await RefreshBooking();
+    }
+
+    private async Task ChangeBookingPageAsync(int delta)
+    {
+        Search.PageNumber += delta;
         await RefreshBooking();
     }
 
@@ -336,6 +368,7 @@ public partial class PageDashboard : PageBase, IDisposable
         var (from , to) = GetDateShortcutRange(shortcut , Search.TimeZoneInfo.LocalNow.Date);
         Search.FromDateTimeLocal = from.ToStartOfDay();
         Search.ToDateTimeLocal = to.ToEndOfDay();
+        Search.PageNumber = 1;
         await RefreshBooking();
     }
 
@@ -368,6 +401,7 @@ public partial class PageDashboard : PageBase, IDisposable
         {
             Search.BookingStatusList.Add(status);
         }
+        Search.PageNumber = 1;
         await RefreshBooking();
     }
 
@@ -484,6 +518,7 @@ public partial class PageDashboard : PageBase, IDisposable
     {
         try
         {
+            _searchVersion++;
             await dgSearch();
         }
         catch (Exception ex)
@@ -571,6 +606,30 @@ public partial class PageDashboard : PageBase, IDisposable
         _isBookingDetailOpen = true;
     }
 
+    private void ShowBookingTable(BookingVO booking)
+    {
+        var tableId = booking.BookingTable?.Id;
+        if (tableId is null)
+        {
+            ShowWarning("This booking has no assigned table.", "Floor status");
+            return;
+        }
+
+        var floorIndex = FloorList.ToList().FindIndex(floor =>
+            floor.TableList.Any(table => table.Id == tableId));
+        if (floorIndex < 0)
+        {
+            ShowWarning("The assigned table is not on an available floor.", "Floor status");
+            return;
+        }
+
+        _highlightedTableId = tableId;
+        _selectedFloorIndex = floorIndex;
+        _lowerView = OperationsView.Floor;
+        _isBookingDetailOpen = false;
+        _selectedBooking = null;
+    }
+
     private void OnBookingDetailOpenChanged(bool isOpen)
     {
         _isBookingDetailOpen = isOpen;
@@ -581,8 +640,6 @@ public partial class PageDashboard : PageBase, IDisposable
     private async Task OnBookingDetailStatusChanged((BookingVO Booking , BookingVO.BookingStatus Status) change)
     {
         await RequestBookingStatusChangeAsync(change.Booking , change.Status);
-        _isBookingDetailOpen = false;
-        _selectedBooking = null;
     }
 
     private void SetOperationsView(OperationsView view)
@@ -599,7 +656,12 @@ public partial class PageDashboard : PageBase, IDisposable
 
     private void CreateNewBooking()
     {
-        NavigationManager.NavigateToBooking(restaurant: Search.Resturant);
+        if (Search.Resturant is null)
+        {
+            ShowWarning("Select a restaurant before creating a booking.", "New booking");
+            return;
+        }
+        NavigationManager.NavigateToStaffBooking(Search.Resturant);
     }
 
     private async Task CompleteOrCheckInAsync(BookingVO booking)

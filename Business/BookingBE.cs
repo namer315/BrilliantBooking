@@ -21,6 +21,7 @@ namespace Business;
 public class BookingBE
 {
     private static readonly ConcurrentDictionary<string, byte> PersistLocks = new();
+    private readonly AsyncLocal<BookingVO?> _checkInBooking = new();
     private readonly BookingDAO _dao;
     private readonly RestaurantDAO _restaurantDao;
 
@@ -86,7 +87,7 @@ public class BookingBE
                         booking.Arrival.PartySize = booking.GuestCount;
                         booking.Arrival.Status = ArrivalVO.ArrivalStatus.Arrived;
 
-                        booking = await Persist(booking);
+                        booking = await PersistCheckInAsync(booking);
                         break;
                     case BookingStatus.Cancelled:
                         booking.Status = status;
@@ -616,6 +617,21 @@ public class BookingBE
         return booking;
     }
 
+    private async Task<BookingVO> PersistCheckInAsync(BookingVO booking)
+    {
+        // Keep virtual Persist behavior, but exempt only this loaded booking in this async flow.
+        BookingVO? previous = _checkInBooking.Value;
+        _checkInBooking.Value = booking;
+        try
+        {
+            return await Persist(booking);
+        }
+        finally
+        {
+            _checkInBooking.Value = previous;
+        }
+    }
+
     public virtual async Task<BookingVO> Persist(BookingVO booking)
     {
         if (booking is null)
@@ -695,7 +711,8 @@ public class BookingBE
         if(booking.BookingTable is null)
             throw new AppException(ErrorCode.FieldIsRequired, nameof(booking.BookingTable));
 
-        Validation1Tap(booking);
+        Validation1Tap(booking, allowPastStart: booking.Id != Guid.Empty
+            && ReferenceEquals(_checkInBooking.Value, booking));
 
         if (GetEffectiveCapacity(booking.BookingTable) < booking.GuestCount)
         {
@@ -772,11 +789,11 @@ public class BookingBE
     protected virtual async Task AssignNextUniqueNumber(BookingVO booking)
         => await _dao.GetNextUniqueNumber(booking);
 
-    private void Validation1Tap(BookingVO booking)
+    private void Validation1Tap(BookingVO booking, bool allowPastStart = false)
     {
         if (booking.GuestCount <= 0)
             throw new AppException(ErrorCode.FieldIsRequired , nameof(booking.GuestCount));
-        if (booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
+        if (!allowPastStart && booking.FromDateTimeUTC < DateTime.UtcNow.AddMinutes(-5))
             throw new AppException(ErrorCode.InvalidValue , "From Time" , booking.FromDateTimeLocal.ToShortTimeString());
         if (booking.FromDateTimeUTC > booking.ToDateTimeUTC)
             throw new AppException(ErrorCode.InvalidValue , nameof(booking.ToDateTimeUTC) , booking.ToDateTimeLocal.ToShortTimeString());

@@ -184,6 +184,18 @@ public class ArrivalBE
         return await _dao.GetArrivalList(search);
     }
 
+    public virtual async Task<IList<ArrivalVO>> GetOperationsArrivalsAsync(RestaurantVO restaurant)
+        => await _dao.GetArrivalList(new ArrivalSH
+        {
+            Restaurant = restaurant,
+            PageSize = int.MaxValue,
+            StatusList = new List<ArrivalVO.ArrivalStatus>
+            {
+                ArrivalVO.ArrivalStatus.Arrived,
+                ArrivalVO.ArrivalStatus.Seated
+            }
+        });
+
     public virtual void LinkSeatedArrivalsToTables(
         IList<TableVO> tableList,
         IList<ArrivalVO> arrivalList)

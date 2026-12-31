@@ -2,6 +2,7 @@ using Business;
 using Data.Search;
 using Data.VO.Booking;
 using Data.VO.Customer;
+using Data.VO.Operations;
 using Data.VO.Restaurant;
 using Moq;
 
@@ -9,6 +10,49 @@ namespace BrilliantBooking.Tests.OwnerOperations;
 
 public sealed class DashboardSummaryTests
 {
+    [Fact]
+    public void IsLate_ActiveBookingAtFifteenMinuteThreshold_ReturnsTrue()
+    {
+        var utcNow = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var booking = new BookingVO
+        {
+            Status = BookingVO.BookingStatus.Active,
+            FromDateTimeUTC = utcNow.AddMinutes(-15)
+        };
+
+        Assert.True(DashboardBE.IsLate(booking, utcNow));
+    }
+
+    [Fact]
+    public void IsLate_ActiveBookingOneTickBeforeThreshold_ReturnsFalse()
+    {
+        var utcNow = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var booking = new BookingVO
+        {
+            Status = BookingVO.BookingStatus.Active,
+            FromDateTimeUTC = utcNow.AddMinutes(-15).AddTicks(1)
+        };
+
+        Assert.False(DashboardBE.IsLate(booking, utcNow));
+    }
+
+    [Theory]
+    [InlineData(BookingVO.BookingStatus.CheckedIn)]
+    [InlineData(BookingVO.BookingStatus.Completed)]
+    [InlineData(BookingVO.BookingStatus.Past)]
+    [InlineData(BookingVO.BookingStatus.Cancelled)]
+    public void IsLate_NonActiveBookingPastThreshold_ReturnsFalse(BookingVO.BookingStatus status)
+    {
+        var utcNow = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var booking = new BookingVO
+        {
+            Status = status,
+            FromDateTimeUTC = utcNow.AddMinutes(-30)
+        };
+
+        Assert.False(DashboardBE.IsLate(booking, utcNow));
+    }
+
     [Fact]
     public async Task BuildBookingSummary_MixedStatuses_CalculatesConcreteMetricsAndSortsNextTwoHours()
     {
@@ -220,6 +264,57 @@ public sealed class DashboardSummaryTests
         Assert.DoesNotContain(completed, summary.ActionQueue);
         Assert.DoesNotContain(cancelled, summary.ActionQueue);
         Assert.DoesNotContain(activeExcluded, summary.ActionQueue);
+    }
+
+    [Fact]
+    public async Task BuildBookingSummary_LateBookings_OnlyIncludesOverdueExpectedGuestsInArrivalOrder()
+    {
+        var now = new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+        var oldest = CreateBooking(BookingVO.BookingStatus.Active, 2, true);
+        oldest.FromDateTimeUTC = now.UtcDateTime.AddMinutes(-30);
+        var atThreshold = CreateBooking(BookingVO.BookingStatus.Active, 3, true);
+        atThreshold.FromDateTimeUTC = now.UtcDateTime.AddMinutes(-15);
+        var notLate = CreateBooking(BookingVO.BookingStatus.Active, 2, true);
+        notLate.FromDateTimeUTC = now.UtcDateTime.AddMinutes(-14);
+        var checkedIn = CreateBooking(BookingVO.BookingStatus.CheckedIn, 2, true);
+        checkedIn.FromDateTimeUTC = now.UtcDateTime.AddHours(-1);
+        var bookingBe = new Mock<BookingBE>();
+        bookingBe.Setup(be => be.GetBookingBy(It.IsAny<BookingSH>()))
+            .ReturnsAsync(new List<BookingVO>());
+        var sut = new DashboardBE(bookingBe.Object, new FixedUtcTimeProvider(now));
+
+        var summary = await sut.BuildBookingSummary(
+            new List<BookingVO> { atThreshold, checkedIn, notLate, oldest },
+            new BookingSH { TimeZoneInfo = TimeZoneInfo.Utc });
+
+        Assert.Equal(new[] { oldest, atThreshold }, summary.LateBookings);
+    }
+
+    [Fact]
+    public void ApplyFloorStatuses_ReservesArrivedAndActiveTablesAndKeepsSeatedTablesOccupied()
+    {
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        var arrivedTable = new TableVO { Id = Guid.NewGuid() };
+        var reservedTable = new TableVO { Id = Guid.NewGuid() };
+        var seatedTable = new TableVO { Id = Guid.NewGuid(), Arrival = new ArrivalVO() };
+        var freeTable = new TableVO { Id = Guid.NewGuid(), Status = TableVO.TableStatus.Reserved };
+        var arrival = new ArrivalVO { Status = ArrivalVO.ArrivalStatus.Arrived, ArrivalTable = arrivedTable };
+        var booking = new BookingVO
+        {
+            BookingTable = reservedTable,
+            Status = BookingVO.BookingStatus.Active,
+            FromDateTimeUTC = now.AddMinutes(-15),
+            ToDateTimeUTC = now.AddMinutes(15)
+        };
+        var sut = new DashboardBE();
+
+        sut.ApplyFloorStatuses(new[] { arrivedTable, reservedTable, seatedTable, freeTable },
+            new[] { booking }, new[] { arrival }, now);
+
+        Assert.Equal(TableVO.TableStatus.Reserved, arrivedTable.Status);
+        Assert.Equal(TableVO.TableStatus.Reserved, reservedTable.Status);
+        Assert.Equal(TableVO.TableStatus.Seated, seatedTable.Status);
+        Assert.Equal(TableVO.TableStatus.Available, freeTable.Status);
     }
 
     private static BookingVO CreateBooking(

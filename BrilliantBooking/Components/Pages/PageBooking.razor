@@ -6,9 +6,22 @@
 <PageTitle>@(string.IsNullOrWhiteSpace(Booking.Restaurant?.Name) ? "Reserve a Table" : $"Reserve at {Booking.Restaurant.Name}") - My Spot</PageTitle>
 
     <section class="reservation-page">
+        @if (_staffModeRequested && !IsStaffMode)
+        {
+            <section class="reservation-panel" role="status">
+                <h1>@(_staffAccessDenied || !_isLoadingBooking ? "Staff booking unavailable" : "Checking staff access…")</h1>
+                @if (_staffAccessDenied || !_isLoadingBooking)
+                {
+                    <p>Access to this restaurant could not be verified.</p>
+                    <a href="/Owner/Dashboard">Back to dashboard</a>
+                }
+            </section>
+        }
+        else
+        {
         <header class="booking-mobile-header">
-            <a href="/Explore" class="booking-mobile-back" aria-label="Back to restaurants"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
-            <h1 class="booking-mobile-title">Book a table</h1>
+            <a href="@(IsStaffMode ? "/Owner/Dashboard" : "/Explore")" class="booking-mobile-back" aria-label="@(IsStaffMode ? "Back to dashboard" : "Back to restaurants")"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+            <h1 class="booking-mobile-title">@(IsStaffMode ? "New booking" : "Book a table")</h1>
             <span class="booking-mobile-spacer" aria-hidden="true"></span>
         </header>
 
@@ -33,10 +46,10 @@
         </section>
 
         <div class="reservation-hero">
-            <a href="/Explore" class="reservation-back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Back to Restaurants</a>
+            <a href="@(IsStaffMode ? "/Owner/Dashboard" : "/Explore")" class="reservation-back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> @(IsStaffMode ? "Back to dashboard" : "Back to Restaurants")</a>
             <p class="reservation-eyebrow">Reservations</p>
-            <h1>Make it a moment.</h1>
-            <p>Choose your date, find a time that suits you and pick your table at @(Booking.Restaurant?.Name ?? "your restaurant").</p>
+            <h1>@(IsStaffMode ? "New booking" : "Make it a moment.")</h1>
+            <p>@(IsStaffMode ? "Choose a time and table, then enter the guest’s details." : $"Choose your date, find a time that suits you and pick your table at {Booking.Restaurant?.Name ?? "your restaurant"}.")</p>
         </div>
 
         <div class="reservation-content">
@@ -53,7 +66,7 @@
 
                 <section class="reservation-panel reservation-success" role="status">
                     <p class="reservation-eyebrow">Reservation Confirmed</p>
-                    <h2>We look forward to serving you!</h2>
+                    <h2>@(IsStaffMode ? "Booking created" : "We look forward to serving you!")</h2>
                     <p>The server confirmed this reservation. Your reference and details are saved below.</p>
                     <dl class="reservation-success-details">
                         <div><dt>Restaurant</dt><dd>@Booking.Restaurant?.Name</dd></div>
@@ -63,14 +76,21 @@
                         <div><dt>Guests</dt><dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd></div>
                         <div><dt>Reference</dt><dd>@Booking.ConfirmationCode</dd></div>
                     </dl>
-                    <div class="reservation-confirmation-code"><span>Booking Reference Code</span><strong>@Booking.ConfirmationCode</strong><small>Present this code when you arrive at the host stand.</small></div>
+                    <div class="reservation-confirmation-code"><span>Booking Reference Code</span><strong>@Booking.ConfirmationCode</strong>@if (!IsStaffMode) { <small>Present this code when you arrive at the host stand.</small> }</div>
                     <div class="reservation-confirmation-actions">
+                        @if (IsStaffMode)
+                        {
+                            <a class="reservation-secondary" href="/Owner/Dashboard">Back to dashboard</a>
+                        }
+                        else
+                        {
                         <button type="button" class="reservation-primary" @onclick="DownloadCalendarAsync"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Add to calendar</button>
                         <button type="button" class="reservation-secondary" @onclick="EditBooking">Edit booking</button>
                         <button type="button" class="reservation-secondary" @onclick="GoHome"><i class="fa-solid fa-house" aria-hidden="true"></i> Home</button>
                         @if (IsCustomer)
                         {
                             <button type="button" class="reservation-secondary" @onclick="ViewMyBookings">View My Reservations</button>
+                        }
                         }
                     </div>
                 </section>
@@ -233,7 +253,7 @@
                                 <span class="reservation-tag">STEP 3 OF 3</span>
                             </div>
                             <div class="reservation-controls reservation-contact">
-                                @if (IsCustomer)
+                                @if (IsCustomer && !IsStaffMode)
                                 {
                                     <div><span class="reservation-label">Full name</span><p>@Booking.Customer?.Name</p></div>
                                     <div><span class="reservation-label">Mobile number</span><p>@(string.IsNullOrWhiteSpace(Booking.Customer?.Phone) ? "Not provided" : Booking.Customer.Phone)</p></div>
@@ -244,7 +264,10 @@
                                     <div><label for="booking-guest-name">Full name <strong aria-hidden="true">*</strong></label><input id="booking-guest-name" name="guest-name" required autocomplete="name" @bind="Booking.Customer.Name" @bind:event="oninput" /></div>
                                     <div><label for="booking-guest-phone">Mobile number <strong aria-hidden="true">*</strong></label><input id="booking-guest-phone" name="guest-phone" required type="tel" autocomplete="tel" @bind="Booking.Customer.Phone" @bind:event="oninput" /></div>
                                     <div class="reservation-full"><label for="booking-guest-email">Email address <strong aria-hidden="true">*</strong></label><input id="booking-guest-email" name="guest-email" required type="email" autocomplete="email" @bind="Booking.Customer.Email" @bind:event="oninput" /></div>
-                                    <p class="reservation-full reservation-auth-note">Your reservation can be completed without an account. <a href="/login?returnUrl=@Uri.EscapeDataString(new Uri(NavigationManager.Uri).PathAndQuery)">Sign in instead</a>.</p>
+                                    @if (!IsStaffMode)
+                                    {
+                                        <p class="reservation-full reservation-auth-note">Your reservation can be completed without an account. <a href="/login?returnUrl=@Uri.EscapeDataString(new Uri(NavigationManager.Uri).PathAndQuery)">Sign in instead</a>.</p>
+                                    }
                                 }
                             </div>
                             <fieldset disabled="@ControlsDisabled" class="reservation-fields reservation-preferences">
@@ -328,4 +351,5 @@
                 </div>
             }
         </div>
+        }
     </section>

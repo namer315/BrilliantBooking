@@ -15,7 +15,7 @@
             <header class="booking-detail-header">
                 <div>
                     <p class="booking-detail-eyebrow">@RestaurantName</p>
-                    <h2 id="booking-detail-title" class="booking-detail-title">@Reference</h2>
+                    <h2 id="booking-detail-title" class="booking-detail-title">@GuestName</h2>
                 </div>
                 <button type="button"
                         class="icon-button"
@@ -32,7 +32,7 @@
 
             <dl class="booking-detail-grid">
                 <div><dt>Guest</dt><dd>@GuestName</dd></div>
-                <div><dt>Party size</dt><dd>@Booking.GuestCount guests</dd></div>
+                <div><dt>Party size</dt><dd>@Booking.GuestCount @(Booking.GuestCount == 1 ? "guest" : "guests")</dd></div>
                 <div><dt>Table</dt><dd>@TableName</dd></div>
                 <div><dt>Occasion</dt><dd>@Occasion</dd></div>
                 <div><dt>Phone</dt><dd>@Phone</dd></div>
@@ -73,14 +73,14 @@
     private string Email => string.IsNullOrWhiteSpace(Booking?.Customer?.Email) ? "—" : Booking.Customer.Email;
     private string Notes => string.IsNullOrWhiteSpace(Booking?.Note) ? "—" : Booking.Note;
     private string Reference => string.IsNullOrWhiteSpace(Booking?.Reference)
-        ? Booking?.Id.ToString() ?? "—"
+        ? (string.IsNullOrWhiteSpace(Booking?.ConfirmationCode) ? Booking?.Id.ToString() ?? "—" : Booking.ConfirmationCode)
         : Booking.Reference;
     private string DateText => Booking is null
         ? "—"
         : $"{Booking.FromDateTimeLocal:dd MMM yyyy} · {Booking.FromDateTimeLocal:HH:mm}–{Booking.ToDateTimeLocal:HH:mm}";
     private string StatusLabel => Booking?.Status switch
     {
-        BookingVO.BookingStatus.Active => "Active",
+        BookingVO.BookingStatus.Active => "Expected",
         BookingVO.BookingStatus.CheckedIn => "Checked in",
         BookingVO.BookingStatus.Completed => "Completed",
         BookingVO.BookingStatus.Past => "Past",

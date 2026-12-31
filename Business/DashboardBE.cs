@@ -25,6 +25,38 @@ public class DashboardBE
     public virtual async Task<IList<RestaurantVO>> GetOperationsVenuesAsync()
         => await new RestaurantBE().GetResturantList();
 
+    public static bool IsLate(BookingVO booking, DateTime utcNow)
+        => booking.Status == BookingVO.BookingStatus.Active
+            && booking.FromDateTimeUTC != default
+            && booking.FromDateTimeUTC <= utcNow.AddMinutes(-15);
+
+    public void ApplyFloorStatuses(
+        IEnumerable<TableVO> tables,
+        IEnumerable<BookingVO> bookings,
+        IEnumerable<ArrivalVO> arrivals,
+        DateTime utcNow)
+    {
+        var reservedTableIds = bookings
+            .Where(booking => booking.Status == BookingVO.BookingStatus.Active
+                && booking.BookingTable is not null
+                && booking.FromDateTimeUTC <= utcNow && utcNow < booking.ToDateTimeUTC)
+            .Select(booking => booking.BookingTable.Id)
+            .Concat(arrivals
+                .Where(arrival => arrival.Status == ArrivalVO.ArrivalStatus.Arrived
+                    && arrival.ArrivalTable is not null)
+                .Select(arrival => arrival.ArrivalTable.Id))
+            .ToHashSet();
+
+        foreach (var table in tables)
+        {
+            table.Status = table.Arrival is not null
+                ? TableVO.TableStatus.Seated
+                : reservedTableIds.Contains(table.Id)
+                    ? TableVO.TableStatus.Reserved
+                    : TableVO.TableStatus.Available;
+        }
+    }
+
     public virtual async Task<IList<TableVO>> GetTableListBy(RestaurantVO? restaurant)
     {
         if (restaurant is null)
@@ -55,6 +87,7 @@ public class DashboardBE
             FromDateTimeUTC = now ,
             ToDateTimeUTC = nowPlusTwoHours ,
             TimeZoneInfo = search.TimeZoneInfo ,
+            PageSize = int.MaxValue,
             BookingStatusList = new List<BookingVO.BookingStatus>() {
                 BookingVO.BookingStatus.Active
             }
@@ -62,7 +95,7 @@ public class DashboardBE
             .Where(b => b.Status == BookingVO.BookingStatus.Active
                 && b.FromDateTimeUTC >= now
                 && b.FromDateTimeUTC <= nowPlusTwoHours)
-            .OrderBy(b => b.FromTime)
+            .OrderBy(b => b.FromDateTimeUTC)
             .ToList();
 
         IList<BookingVO> actionQueue = bookingList
@@ -95,6 +128,11 @@ public class DashboardBE
                 .Where(b => b.Status == BookingVO.BookingStatus.Active && !b.BookingConfirmed)
                 .OrderBy(b => b.Date).ThenBy(b => b.FromTime)
                 .ToList() ,
+
+            LateBookings = bookingList
+                .Where(b => IsLate(b, now))
+                .OrderBy(b => b.FromDateTimeUTC)
+                .ToList(),
 
             ActionQueue = actionQueue
         };

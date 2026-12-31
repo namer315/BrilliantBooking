@@ -49,7 +49,7 @@
                 @if (AttentionBookings.Count > 0)
                 {
                     <button type="button" class="secondary-button attention-action" @onclick="ShowNextAttention">
-                        Review @AttentionBookings.Count
+                        Review first late booking
                     </button>
                 }
             </section>
@@ -57,8 +57,8 @@
             <section class="next-actions-card apple-card" aria-labelledby="next-actions-heading">
                 <div class="next-actions-heading">
                     <div>
-                        <h2 id="next-actions-heading">Next actions</h2>
-                        <p class="muted-copy">Bookings that need check-in or completion now</p>
+                        <h2 id="next-actions-heading">Today's arrivals and service</h2>
+                        <p class="muted-copy">Expected and checked-in bookings</p>
                     </div>
                     @if (BookingSummary.ActionQueue.Count > 0)
                     {
@@ -68,7 +68,7 @@
 
                 @if (BookingSummary.ActionQueue.Count == 0)
                 {
-                    <p class="next-actions-empty">No urgent booking actions.</p>
+                    <p class="next-actions-empty">No arrivals or checked-in bookings today.</p>
                 }
                 else
                 {
@@ -82,7 +82,11 @@
                                 </div>
                                 <div class="next-action-guest">
                                     <strong>@(booking.Customer?.Name ?? "Unknown guest")</strong>
-                                    <span>@booking.GuestCount guests · @(booking.BookingTable?.Name ?? "Unassigned")</span>
+                                    <span>@booking.GuestCount @(booking.GuestCount == 1 ? "guest" : "guests") · @(booking.BookingTable?.Name ?? "Unassigned")</span>
+                                    @if (!string.IsNullOrWhiteSpace(booking.Note))
+                                    {
+                                        <span>Note: @booking.Note</span>
+                                    }
                                 </div>
                                 <button type="button"
                                         class="booking-action-button @(booking.Status == BookingVO.BookingStatus.CheckedIn ? "complete" : "checkin")"
@@ -95,7 +99,9 @@
                 }
             </section>
 
-            <details class="metrics-section" open>
+            <details class="analytics-section">
+                <summary>Today's metrics and booking overview</summary>
+            <details class="metrics-section">
                 <summary class="metrics-summary" title="Show or hide key metrics">
                     <span>Key metrics</span>
                     <span class="metrics-summary-hint">Show or hide</span>
@@ -103,9 +109,9 @@
 
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <span class="metric-label">Occupied Tables</span>
+                        <span class="metric-label">Seated Tables</span>
                         <span class="live-label" role="status">Now</span>
-                        <strong class="metric-value blue">@ActiveTableCount Table / @ArrivalList?.Select(x => (x.Booking?.GuestCount ?? 0)).Sum() guests</strong>
+                        <strong class="metric-value blue">@ActiveTableCount Table / @ArrivalList.Where(x => x.Status == ArrivalVO.ArrivalStatus.Seated).Sum(x => x.PartySize) guests</strong>
                         <span class="metric-support">@ReservedTableCount Reserved</span>
                     </div>
                     <div class="metric-card">
@@ -115,8 +121,8 @@
                         <span class="metric-support">Next at @NextArrivalTime</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Expected Guests / Bookin</span>
-                        <strong class="metric-value">@BookingSummary.ExpectedGuests guests / @BookingSummary.ActiveCount bookings</strong>
+                        <span class="metric-label">Guests in active bookings</span>
+                        <strong class="metric-value">@BookingSummary.ExpectedGuests guests</strong>
                         <span class="metric-support positive"> Avg. party @BookingSummary.AveragePartySize</span>
                     </div>
                     <div class="metric-card">
@@ -174,7 +180,7 @@
                             @foreach (var booking in BookingSummary.NextTwoHours)
                             {
                                 <li>
-                                    <strong>@booking.FromDateTimeLocal.ToString(@"hh\:mm")</strong>
+                                    <strong>@booking.FromDateTimeLocal.ToString("HH:mm")</strong>
                                     <span>@booking.GuestCount guests</span>
                                     <span class="muted-copy">@booking.Occasion</span>
                                     <span class="time-left-flag">@GetTimeLeft(booking)</span>
@@ -192,6 +198,7 @@
                     }
                 </div>
             </section>
+            </details>
         </div>
 
         <section class="bookings-card apple-card" aria-labelledby="bookings-heading">
@@ -200,7 +207,7 @@
                     <h2 id="bookings-heading" class="card-heading"><i class="fa-solid fa-calendar-days heading-icon"></i>Booking Management</h2>                    
                     <p class="muted-copy">Search reservations and complete the next booking action.</p>
                 </div>
-                <span class="booking-count">@BookingList.Count booking@(BookingList.Count == 1 ? string.Empty : "s")</span>
+                <span class="booking-count">@_bookingTotalRecords booking@(_bookingTotalRecords == 1 ? string.Empty : "s")</span>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(ActiveFilterSummary))
@@ -227,6 +234,10 @@
                         }
                     </div>
                 </div>
+                @if (_isSearching)
+                {
+                    <p role="status">Searching bookings…</p>
+                }
                 <div class="booking-filter booking-search-filter">
                     <label for="booking-search">Search bookings</label>
                     <div class="search-input-wrapper">
@@ -287,6 +298,8 @@
                         <span class="selection-count">@SelectedBookings.Count selected</span>
                     </label>
                     <div class="booking-bulk-actions">
+                        @if (SelectedBookings.Count > 0)
+                        {
                         <button type="button"
                                 class="secondary-button success"
                                 disabled="@(!CanApplySelectedStatus(BookingVO.BookingStatus.CheckedIn))"
@@ -311,11 +324,15 @@
                                 @onclick="ClearBookingSelection">
                             Clear
                         </button>
+                        }
+                        <details>
+                            <summary>More actions</summary>
                         <button type="button"
                                 class="secondary-button"
                                 @onclick="ExportBookingsAsync">
-                            Export Filtered CSV
+                            Export current page CSV
                         </button>
+                        </details>
                     </div>
                 </div>
             }
@@ -326,6 +343,7 @@
                     <i class="fa-solid fa-calendar-day empty-state-icon" aria-hidden="true"></i>
                     <strong>No bookings found</strong>
                     <span>Try adjusting the date range or search term.</span>
+                    <button type="button" class="secondary-button" @onclick="SearchAllBookingsAsync">Search all dates and statuses</button>
                 </div>
             }
             else
@@ -357,28 +375,38 @@
                                                aria-label="Select booking @GetBookingReference(booking)" />
                                     </td>
                                     <td data-label="Booking">
-                                        <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? "" : booking.Reference)</strong>
+                                        <strong class="booking-reference">@(string.IsNullOrWhiteSpace(booking.Reference) ? (string.IsNullOrWhiteSpace(booking.ConfirmationCode) ? "No reference" : booking.ConfirmationCode) : booking.Reference)</strong>
                                         <span class="booking-secondary-text">@booking.Occasion</span>
                                         <button type="button"
                                                 class="booking-detail-button"
                                                 @onclick="() => OpenBookingDetail(booking)">
                                             View Booking
                                         </button>
+                                        <a href="#floor-status-heading"
+                                                class="booking-detail-button"
+                                                @onclick="() => ShowBookingTable(booking)">
+                                            Show table
+                                        </a>
                                     </td>
                                     <td data-label="Guest">
                                         <strong>@(booking.Customer?.Name ?? "Unknown guest")</strong>
                                         <span class="booking-secondary-text">@(booking.Customer?.Phone ?? booking.Customer?.Email ?? "No contact details")</span>
+                                        @if (!string.IsNullOrWhiteSpace(booking.Note))
+                                        {
+                                            <span class="booking-secondary-text">Note: @booking.Note</span>
+                                        }
                                     </td>
                                     <td data-label="Date and time">
                                         <strong>@booking.FromDateTimeLocal.ToString("dd MMM yyyy")</strong>
-                                        <span class="booking-secondary-text">@booking.FromDateTimeLocal.ToString(@"hh\:mm") – @booking.ToDateTimeLocal.ToString(@"hh\:mm")</span>
+                                        <span class="booking-secondary-text">@booking.FromDateTimeLocal.ToString("HH:mm") – @booking.ToDateTimeLocal.ToString("HH:mm")</span>
                                     </td>
-                                    <td data-label="Party">@booking.GuestCount guests</td>
+                                    <td data-label="Party">@booking.GuestCount @(booking.GuestCount == 1 ? "guest" : "guests")</td>
                                     <td data-label="Table">@(booking.BookingTable?.Name ?? "Unassigned")</td>
                                     <td data-label="Status">
+                                        <span class="booking-status-label status-@booking.Status.ToString().ToLowerInvariant()">@GetBookingStatusLabel(booking.Status)</span>
                                         @if (booking.Status is BookingVO.BookingStatus.Active or BookingVO.BookingStatus.CheckedIn)
                                         {
-                                            <div class="booking-actions" role="group" aria-label="Actions for @booking.Reference">
+                                            <div class="booking-actions" role="group" aria-label="Actions for @GetBookingReference(booking)">
                                                 @switch (booking.Status)
                                                 {
                                                     case BookingVO.BookingStatus.Active:
@@ -402,7 +430,6 @@
                                                 <button type="button" class="booking-action-button checkin" @onclick="() => ChangeBookingStatusAsync(booking , BookingVO.BookingStatus.CheckedIn)">Check in</button>
                                                     }
                                                     
-                                            <label class="booking-status-label status-@booking.Status.ToString().ToLowerInvariant()">@GetBookingStatusLabel(booking.Status)</label>
                                         }
                                     </td>
                                 </tr>
@@ -410,6 +437,14 @@
                         </tbody>
                     </table>
                 </div>
+                @if (BookingPageCount > 1)
+                {
+                    <nav aria-label="Booking pages">
+                        <button type="button" class="secondary-button" disabled="@(Search.PageNumber <= 1)" @onclick="() => ChangeBookingPageAsync(-1)">Previous</button>
+                        <span>Page @Search.PageNumber of @BookingPageCount</span>
+                        <button type="button" class="secondary-button" disabled="@(Search.PageNumber >= BookingPageCount)" @onclick="() => ChangeBookingPageAsync(1)">Next</button>
+                    </nav>
+                }
             }
         </section>
 
@@ -442,6 +477,10 @@
                     <h2 id="floor-status-heading"><i class="fa-solid fa-map heading-icon"></i>Floor Status</h2>
                     <span class="muted-copy">Live table availability and seating</span>
                 </div>
+                @if (_highlightedTableId.HasValue)
+                {
+                    <p role="status">Selected table: @(TableList.FirstOrDefault(table => table.Id == _highlightedTableId)?.Name ?? "on another floor")</p>
+                }
 
                 @if (FloorList.Count > 0)
                 {
@@ -471,7 +510,7 @@
                             {
                                 var tableIndex = index;
                                 var table = TableList[tableIndex];
-                                <g class="table-node @(GetTableClass(table))" aria-label="@GetTableLabel(table)">
+                                <g class="table-node @(GetTableClass(table)) @(table.Id == _highlightedTableId ? "highlighted" : string.Empty)" aria-label="@GetTableLabel(table)">
                                     <circle cx="@GetTableX(tableIndex)" cy="@GetTableY(tableIndex)" r="35" />
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 4)" class="table-name">@table.Name</tspan></text>
                                     <text><tspan x="@GetTableX(tableIndex)" y="@(GetTableY(tableIndex) + 50)" class="table-status">@GetTableStatus(table)</tspan></text>
@@ -490,7 +529,7 @@
                     <div class="mobile-floor-grid" role="group" aria-label="Tables on @(SelectedFloor?.Name ?? "the selected floor")">
                         @foreach (var table in TableList)
                         {
-                            <div class="mobile-floor-table @GetTableClass(table)" aria-label="@GetTableLabel(table)">
+                            <div class="mobile-floor-table @GetTableClass(table) @(table.Id == _highlightedTableId ? "highlighted" : string.Empty)" aria-label="@GetTableLabel(table)">
                                 <strong>@table.Name</strong>
                                 <span>@GetTableStatus(table)</span>
                                 <small>@table.Capacity seats</small>

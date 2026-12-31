@@ -1,6 +1,8 @@
 using BrilliantBooking.Extensions;
 using BrilliantBooking.Services;
+using Data.Managers;
 using Data.Services;
+using Data.VO;
 using Data.VO.Booking;
 using Data.VO.Customer;
 using Data.VO.Operations;
@@ -27,6 +29,11 @@ public partial class PageBooking
     private bool _availabilityError;
     private bool _isLoadingBooking = true;
     private bool _floorPlanExpanded;
+    private bool _staffModeRequested;
+    private Guid? _staffUserId;
+    private Guid? _staffOwnerId;
+    private Guid? _staffRestaurantId;
+    private bool _staffAccessDenied;
     private IReadOnlyList<DiningTimeSlot> _diningTimeSlots = Array.Empty<DiningTimeSlot>();
 
     // Presentation-only: number of days shown in the mobile quick-date strip.
@@ -119,6 +126,12 @@ public partial class PageBooking
         }
     }
 
+    [SupplyParameterFromQuery(Name = "qStaff")]
+    public string? qStaff
+    {
+        set => _staffModeRequested = string.Equals(value, "1", StringComparison.Ordinal);
+    }
+
     #endregion
 
 
@@ -138,6 +151,17 @@ public partial class PageBooking
     private bool HasAvailableWindow => _availabilityReady && _diningTimeSlots.Any(slot =>
         slot.IsAvailable && slot.Start == TimeOnly.FromDateTime(Booking.FromDateTimeLocal));
     private bool ControlsDisabled => _isLoadingBooking || _isUpdatingAvailability || _isSubmitting;
+    private bool IsStaffMode
+    {
+        get
+        {
+            var user = UserSessionManager.CurrentUserIfExists;
+            return _staffModeRequested && IsNew && !_reBookingId.HasValue
+                && _restaurantId.HasValue && _restaurantId == _staffRestaurantId
+                && UserSessionManager.IskeyExist && user?.Type == UserVO.UserType.Owner
+                && user.Id == _staffUserId && user.Owner?.Id == _staffOwnerId;
+        }
+    }
     private int CurrentProgress => Booking.BookingConfirmed || Booking.BookingTable is not null ? 3 : HasAvailableWindow ? 2 : 1;
 
     protected override async Task OnInitializedAsync()
@@ -163,6 +187,8 @@ public partial class PageBooking
             finally
             {
                 _isLoadingBooking = false;
+                if (_staffModeRequested && !IsStaffMode)
+                    _staffAccessDenied = true;
                 StateHasChanged();
             }
         }
@@ -170,6 +196,15 @@ public partial class PageBooking
 
     private async Task beginEdit()
     {
+        if (_staffModeRequested)
+        {
+            if (!await VerifyStaffAccessAsync())
+            {
+                _staffAccessDenied = true;
+                return;
+            }
+        }
+
         if (GetEntityId() is Guid id && id != Guid.Empty)
         {
             Booking = await _fdm.GetBookingBy(id).ShowProcessing(this);
@@ -188,6 +223,8 @@ public partial class PageBooking
             else if (_restaurantId.HasValue)
             {
                 Booking = await _fdm.GetNew(_restaurantId.Value).ShowProcessing(this);
+                if (IsStaffMode)
+                    Booking.Customer = new CustomerVO();
                 ApplyNextThirtyMinuteDefault();
             }
         }
@@ -219,6 +256,35 @@ public partial class PageBooking
             });
         }
         StateHasChanged();
+    }
+
+    private async Task<bool> VerifyStaffAccessAsync()
+    {
+        _staffUserId = null;
+        _staffOwnerId = null;
+        _staffRestaurantId = null;
+        var user = UserSessionManager.CurrentUserIfExists;
+        if (!IsNew || _reBookingId.HasValue || !_restaurantId.HasValue
+            || _restaurantId == Guid.Empty || !UserSessionManager.IskeyExist
+            || user?.Type != UserVO.UserType.Owner || user.Id == Guid.Empty
+            || user.Owner is null || user.Owner.Id == Guid.Empty)
+            return false;
+
+        Guid userId = user.Id;
+        Guid ownerId = user.Owner.Id;
+        Guid restaurantId = _restaurantId.Value;
+        var venues = await new DashboardFDM().GetResturantList();
+        user = UserSessionManager.CurrentUserIfExists;
+        if (!_staffModeRequested || !IsNew || _reBookingId.HasValue
+            || _restaurantId != restaurantId || !UserSessionManager.IskeyExist
+            || user?.Type != UserVO.UserType.Owner || user.Id != userId
+            || user.Owner?.Id != ownerId || !venues.Any(venue => venue.Id == restaurantId))
+            return false;
+
+        _staffUserId = userId;
+        _staffOwnerId = ownerId;
+        _staffRestaurantId = restaurantId;
+        return true;
     }
 
     private async Task RunAvailabilityUpdateAsync(Func<Task> update)
@@ -602,6 +668,13 @@ public partial class PageBooking
 
     private async Task ConfirmBooking()
     {
+        if (_staffModeRequested && !IsStaffMode)
+        {
+            ShowWarning("Staff access to this restaurant could not be verified.");
+            return;
+        }
+        bool isStaffSubmission = IsStaffMode;
+
         if (_isSubmitting)
         {
             return;
@@ -663,6 +736,18 @@ public partial class PageBooking
                 return;
             }
 
+            if (_staffModeRequested != isStaffSubmission
+                || (isStaffSubmission && (!IsStaffMode || Booking.Restaurant?.Id != _restaurantId
+                    || !await VerifyStaffAccessAsync())))
+            {
+                _staffUserId = null;
+                _staffOwnerId = null;
+                _staffRestaurantId = null;
+                _staffAccessDenied = true;
+                ShowWarning("Staff access to this restaurant could not be verified.");
+                return;
+            }
+
             Booking = await _fdm.Persist(Booking).ShowProcessing(this);
             Booking.TimeZoneInfo = TimeZoneInfo;
             Booking.Step = 3;
@@ -670,6 +755,8 @@ public partial class PageBooking
         }
         catch(Exception ex)
         {
+            if (_staffModeRequested && !IsStaffMode)
+                _staffAccessDenied = true;
             if (!_availabilityReady)
             {
                 Booking.BookingTable = null;
@@ -832,7 +919,7 @@ public partial class PageBooking
                     endLocal ,
                     duration ,
                     false ,
-                    "Reserved"));
+                    "Unavailable"));
             }
             else
             {
@@ -874,7 +961,7 @@ public partial class PageBooking
         {
             if (!autoSelectAvailable)
             {
-                ShowWarning("The selected dining window is no longer available or overlaps another reservation.");
+                ShowWarning("The selected dining window is no longer available.");
                 Booking.BookingTable = null;
                 StateHasChanged();
                 return;
